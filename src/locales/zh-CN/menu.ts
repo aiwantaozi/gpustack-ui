@@ -1,4 +1,6 @@
 export default {
+  'menu.models.postTraining': '后训练',
+  'menu.models.postTrainingDetail': '训练任务详情',
   'menu.resources.workerDetail': '节点详情',
   'menu.resources.gpuDetail': 'GPU 详情',
   'menu.models.deploymentDetail': '模型详情',

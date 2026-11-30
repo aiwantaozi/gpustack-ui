@@ -188,6 +188,24 @@ const baseRoutes = [
         component: './benchmark/details'
       },
       {
+        name: 'postTraining',
+        path: '/models/post-training',
+        key: 'postTraining',
+        icon: 'icon-experiment',
+        selectedIcon: 'icon-experiment-filled',
+        defaultIcon: 'icon-experiment',
+        access: 'canSeeAdmin',
+        component: './post-training'
+      },
+      {
+        name: 'postTrainingDetail',
+        path: '/models/post-training/:id',
+        key: 'postTrainingDetail',
+        access: 'canSeeAdmin',
+        hideInMenu: true,
+        component: './post-training/detail'
+      },
+      {
         name: 'backendsList',
         path: '/models/backends',
         key: 'backendsList',

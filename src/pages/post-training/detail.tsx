@@ -1,0 +1,233 @@
+import { GPUSTACK_API_BASE_URL } from '@/config/settings';
+import PageBox from '@/pages/_components/page-box';
+import { Link, useIntl, useParams } from '@umijs/max';
+import { useUnmountedRef } from 'ahooks';
+import {
+  Alert,
+  Button,
+  Card,
+  Descriptions,
+  Flex,
+  Popconfirm,
+  Skeleton,
+  Typography
+} from 'antd';
+import { useRef, useState } from 'react';
+import JobStatus from './components/job-status';
+import Metrics from './components/metrics';
+import type { TrainingJob, TrainingMetric } from './config/types';
+import { changeJob, fetchJob, fetchMetrics } from './services/requests';
+import useVisibleRefresh from './services/use-visible-refresh';
+
+export default function PostTrainingDetail() {
+  const intl = useIntl();
+  const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
+  const { id } = useParams<{ id: string }>();
+  const jobId = Number(id);
+  const validId = Number.isSafeInteger(jobId) && jobId > 0;
+  const [view, setView] = useState<{
+    job: TrainingJob;
+    points: TrainingMetric[];
+    metricsFailed: boolean;
+  }>();
+  const [failedId, setFailedId] = useState<number>();
+  const [pending, setPending] = useState<'cancel' | 'resume'>();
+  const changing = useRef(false);
+  const unmounted = useUnmountedRef();
+  const activeId = useRef(jobId);
+  activeId.current = jobId;
+
+  const { reload, cancel } = useVisibleRefresh(jobId, async (signal) => {
+    if (!validId || changing.current) return;
+    const [job, metrics] = await Promise.allSettled([
+      fetchJob(jobId, signal),
+      fetchMetrics(jobId, signal)
+    ]);
+    if (signal.aborted) return;
+    if (job.status === 'rejected') {
+      setFailedId(jobId);
+      return;
+    }
+    setFailedId(undefined);
+    setView((previous) => ({
+      job: job.value,
+      points:
+        metrics.status === 'fulfilled'
+          ? metrics.value
+          : previous?.job.id === jobId
+            ? previous.points
+            : [],
+      metricsFailed: metrics.status === 'rejected'
+    }));
+  });
+
+  const current = view?.job.id === jobId ? view : undefined;
+  const job = current?.job;
+  const canCancel =
+    job?.state === 'queued' ||
+    job?.state === 'claimed' ||
+    job?.state === 'running';
+  const canResume =
+    (job?.state === 'cancelled' || job?.state === 'failed') && !!job.checkpoint;
+
+  const update = async (action: 'cancel' | 'resume') => {
+    if (changing.current) return;
+    changing.current = true;
+    setPending(action);
+    cancel();
+    try {
+      const next = await changeJob(jobId, action);
+      if (!unmounted.current && activeId.current === jobId) {
+        setView((previous) => ({
+          job: next,
+          points: previous?.job.id === jobId ? previous.points : [],
+          metricsFailed: false
+        }));
+      }
+    } catch {
+      // The shared request handler displays the backend error.
+    } finally {
+      changing.current = false;
+      if (!unmounted.current) {
+        setPending(undefined);
+        void reload();
+      }
+    }
+  };
+
+  const copy = (value: string | null | undefined) =>
+    value ? (
+      <Typography.Text code copyable>
+        {value}
+      </Typography.Text>
+    ) : (
+      '—'
+    );
+
+  return (
+    <PageBox>
+      <Flex vertical gap="middle">
+        <Flex justify="space-between" align="start" gap="middle" wrap>
+          <Flex vertical gap="small">
+            <Link to="/models/post-training">{t('job.back')}</Link>
+            {job && (
+              <Typography.Title level={3} style={{ margin: 0 }}>
+                {job.name}
+              </Typography.Title>
+            )}
+          </Flex>
+          {validId && (
+            <Flex gap="small" wrap>
+              <Button disabled={!!pending} onClick={() => void reload()}>
+                {intl.formatMessage({ id: 'common.button.refresh' })}
+              </Button>
+              {job?.state === 'succeeded' && job.artifact && (
+                <Button
+                  href={`/${GPUSTACK_API_BASE_URL}/post-training/jobs/${job.id}/artifact`}
+                  download
+                >
+                  {t('job.downloadArtifact')}
+                </Button>
+              )}
+              {canCancel && (
+                <Popconfirm
+                  title={t('job.cancelConfirm')}
+                  onConfirm={() => update('cancel')}
+                >
+                  <Button danger loading={pending === 'cancel'}>
+                    {t('job.cancel')}
+                  </Button>
+                </Popconfirm>
+              )}
+              {canResume && (
+                <Button
+                  type="primary"
+                  loading={pending === 'resume'}
+                  onClick={() => void update('resume')}
+                >
+                  {t('job.resume')}
+                </Button>
+              )}
+            </Flex>
+          )}
+        </Flex>
+        {(!validId || failedId === jobId) && (
+          <Alert showIcon type="error" message={t('job.loadFailed')} />
+        )}
+        {validId && failedId !== jobId && !job && <Skeleton active />}
+        {job && current && (
+          <>
+            {job.error && <Alert showIcon type="error" message={job.error} />}
+            <Card>
+              <Descriptions
+                column={{ xs: 1, sm: 2, lg: 3 }}
+                items={[
+                  {
+                    key: 'state',
+                    label: intl.formatMessage({ id: 'common.table.status' }),
+                    children: <JobStatus job={job} />
+                  },
+                  {
+                    key: 'recipe',
+                    label: t('job.recipe'),
+                    children: job.recipe
+                  },
+                  {
+                    key: 'model',
+                    label: t('job.model'),
+                    children: copy(job.model_id)
+                  },
+                  ...(job.teacher_model_id
+                    ? [
+                        {
+                          key: 'teacher',
+                          label: t('job.teacher'),
+                          children: copy(job.teacher_model_id)
+                        }
+                      ]
+                    : []),
+                  {
+                    key: 'steps',
+                    label: t('job.maxSteps'),
+                    children: job.max_steps
+                  },
+                  {
+                    key: 'attempt',
+                    label: t('job.attempt'),
+                    children: job.attempt
+                  },
+                  {
+                    key: 'dataset',
+                    label: t('job.dataset'),
+                    children: `#${job.dataset_id}`
+                  },
+                  {
+                    key: 'worker',
+                    label: t('job.worker'),
+                    children: job.worker_id ?? '—'
+                  },
+                  {
+                    key: 'artifact',
+                    label: t('job.artifact'),
+                    children: copy(job.artifact),
+                    span: 3
+                  },
+                  {
+                    key: 'checkpoint',
+                    label: t('job.checkpoint'),
+                    children: copy(job.checkpoint),
+                    span: 3
+                  }
+                ]}
+              />
+            </Card>
+            {current.metricsFailed && (
+              <Alert showIcon type="warning" message={t('metrics.failed')} />
+            )}
+            <Metrics points={current.points} currentAttempt={job.attempt} />
+          </>
+        )}
+      </Flex>
+    </PageBox>
+  );
+}

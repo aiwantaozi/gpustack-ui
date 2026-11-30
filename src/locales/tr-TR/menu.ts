@@ -1,4 +1,6 @@
 export default {
+  'menu.models.postTraining': 'Son Eğitim',
+  'menu.models.postTrainingDetail': 'Eğitim İşi',
   'menu.resources.workerDetail': 'Worker details',
   'menu.resources.gpuDetail': 'GPU details',
   'menu.models.deploymentDetail': 'Model ayrıntıları',

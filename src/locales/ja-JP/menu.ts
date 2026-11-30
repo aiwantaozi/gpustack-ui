@@ -1,4 +1,6 @@
 export default {
+  'menu.models.postTraining': '事後学習',
+  'menu.models.postTrainingDetail': '学習ジョブ',
   'menu.resources.workerDetail': 'Worker details',
   'menu.resources.gpuDetail': 'GPU details',
   'menu.models.deploymentDetail': 'モデル詳細',

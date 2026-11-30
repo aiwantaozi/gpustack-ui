@@ -1,4 +1,6 @@
 export default {
+  'menu.models.postTraining': 'Дообучение',
+  'menu.models.postTrainingDetail': 'Задание обучения',
   'menu.resources.workerDetail': 'Worker details',
   'menu.resources.gpuDetail': 'GPU details',
   'menu.models.deploymentDetail': 'Сведения о модели',

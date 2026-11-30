@@ -70,5 +70,92 @@ export default {
   'postTraining.next': 'Далее',
   'postTraining.page': 'Страница {page}',
   'postTraining.job.downloadArtifact': 'Скачать артефакт',
-  'postTraining.job.teacher': 'Модель-учитель'
+  'postTraining.job.teacher': 'Модель-учитель',
+  'postTraining.dataset.agenticFormat': 'Формат данных Agentic GRPO',
+  'postTraining.dataset.agenticHelp':
+    'В каждой строке JSONL укажите сообщения, эталонный ответ и факты для поиска. Последнее сообщение должно быть от пользователя. Из JSON-файла ToolUseGame импортируются задачи прямого поиска.',
+  'postTraining.dataset.tasksSkipped':
+    'Пропущено задач, требующих других инструментов: {count}.',
+  'postTraining.dataset.badTask':
+    'В задаче ToolUseGame {line} неверный формат prompt, target или facts.',
+  'postTraining.dataset.badTasksFile':
+    'Выберите JSON-файл ToolUseGame с массивом tasks.',
+  'postTraining.dataset.noLookupTasks': 'В файле нет задач прямого поиска.',
+  'postTraining.job.agenticHelp':
+    'Agentic GRPO использует встроенную среду для просмотра ключей и поиска фактов. Для обучения и валидации нужны вопрос пользователя, эталонный ответ и факты.',
+  'postTraining.trace.title': 'Трассировки инструментов',
+  'postTraining.trace.rollout': 'Траектория',
+  'postTraining.trace.failed': 'Не удалось обновить трассировки инструментов.',
+  'postTraining.trace.empty': 'В этой попытке пока нет трассировок.',
+  'postTraining.trace.started': 'Начало траектории',
+  'postTraining.trace.toolResult': 'Результат инструмента',
+  'postTraining.trace.finished': 'Конец траектории',
+  'postTraining.trace.environment': 'Среда',
+  'postTraining.trace.taskId': 'Задача',
+  'postTraining.trace.tool': 'Инструмент',
+  'postTraining.trace.key': 'Ключ факта',
+  'postTraining.trace.ok': 'Инструмент сработал',
+  'postTraining.trace.result': 'Результат',
+  'postTraining.trace.reason': 'Причина завершения',
+  'postTraining.trace.exactMatch': 'Точное совпадение',
+  'postTraining.trace.groundedLookup': 'Эталонный факт найден',
+  'postTraining.trace.toolCalls': 'Вызовы инструментов',
+  'postTraining.trace.reward': 'Награда',
+  'postTraining.trace.answer': 'Итоговый ответ',
+  'postTraining.trace.answered': 'Ответ получен',
+  'postTraining.trace.noAnswer': 'Нет итогового ответа',
+  'postTraining.trace.unfinished': 'Незавершённые вызовы инструментов',
+  'postTraining.trace.yes': 'Да',
+  'postTraining.trace.no': 'Нет',
+  'postTraining.candidate.title': 'Кандидат и публикация',
+  'postTraining.candidate.loadFailed':
+    'Не удалось обновить состояние кандидата.',
+  'postTraining.candidate.gateHelp':
+    'Оцените оба развёртывания на одной отложенной выборке. Для публикации нужно не менее {count} примеров и хотя бы один правильный ответ кандидата. Результат кандидата должен быть не ниже базового.',
+  'postTraining.candidate.routeHelp':
+    'Выберите тестовый маршрут с одним локальным базовым развёртыванием. Кандидат создаётся в отдельном развёртывании. Маршрут переключается при публикации.',
+  'postTraining.candidate.testingRoute': 'Тестовый маршрут',
+  'postTraining.candidate.selectRoute': 'Выберите тестовый маршрут',
+  'postTraining.candidate.routeLoadFailed':
+    'Не удалось загрузить маршруты или их цели.',
+  'postTraining.candidate.unsupportedRoute':
+    'Выберите маршрут с одной локальной целью без резерва и переопределения адаптера.',
+  'postTraining.candidate.baselineTarget':
+    'Базовая цель {target} (развёртывание №{id})',
+  'postTraining.candidate.bind': 'Создать кандидата',
+  'postTraining.candidate.actionFailed':
+    'Не удалось выполнить действие. Обновите данные и повторите попытку.',
+  'postTraining.candidate.deployment': 'Развёртывание кандидата',
+  'postTraining.candidate.state': 'Состояние публикации',
+  'postTraining.candidate.state.bound': 'Кандидат создан',
+  'postTraining.candidate.state.evaluated': 'Сравнение завершено',
+  'postTraining.candidate.state.published': 'Опубликован',
+  'postTraining.candidate.state.rolled_back': 'Выполнен откат',
+  'postTraining.candidate.baselineScore': 'Точные совпадения базовой модели',
+  'postTraining.candidate.candidateScore': 'Точные совпадения кандидата',
+  'postTraining.candidate.qualityGate': 'Порог публикации',
+  'postTraining.candidate.scored': 'Оценено',
+  'postTraining.candidate.notScored': 'Ожидает оценки',
+  'postTraining.candidate.waiting': 'Ожидание',
+  'postTraining.candidate.passed': 'Пройден',
+  'postTraining.candidate.blocked': 'Не пройден',
+  'postTraining.candidate.score': '{correct} / {evaluated}',
+  'postTraining.candidate.waitForDeployment':
+    'Ожидается запуск кандидата. При нехватке GPU сначала оцените базовую модель, затем уменьшите её развёртывание, чтобы освободить ресурсы.',
+  'postTraining.candidate.openDeployments': 'Открыть развёртывания',
+  'postTraining.candidate.compareBaseline': 'Оценить базовую модель',
+  'postTraining.candidate.compareCandidate': 'Оценить кандидата',
+  'postTraining.candidate.compareAgain': 'Повторно оценить кандидата',
+  'postTraining.candidate.publish': 'Опубликовать в тестовый маршрут',
+  'postTraining.candidate.rollback': 'Откатить',
+  'postTraining.candidate.publishConfirm':
+    'Переключить тестовый маршрут «{route}» на кандидата?',
+  'postTraining.candidate.rollbackConfirm':
+    'Вернуть базовую модель на тестовый маршрут «{route}»?',
+  'postTraining.candidate.compareBaselineAgain':
+    'Повторно оценить базовую модель',
+  'postTraining.candidate.baselineConfirm':
+    'Повторно оценить базовую модель? Затем потребуется повторно оценить кандидата.',
+  'postTraining.candidate.waitForBaseline':
+    'Запустите исходное базовое развёртывание для оценки или отката.'
 };

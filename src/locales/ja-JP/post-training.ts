@@ -69,5 +69,91 @@ export default {
   'postTraining.next': '次へ',
   'postTraining.page': 'ページ {page}',
   'postTraining.job.downloadArtifact': '成果物をダウンロード',
-  'postTraining.job.teacher': '教師モデル'
+  'postTraining.job.teacher': '教師モデル',
+  'postTraining.dataset.agenticFormat': 'Agentic GRPO のデータ形式',
+  'postTraining.dataset.agenticHelp':
+    'JSONL は 1 行に 1 件です。最後のメッセージはユーザーの発言とし、正解と検索可能な facts を指定します。ToolUseGame の tasks JSON からは直接検索できるタスクをインポートします。',
+  'postTraining.dataset.tasksSkipped':
+    '事実検索以外のツールが必要な {count} 件をスキップしました。',
+  'postTraining.dataset.badTask':
+    'ToolUseGame のタスク {line} の prompt、target、または facts が無効です。',
+  'postTraining.dataset.badTasksFile':
+    'tasks 配列を含む ToolUseGame JSON ファイルを選択してください。',
+  'postTraining.dataset.noLookupTasks':
+    'このファイルに直接検索できるタスクはありません。',
+  'postTraining.job.agenticHelp':
+    'Agentic GRPO は事実キーの列挙と検索を行う組み込み環境を使用します。訓練と検証にはユーザーの質問、正解、facts が必要です。',
+  'postTraining.trace.title': 'ツール実行トレース',
+  'postTraining.trace.rollout': 'ロールアウト',
+  'postTraining.trace.failed': 'ツール実行トレースを更新できませんでした。',
+  'postTraining.trace.empty': 'この試行のツール実行トレースはまだありません。',
+  'postTraining.trace.started': 'ロールアウト開始',
+  'postTraining.trace.toolResult': 'ツールの結果',
+  'postTraining.trace.finished': 'ロールアウト完了',
+  'postTraining.trace.environment': '環境',
+  'postTraining.trace.taskId': 'タスク',
+  'postTraining.trace.tool': 'ツール',
+  'postTraining.trace.key': '事実キー',
+  'postTraining.trace.ok': 'ツール実行成功',
+  'postTraining.trace.result': '結果',
+  'postTraining.trace.reason': '終了理由',
+  'postTraining.trace.exactMatch': '完全一致',
+  'postTraining.trace.groundedLookup': '正解の事実を取得',
+  'postTraining.trace.toolCalls': 'ツール呼び出し回数',
+  'postTraining.trace.reward': '報酬',
+  'postTraining.trace.answer': '最終回答',
+  'postTraining.trace.answered': '回答済み',
+  'postTraining.trace.noAnswer': '最終回答なし',
+  'postTraining.trace.unfinished': '未完了のツール呼び出し',
+  'postTraining.trace.yes': 'はい',
+  'postTraining.trace.no': 'いいえ',
+  'postTraining.candidate.title': '候補の評価と公開',
+  'postTraining.candidate.loadFailed': '候補の状態を更新できませんでした。',
+  'postTraining.candidate.gateHelp':
+    '同じホールドアウトデータで 2 つのデプロイを評価します。公開には {count} 件以上の評価、候補の正解 1 件以上、ベースライン以上のスコアが必要です。',
+  'postTraining.candidate.routeHelp':
+    'ローカルのベースラインデプロイが 1 つだけあるテストルートを選択します。候補は別のデプロイに起動され、公開時にルートが切り替わります。',
+  'postTraining.candidate.testingRoute': 'テストルート',
+  'postTraining.candidate.selectRoute': 'テストルートを選択',
+  'postTraining.candidate.routeLoadFailed':
+    'ルートまたはターゲットを読み込めませんでした。',
+  'postTraining.candidate.unsupportedRoute':
+    'ローカルのデプロイターゲットが 1 つだけで、フォールバックやアダプターの上書きがないルートを選択してください。',
+  'postTraining.candidate.baselineTarget':
+    'ベースラインターゲット {target}（デプロイ #{id}）',
+  'postTraining.candidate.bind': '候補を作成',
+  'postTraining.candidate.actionFailed':
+    '操作を完了できませんでした。更新してから再試行してください。',
+  'postTraining.candidate.deployment': '候補デプロイ',
+  'postTraining.candidate.state': '公開状態',
+  'postTraining.candidate.state.bound': '候補を作成済み',
+  'postTraining.candidate.state.evaluated': '比較完了',
+  'postTraining.candidate.state.published': '公開済み',
+  'postTraining.candidate.state.rolled_back': 'ロールバック済み',
+  'postTraining.candidate.baselineScore': 'ベースラインの完全一致数',
+  'postTraining.candidate.candidateScore': '候補の完全一致数',
+  'postTraining.candidate.qualityGate': '公開基準',
+  'postTraining.candidate.scored': '評価済み',
+  'postTraining.candidate.notScored': '評価待ち',
+  'postTraining.candidate.waiting': '待機中',
+  'postTraining.candidate.passed': '合格',
+  'postTraining.candidate.blocked': '不合格',
+  'postTraining.candidate.score': '{correct} / {evaluated}',
+  'postTraining.candidate.waitForDeployment':
+    '候補の起動を待っています。GPU 容量が不足する場合は、ベースラインを先に評価してから縮小し、容量を解放できます。',
+  'postTraining.candidate.openDeployments': 'デプロイを開く',
+  'postTraining.candidate.compareBaseline': 'ベースラインを評価',
+  'postTraining.candidate.compareCandidate': '候補を評価',
+  'postTraining.candidate.compareAgain': '候補を再評価',
+  'postTraining.candidate.publish': 'テストルートに公開',
+  'postTraining.candidate.rollback': 'ロールバック',
+  'postTraining.candidate.publishConfirm':
+    'テストルート「{route}」をこの候補に切り替えますか？',
+  'postTraining.candidate.rollbackConfirm':
+    'テストルート「{route}」をベースラインに戻しますか？',
+  'postTraining.candidate.compareBaselineAgain': 'ベースラインを再評価',
+  'postTraining.candidate.baselineConfirm':
+    'ベースラインを再評価しますか？ 続けて候補を再評価してください。',
+  'postTraining.candidate.waitForBaseline':
+    '評価またはロールバックには元のベースラインデプロイを起動してください。'
 };

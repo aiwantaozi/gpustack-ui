@@ -1,11 +1,17 @@
 import { request } from '@umijs/max';
+import { isAxiosError } from 'axios';
 import type {
+  CandidateAction,
+  CandidateBinding,
+  CandidateCapabilities,
   DatasetInput,
+  TrainingCandidate,
   TrainingDataset,
   TrainingJob,
   TrainingJobInput,
   TrainingMetric,
-  TrainingRecipe
+  TrainingRecipe,
+  TrainingTrajectoryEvent
 } from '../config/types';
 
 const api = '/post-training';
@@ -66,3 +72,73 @@ export const fetchMetrics = (id: number, signal?: AbortSignal) =>
 
 export const changeJob = (id: number, action: 'cancel' | 'resume') =>
   request<TrainingJob>(`${api}/jobs/${id}/${action}`, { method: 'POST' });
+
+export const fetchTrajectories = (id: number, signal?: AbortSignal) =>
+  request<TrainingTrajectoryEvent[]>(`${api}/jobs/${id}/trajectories`, {
+    method: 'GET',
+    signal,
+    skipErrorHandler: true
+  });
+
+const candidatePath = (id: number) => `${api}/jobs/${id}/candidate`;
+
+export async function fetchCandidateCapabilities(
+  signal: AbortSignal
+): Promise<CandidateCapabilities> {
+  try {
+    return await request<CandidateCapabilities>(
+      `${api}/candidates/capabilities`,
+      {
+        method: 'GET',
+        signal,
+        skipErrorHandler: true
+      }
+    );
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) {
+      return { enabled: false, minimum_cases: 0 };
+    }
+    throw error;
+  }
+}
+
+export async function fetchCandidate(
+  id: number,
+  signal: AbortSignal
+): Promise<TrainingCandidate | null> {
+  try {
+    return await request<TrainingCandidate>(candidatePath(id), {
+      method: 'GET',
+      signal,
+      skipErrorHandler: true
+    });
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export const bindCandidate = (id: number, data: CandidateBinding) =>
+  request<TrainingCandidate>(candidatePath(id), {
+    method: 'POST',
+    data,
+    skipErrorHandler: true
+  });
+
+export const changeCandidate = (
+  candidate: TrainingCandidate,
+  action: CandidateAction
+) => {
+  const compare = action === 'baseline' || action === 'candidate';
+  const version = candidate.version;
+  return request<TrainingCandidate>(
+    `${candidatePath(candidate.job_id)}/${compare ? 'compare' : action}`,
+    {
+      method: 'POST',
+      data: compare
+        ? { stage: action, version }
+        : { route_version: candidate.route_version, version },
+      skipErrorHandler: true
+    }
+  );
+};

@@ -1,8 +1,12 @@
 import { FormDrawer, useSubmitLock } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Alert, Form, Input, Typography } from 'antd';
+import { Alert, Collapse, Form, Input, Typography } from 'antd';
 import { useRef, useState } from 'react';
-import { DatasetFormatError, parseDataset } from '../config/dataset';
+import {
+  DatasetFormatError,
+  parseDataset,
+  parseToolUseGame
+} from '../config/dataset';
 import type {
   DatasetInput,
   TrainingDataset,
@@ -14,7 +18,18 @@ const maxBytes = 1024 * 1024;
 const maxRows = 1000;
 const parts = ['rows', 'validation_rows', 'evaluation_rows'] as const;
 type Part = (typeof parts)[number];
-type FileState = { reading?: boolean; rows?: TrainingRow[]; error?: string };
+type FileState = {
+  reading?: boolean;
+  rows?: TrainingRow[];
+  skippedTasks?: number;
+  error?: string;
+};
+
+const agenticSample = JSON.stringify({
+  messages: [{ role: 'user', content: 'What is the price for lot HF-331?' }],
+  answer: '42917',
+  facts: { hf331_price_cents: '42917' }
+});
 
 interface Props {
   onClose: () => void;
@@ -41,22 +56,39 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
       if (file.size > maxBytes) {
         state = { error: t('dataset.payloadTooLarge') };
       } else {
-        const rows = parseDataset(await file.text());
+        const text = await file.text();
+        const isToolUseGame = file.name.toLowerCase().endsWith('.json');
+        const { rows, skippedTasks } = isToolUseGame
+          ? parseToolUseGame(text)
+          : { rows: parseDataset(text), skippedTasks: 0 };
         state = rows.length
           ? rows.length > maxRows
             ? { error: t('dataset.tooManyRows') }
-            : { rows }
-          : { error: t('dataset.emptyFile') };
+            : { rows, skippedTasks }
+          : {
+              error: t(
+                isToolUseGame ? 'dataset.noLookupTasks' : 'dataset.emptyFile'
+              )
+            };
       }
     } catch (reason) {
       state = {
         error:
           reason instanceof DatasetFormatError
             ? intl.formatMessage(
-                { id: 'postTraining.dataset.badRow' },
+                {
+                  id:
+                    reason.source === 'task'
+                      ? 'postTraining.dataset.badTask'
+                      : 'postTraining.dataset.badRow'
+                },
                 { line: reason.line }
               )
-            : t('dataset.readFailed')
+            : t(
+                reason instanceof SyntaxError
+                  ? 'dataset.badTasksFile'
+                  : 'dataset.readFailed'
+              )
       };
     }
     if (selected.current[part] === file) {
@@ -118,6 +150,25 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
         <Typography.Paragraph type="secondary">
           {t('dataset.help')}
         </Typography.Paragraph>
+        <Collapse
+          ghost
+          items={[
+            {
+              key: 'agentic',
+              label: t('dataset.agenticFormat'),
+              children: (
+                <>
+                  <Typography.Paragraph type="secondary">
+                    {t('dataset.agenticHelp')}
+                  </Typography.Paragraph>
+                  <Typography.Paragraph code copyable>
+                    {agenticSample}
+                  </Typography.Paragraph>
+                </>
+              )
+            }
+          ]}
+        />
         {parts.map((part) => {
           const state = files[part];
           return (
@@ -138,11 +189,18 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
                       )
                     : undefined)
               }
+              extra={
+                !!state?.skippedTasks &&
+                intl.formatMessage(
+                  { id: 'postTraining.dataset.tasksSkipped' },
+                  { count: state.skippedTasks }
+                )
+              }
             >
               <Input
                 id={`dataset-${part}`}
                 type="file"
-                accept=".jsonl,.ndjson"
+                accept=".jsonl,.ndjson,.json"
                 disabled={loading}
                 onChange={(event) => {
                   void readFile(part, event.target.files?.[0]);

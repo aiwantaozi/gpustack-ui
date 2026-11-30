@@ -13,10 +13,21 @@ import {
   Typography
 } from 'antd';
 import { useRef, useState } from 'react';
+import Candidate from './components/candidate';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
-import type { TrainingJob, TrainingMetric } from './config/types';
-import { changeJob, fetchJob, fetchMetrics } from './services/requests';
+import Trajectories from './components/trajectories';
+import type {
+  TrainingJob,
+  TrainingMetric,
+  TrainingTrajectoryEvent
+} from './config/types';
+import {
+  changeJob,
+  fetchJob,
+  fetchMetrics,
+  fetchTrajectories
+} from './services/requests';
 import useVisibleRefresh from './services/use-visible-refresh';
 
 export default function PostTrainingDetail() {
@@ -29,6 +40,8 @@ export default function PostTrainingDetail() {
     job: TrainingJob;
     points: TrainingMetric[];
     metricsFailed: boolean;
+    trajectories: TrainingTrajectoryEvent[];
+    trajectoriesFailed: boolean;
   }>();
   const [failedId, setFailedId] = useState<number>();
   const [pending, setPending] = useState<'cancel' | 'resume'>();
@@ -48,6 +61,12 @@ export default function PostTrainingDetail() {
       setFailedId(jobId);
       return;
     }
+    const [trajectoryEvents] = await Promise.allSettled([
+      job.value.recipe === 'agentic-grpo'
+        ? fetchTrajectories(jobId, signal)
+        : Promise.resolve([])
+    ]);
+    if (signal.aborted) return;
     setFailedId(undefined);
     setView((previous) => ({
       job: job.value,
@@ -57,7 +76,14 @@ export default function PostTrainingDetail() {
           : previous?.job.id === jobId
             ? previous.points
             : [],
-      metricsFailed: metrics.status === 'rejected'
+      metricsFailed: metrics.status === 'rejected',
+      trajectories:
+        trajectoryEvents.status === 'fulfilled'
+          ? trajectoryEvents.value
+          : previous?.job.id === jobId
+            ? previous.trajectories
+            : [],
+      trajectoriesFailed: trajectoryEvents.status === 'rejected'
     }));
   });
 
@@ -81,7 +107,9 @@ export default function PostTrainingDetail() {
         setView((previous) => ({
           job: next,
           points: previous?.job.id === jobId ? previous.points : [],
-          metricsFailed: false
+          metricsFailed: false,
+          trajectories: previous?.job.id === jobId ? previous.trajectories : [],
+          trajectoriesFailed: false
         }));
       }
     } catch {
@@ -225,6 +253,17 @@ export default function PostTrainingDetail() {
               <Alert showIcon type="warning" message={t('metrics.failed')} />
             )}
             <Metrics points={current.points} currentAttempt={job.attempt} />
+            {job.state === 'succeeded' && job.artifact && (
+              <Candidate key={job.id} jobId={job.id} />
+            )}
+            {job.recipe === 'agentic-grpo' && (
+              <Trajectories
+                key={job.id}
+                events={current.trajectories}
+                currentAttempt={job.attempt}
+                failed={current.trajectoriesFailed}
+              />
+            )}
           </>
         )}
       </Flex>

@@ -8,6 +8,7 @@ export interface TrainingRow {
   answer?: string;
   chosen?: string;
   rejected?: string;
+  facts?: Record<string, string>;
 }
 
 export interface DatasetInput {
@@ -69,3 +70,54 @@ export interface TrainingMetric {
   name: string;
   value: number;
 }
+
+export interface TrainingTrajectoryEvent {
+  attempt: number;
+  sequence: number;
+  event: string;
+  rollout_id: string;
+  step?: number | null;
+  detail: Record<string, string | number | boolean | null>;
+}
+
+export interface CandidateCapabilities {
+  enabled: boolean;
+  minimum_cases: number;
+}
+
+export interface CandidateBinding {
+  baseline_model_id: number;
+  route_target_id: number;
+}
+
+export interface CandidateComparison {
+  evaluated: number;
+  baseline_correct: number;
+  candidate_correct: number;
+  minimum_cases: number;
+  passed: boolean;
+}
+
+export interface TrainingCandidate {
+  id: number;
+  job_id: number;
+  model_id: number;
+  model_name: string;
+  baseline_model_id: number;
+  route_id: number;
+  route_name: string | null;
+  route_target_id: number;
+  state: 'bound' | 'evaluated' | 'published' | 'rolled_back';
+  version: number;
+  route_version: string | null;
+  artifact_sha256: string;
+  ready: boolean;
+  baseline_ready: boolean;
+  baseline_evaluated: boolean;
+  comparison: CandidateComparison | null;
+  can_publish: boolean;
+  can_rollback: boolean;
+  blocker: string | null;
+}
+
+export type CandidateAction = 'baseline' | 'candidate' | 'publish' | 'rollback';

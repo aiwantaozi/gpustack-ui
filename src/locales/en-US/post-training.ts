@@ -68,5 +68,91 @@ export default {
   'postTraining.next': 'Next',
   'postTraining.page': 'Page {page}',
   'postTraining.job.downloadArtifact': 'Download artifact',
-  'postTraining.job.teacher': 'Teacher model'
+  'postTraining.job.teacher': 'Teacher model',
+  'postTraining.dataset.agenticFormat': 'Agentic GRPO dataset format',
+  'postTraining.dataset.agenticHelp':
+    'One JSONL record per line, with a final user message, an answer and the facts available to the lookup tool. A ToolUseGame tasks JSON file is also accepted. Only direct lookup tasks are imported from that file.',
+  'postTraining.dataset.tasksSkipped':
+    'Skipped {count} tasks that require tools beyond fact lookup.',
+  'postTraining.dataset.badTask':
+    'ToolUseGame task {line} has an invalid prompt, target, or facts.',
+  'postTraining.dataset.badTasksFile':
+    'Select a ToolUseGame JSON file containing a tasks array.',
+  'postTraining.dataset.noLookupTasks':
+    'No direct lookup tasks were found in this file.',
+  'postTraining.job.agenticHelp':
+    'Agentic GRPO uses a built-in environment with fact listing and lookup. Training and validation rows need a user prompt, a reference answer, and lookup facts.',
+  'postTraining.trace.title': 'Tool trajectories',
+  'postTraining.trace.rollout': 'Rollout',
+  'postTraining.trace.failed': 'Could not refresh tool trajectories.',
+  'postTraining.trace.empty': 'No tool trajectories for this attempt yet.',
+  'postTraining.trace.started': 'Rollout started',
+  'postTraining.trace.toolResult': 'Tool result',
+  'postTraining.trace.finished': 'Rollout finished',
+  'postTraining.trace.environment': 'Environment',
+  'postTraining.trace.taskId': 'Task',
+  'postTraining.trace.tool': 'Tool',
+  'postTraining.trace.key': 'Fact key',
+  'postTraining.trace.ok': 'Tool succeeded',
+  'postTraining.trace.result': 'Result',
+  'postTraining.trace.reason': 'Stop reason',
+  'postTraining.trace.exactMatch': 'Exact match',
+  'postTraining.trace.groundedLookup': 'Reference fact retrieved',
+  'postTraining.trace.toolCalls': 'Tool calls',
+  'postTraining.trace.reward': 'Reward',
+  'postTraining.trace.answer': 'Final answer',
+  'postTraining.trace.answered': 'Answered',
+  'postTraining.trace.noAnswer': 'No final answer',
+  'postTraining.trace.unfinished': 'Unfinished tool calls',
+  'postTraining.trace.yes': 'Yes',
+  'postTraining.trace.no': 'No',
+  'postTraining.candidate.title': 'Candidate and release',
+  'postTraining.candidate.loadFailed': 'Could not refresh the candidate.',
+  'postTraining.candidate.gateHelp':
+    'Evaluate both deployments on the same held-out split. Publishing requires at least {count} cases. The candidate must answer at least one case correctly and score at or above the baseline.',
+  'postTraining.candidate.routeHelp':
+    'Choose a testing route with a single local baseline deployment. Creating the candidate starts an isolated deployment. The route changes when you publish.',
+  'postTraining.candidate.testingRoute': 'Testing route',
+  'postTraining.candidate.selectRoute': 'Select a testing route',
+  'postTraining.candidate.routeLoadFailed':
+    'Could not load routes or route targets.',
+  'postTraining.candidate.unsupportedRoute':
+    'Choose a route with one local deployment target and no fallback or adapter override.',
+  'postTraining.candidate.baselineTarget':
+    'Baseline target {target} (deployment #{id})',
+  'postTraining.candidate.bind': 'Create candidate',
+  'postTraining.candidate.actionFailed':
+    'The action could not be completed. Refresh and try again.',
+  'postTraining.candidate.deployment': 'Candidate deployment',
+  'postTraining.candidate.state': 'Release state',
+  'postTraining.candidate.state.bound': 'Candidate created',
+  'postTraining.candidate.state.evaluated': 'Comparison completed',
+  'postTraining.candidate.state.published': 'Published',
+  'postTraining.candidate.state.rolled_back': 'Rolled back',
+  'postTraining.candidate.baselineScore': 'Baseline exact matches',
+  'postTraining.candidate.candidateScore': 'Candidate exact matches',
+  'postTraining.candidate.qualityGate': 'Quality gate',
+  'postTraining.candidate.scored': 'Scored',
+  'postTraining.candidate.notScored': 'Awaiting evaluation',
+  'postTraining.candidate.waiting': 'Waiting',
+  'postTraining.candidate.passed': 'Passed',
+  'postTraining.candidate.blocked': 'Blocked',
+  'postTraining.candidate.score': '{correct} / {evaluated}',
+  'postTraining.candidate.waitForDeployment':
+    'Waiting for the candidate deployment. If GPU capacity is limited, score the baseline first and scale it down to free capacity.',
+  'postTraining.candidate.openDeployments': 'Open deployments',
+  'postTraining.candidate.compareBaseline': 'Evaluate baseline',
+  'postTraining.candidate.compareCandidate': 'Evaluate candidate',
+  'postTraining.candidate.compareAgain': 'Evaluate candidate again',
+  'postTraining.candidate.publish': 'Publish to testing route',
+  'postTraining.candidate.rollback': 'Roll back',
+  'postTraining.candidate.publishConfirm':
+    'Switch the testing route “{route}” to this candidate?',
+  'postTraining.candidate.rollbackConfirm':
+    'Restore the baseline on testing route “{route}”?',
+  'postTraining.candidate.compareBaselineAgain': 'Evaluate baseline again',
+  'postTraining.candidate.baselineConfirm':
+    'Evaluate the baseline again? You will need to evaluate the candidate again afterwards.',
+  'postTraining.candidate.waitForBaseline':
+    'Start the original baseline deployment to evaluate it or roll back.'
 };

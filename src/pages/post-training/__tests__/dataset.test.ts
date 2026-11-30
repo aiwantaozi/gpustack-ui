@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DatasetFormatError, parseDataset } from '../config/dataset';
+import {
+  DatasetFormatError,
+  parseDataset,
+  parseToolUseGame
+} from '../config/dataset';
 
 test('retains supervision and separate reference answers in JSONL', () => {
   const records = [
@@ -88,4 +92,87 @@ test('reports line numbers for invalid DPO examples', () => {
       (error) => error instanceof DatasetFormatError && error.line === 2
     );
   }
+});
+
+test('imports Agentic GRPO JSONL and the ToolUseGame tasks file', () => {
+  const task = {
+    prompt: 'Find the price in the market ledger.',
+    target: '42917',
+    facts: { price_cents: '42917' }
+  };
+  const row = {
+    messages: [{ role: 'user', content: task.prompt }],
+    answer: task.target,
+    facts: task.facts
+  };
+
+  assert.deepEqual(
+    parseDataset(
+      [task, row].map((record) => JSON.stringify(record)).join('\n')
+    ),
+    [row, row]
+  );
+  assert.deepEqual(
+    parseToolUseGame(
+      JSON.stringify(
+        {
+          system: 'Tools from the source environment.',
+          tasks: [
+            task,
+            { prompt: 'Calculate 2 + 2.', target: '4' },
+            { prompt: 'Double the price.', target: '85834', facts: task.facts }
+          ]
+        },
+        null,
+        2
+      )
+    ),
+    { rows: [row], skippedTasks: 2 }
+  );
+});
+
+test('rejects invalid Agentic GRPO facts, messages and reference answers', () => {
+  const task = {
+    prompt: 'Find the price.',
+    target: '10',
+    facts: { price: '10' }
+  };
+  const manyFacts = Object.fromEntries(
+    Array.from({ length: 33 }, (_, i) => [String(i), '10'])
+  );
+  for (const row of [
+    { ...task, facts: null },
+    { ...task, facts: [] },
+    { ...task, facts: {} },
+    { ...task, facts: manyFacts },
+    { ...task, facts: { ' ': '10' } },
+    { ...task, facts: { price: ' ' } },
+    { ...task, facts: { price: 10 } },
+    { ...task, facts: { ['a'.repeat(129)]: '10' } },
+    { ...task, facts: { price: 'a'.repeat(4097) } },
+    { ...task, target: ' ' },
+    {
+      ...task,
+      messages: [
+        { role: 'user', content: 'Find the price.' },
+        { role: 'assistant', content: '10' }
+      ]
+    }
+  ]) {
+    assert.throws(
+      () => parseDataset('\n' + JSON.stringify(row)),
+      (error) => error instanceof DatasetFormatError && error.line === 2
+    );
+  }
+
+  assert.throws(
+    () =>
+      parseToolUseGame(
+        JSON.stringify({ tasks: [task, { prompt: 'No target' }] })
+      ),
+    (error) =>
+      error instanceof DatasetFormatError &&
+      error.line === 2 &&
+      error.source === 'task'
+  );
 });

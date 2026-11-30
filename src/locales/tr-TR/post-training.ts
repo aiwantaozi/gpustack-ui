@@ -71,5 +71,92 @@ export default {
   'postTraining.next': 'Sonraki',
   'postTraining.page': 'Sayfa {page}',
   'postTraining.job.downloadArtifact': 'Çıktıyı indir',
-  'postTraining.job.teacher': 'Öğretmen model'
+  'postTraining.job.teacher': 'Öğretmen model',
+  'postTraining.dataset.agenticFormat': 'Agentic GRPO veri biçimi',
+  'postTraining.dataset.agenticHelp':
+    'Her JSONL satırında iletiler, bir referans yanıtı ve arama aracının kullanacağı facts bulunur. Son ileti kullanıcıya ait olmalıdır. ToolUseGame tasks JSON dosyasından doğrudan arama görevleri alınır.',
+  'postTraining.dataset.tasksSkipped':
+    'Başka araçlar gerektiren {count} görev atlandı.',
+  'postTraining.dataset.badTask':
+    'ToolUseGame görev {line} için prompt, target veya facts geçersiz.',
+  'postTraining.dataset.badTasksFile':
+    'tasks dizisi içeren bir ToolUseGame JSON dosyası seçin.',
+  'postTraining.dataset.noLookupTasks':
+    'Bu dosyada doğrudan arama görevi bulunamadı.',
+  'postTraining.job.agenticHelp':
+    'Agentic GRPO, anahtar listeleme ve arama için yerleşik bir ortam kullanır. Eğitim ve doğrulama satırları bir kullanıcı sorusu, referans yanıtı ve facts gerektirir.',
+  'postTraining.trace.title': 'Araç izleri',
+  'postTraining.trace.rollout': 'Örnekleme',
+  'postTraining.trace.failed': 'Araç izleri yenilenemedi.',
+  'postTraining.trace.empty': 'Bu denemede henüz araç izi yok.',
+  'postTraining.trace.started': 'Örnekleme başladı',
+  'postTraining.trace.toolResult': 'Araç sonucu',
+  'postTraining.trace.finished': 'Örnekleme bitti',
+  'postTraining.trace.environment': 'Ortam',
+  'postTraining.trace.taskId': 'Görev',
+  'postTraining.trace.tool': 'Araç',
+  'postTraining.trace.key': 'Bilgi anahtarı',
+  'postTraining.trace.ok': 'Araç başarılı',
+  'postTraining.trace.result': 'Sonuç',
+  'postTraining.trace.reason': 'Bitiş nedeni',
+  'postTraining.trace.exactMatch': 'Tam eşleşme',
+  'postTraining.trace.groundedLookup': 'Referans bilgi bulundu',
+  'postTraining.trace.toolCalls': 'Araç çağrıları',
+  'postTraining.trace.reward': 'Ödül',
+  'postTraining.trace.answer': 'Son yanıt',
+  'postTraining.trace.answered': 'Yanıtlandı',
+  'postTraining.trace.noAnswer': 'Son yanıt yok',
+  'postTraining.trace.unfinished': 'Tamamlanmamış araç çağrıları',
+  'postTraining.trace.yes': 'Evet',
+  'postTraining.trace.no': 'Hayır',
+  'postTraining.candidate.title': 'Aday ve yayınlama',
+  'postTraining.candidate.loadFailed': 'Aday durumu yenilenemedi.',
+  'postTraining.candidate.gateHelp':
+    'İki dağıtımı da aynı ayrılmış veri kümesinde değerlendirin. Yayınlama için en az {count} örnek gerekir. Aday en az bir soruyu doğru yanıtlamalı ve referansın puanına ulaşmalıdır.',
+  'postTraining.candidate.routeHelp':
+    'Tek bir yerel referans dağıtımı olan test rotasını seçin. Aday ayrı bir dağıtımda başlar. Rota yayınlama sırasında değişir.',
+  'postTraining.candidate.testingRoute': 'Test rotası',
+  'postTraining.candidate.selectRoute': 'Test rotası seçin',
+  'postTraining.candidate.routeLoadFailed':
+    'Rotalar veya rota hedefleri yüklenemedi.',
+  'postTraining.candidate.unsupportedRoute':
+    'Tek bir yerel dağıtım hedefi olan, yedek hedef veya adaptör geçersiz kılması bulunmayan bir rota seçin.',
+  'postTraining.candidate.baselineTarget':
+    'Referans hedefi {target} (dağıtım #{id})',
+  'postTraining.candidate.bind': 'Aday oluştur',
+  'postTraining.candidate.actionFailed':
+    'İşlem tamamlanamadı. Yenileyip tekrar deneyin.',
+  'postTraining.candidate.deployment': 'Aday dağıtımı',
+  'postTraining.candidate.state': 'Yayın durumu',
+  'postTraining.candidate.state.bound': 'Aday oluşturuldu',
+  'postTraining.candidate.state.evaluated': 'Karşılaştırma tamamlandı',
+  'postTraining.candidate.state.published': 'Yayınlandı',
+  'postTraining.candidate.state.rolled_back': 'Geri alındı',
+  'postTraining.candidate.baselineScore': 'Referans tam eşleşmeleri',
+  'postTraining.candidate.candidateScore': 'Aday tam eşleşmeleri',
+  'postTraining.candidate.qualityGate': 'Yayınlama eşiği',
+  'postTraining.candidate.scored': 'Değerlendirildi',
+  'postTraining.candidate.notScored': 'Değerlendirme bekleniyor',
+  'postTraining.candidate.waiting': 'Bekleniyor',
+  'postTraining.candidate.passed': 'Geçti',
+  'postTraining.candidate.blocked': 'Geçemedi',
+  'postTraining.candidate.score': '{correct} / {evaluated}',
+  'postTraining.candidate.waitForDeployment':
+    'Aday dağıtımı bekleniyor. GPU kapasitesi yetersizse önce referansı değerlendirin, ardından kaynakları boşaltmak için dağıtımı küçültün.',
+  'postTraining.candidate.openDeployments': 'Dağıtımları aç',
+  'postTraining.candidate.compareBaseline': 'Referansı değerlendir',
+  'postTraining.candidate.compareCandidate': 'Adayı değerlendir',
+  'postTraining.candidate.compareAgain': 'Adayı yeniden değerlendir',
+  'postTraining.candidate.publish': 'Test rotasına yayınla',
+  'postTraining.candidate.rollback': 'Geri al',
+  'postTraining.candidate.publishConfirm':
+    '“{route}” test rotası bu adaya geçirilsin mi?',
+  'postTraining.candidate.rollbackConfirm':
+    '“{route}” test rotası referans modele döndürülsün mü?',
+  'postTraining.candidate.compareBaselineAgain':
+    'Referansı yeniden değerlendir',
+  'postTraining.candidate.baselineConfirm':
+    'Referans yeniden değerlendirilsin mi? Ardından adayı yeniden değerlendirmeniz gerekir.',
+  'postTraining.candidate.waitForBaseline':
+    'Değerlendirmek veya geri almak için özgün referans dağıtımını başlatın.'
 };

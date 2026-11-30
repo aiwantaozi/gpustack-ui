@@ -4,16 +4,19 @@ const maxContentLength = 16384;
 const roles = new Set<string>(['system', 'user', 'assistant']);
 
 export class DatasetFormatError extends Error {
-  constructor(public readonly line: number) {
-    super(`Invalid dataset row at line ${line}`);
+  constructor(
+    public readonly line: number,
+    public readonly source: 'line' | 'task' = 'line'
+  ) {
+    super(`Invalid dataset row at ${source} ${line}`);
   }
 }
 
-function isContent(value: unknown): value is string {
+function isContent(value: unknown, limit = maxContentLength): value is string {
   return (
     typeof value === 'string' &&
     value.trim().length > 0 &&
-    Array.from(value).length <= maxContentLength
+    Array.from(value).length <= limit
   );
 }
 
@@ -59,7 +62,10 @@ function normalizeRow(value: unknown): TrainingRow | undefined {
   ) {
     return;
   }
-  const answer = row.answer ?? row.label;
+  const answer =
+    row.answer ??
+    row.label ??
+    (row.facts !== undefined ? row.target : undefined);
   if (
     answer !== undefined &&
     typeof answer !== 'string' &&
@@ -85,9 +91,17 @@ function normalizeRow(value: unknown): TrainingRow | undefined {
   ) {
     return;
   }
+  let facts: Record<string, string> | undefined;
+  if (row.facts !== undefined) {
+    facts = normalizeFacts(row.facts);
+    if (!facts || !isContent(answer) || messages.at(-1)?.role !== 'user') {
+      return;
+    }
+  }
   return {
     messages: messages.map(({ role, content }) => ({ role, content })),
     ...(answer === undefined ? {} : { answer: String(answer) }),
+    ...(facts === undefined ? {} : { facts }),
     ...(chosen !== undefined && rejected !== undefined
       ? { chosen, rejected }
       : {})
@@ -111,4 +125,54 @@ export function parseDataset(text: string): TrainingRow[] {
     rows.push(row);
   }
   return rows;
+}
+
+function normalizeFacts(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const entries = Object.entries(value);
+  if (
+    !entries.length ||
+    entries.length > 32 ||
+    !entries.every(
+      ([key, fact]) => isContent(key, 128) && isContent(fact, 4096)
+    )
+  ) {
+    return;
+  }
+  return Object.fromEntries(entries);
+}
+
+export function parseToolUseGame(text: string) {
+  const source = JSON.parse(text.replace(/^\uFEFF/, ''));
+  if (!Array.isArray(source?.tasks)) {
+    throw new SyntaxError('Expected a ToolUseGame tasks array.');
+  }
+
+  const rows: TrainingRow[] = [];
+  let skippedTasks = 0;
+  for (const [index, task] of source.tasks.entries()) {
+    if (!isContent(task?.prompt) || !isContent(task?.target)) {
+      throw new DatasetFormatError(index + 1, 'task');
+    }
+    if (task.facts === undefined) {
+      skippedTasks++;
+      continue;
+    }
+    const row = normalizeRow({
+      prompt: task.prompt,
+      answer: task.target,
+      facts: task.facts
+    });
+    if (!row?.facts) throw new DatasetFormatError(index + 1, 'task');
+    if (
+      Object.values(row.facts).some(
+        (fact) => fact.trim() === row.answer?.trim()
+      )
+    ) {
+      rows.push(row);
+    } else {
+      skippedTasks++;
+    }
+  }
+  return { rows, skippedTasks };
 }

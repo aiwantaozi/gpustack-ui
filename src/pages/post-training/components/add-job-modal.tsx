@@ -13,7 +13,8 @@ import { createJob } from '../services/requests';
 const datasetHints: Record<string, string> = {
   'sft-lora': 'job.sftHelp',
   grpo: 'job.grpoHelp',
-  dpo: 'job.dpoHelp'
+  dpo: 'job.dpoHelp',
+  'agentic-grpo': 'job.agenticHelp'
 };
 
 interface Props {

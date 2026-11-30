@@ -42,3 +42,50 @@ test('reports the actual line of malformed or unsupported records', () => {
     );
   }
 });
+
+test('imports native and Together DPO pairs with the original prompt', () => {
+  const messages = [
+    { role: 'system', content: 'Classify the request.' },
+    { role: 'user', content: 'My card payment was declined.' }
+  ];
+  const chosen = '{"category":"card_payment_declined"}';
+  const rejected = '{"category":"transfer_pending"}';
+  const native = { messages, chosen, rejected };
+  const together = {
+    input: { messages },
+    preferred_output: [{ role: 'assistant', content: chosen }],
+    non_preferred_output: [{ role: 'assistant', content: rejected }]
+  };
+  assert.deepEqual(
+    parseDataset(
+      [native, together].map((row) => JSON.stringify(row)).join('\n')
+    ),
+    [native, native]
+  );
+});
+
+test('reports line numbers for invalid DPO examples', () => {
+  for (const row of [
+    { prompt: 'request', chosen: 'preferred reply' },
+    { prompt: 'request', chosen: 'same', rejected: ' same ' },
+    { prompt: 'request', chosen: ' ', rejected: 'reply' },
+    {
+      messages: [
+        { role: 'user', content: 'request' },
+        { role: 'assistant', content: 'answer' }
+      ],
+      chosen: 'preferred',
+      rejected: 'alternative'
+    },
+    {
+      input: { messages: [{ role: 'user', content: 'request' }] },
+      preferred_output: [{ role: 'user', content: 'invalid completion role' }],
+      non_preferred_output: [{ role: 'assistant', content: 'reply' }]
+    }
+  ]) {
+    assert.throws(
+      () => parseDataset('\n' + JSON.stringify(row)),
+      (error) => error instanceof DatasetFormatError && error.line === 2
+    );
+  }
+});

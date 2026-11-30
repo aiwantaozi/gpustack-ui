@@ -10,6 +10,12 @@ import type {
 } from '../config/types';
 import { createJob } from '../services/requests';
 
+const datasetHints: Record<string, string> = {
+  'sft-lora': 'job.sftHelp',
+  grpo: 'job.grpoHelp',
+  dpo: 'job.dpoHelp'
+};
+
 interface Props {
   recipes: TrainingRecipe[];
   datasets: TrainingDataset[];
@@ -33,6 +39,7 @@ export default function AddJobModal({
   const [error, setError] = useState(false);
   const { loading, guard, release, run } = useSubmitLock();
   const recipe = recipes.find((item) => item.id === recipeId);
+  const datasetHint = recipeId ? datasetHints[recipeId] : undefined;
 
   const submit = (data: TrainingJobInput) =>
     run(async () => {
@@ -95,13 +102,7 @@ export default function AddJobModal({
           name="dataset_id"
           label={t('job.dataset')}
           rules={[{ required: true }]}
-          extra={
-            recipeId === 'grpo'
-              ? t('job.grpoHelp')
-              : recipeId === 'sft-lora'
-                ? t('job.sftHelp')
-                : undefined
-          }
+          extra={datasetHint && t(datasetHint)}
         >
           <Select
             showSearch={{ optionFilterProp: 'label' }}

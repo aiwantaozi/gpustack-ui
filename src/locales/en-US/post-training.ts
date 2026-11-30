@@ -10,7 +10,7 @@ export default {
   'postTraining.dataset.add': 'Import dataset',
   'postTraining.dataset.empty': 'No datasets',
   'postTraining.dataset.help':
-    'Upload JSONL with a messages array on each line. Add an answer for rule-based rewards. Validation and evaluation files are optional.',
+    'Upload JSONL with a messages array on each line. Add an answer for rule-based rewards. Validation and evaluation files are optional. DPO also accepts chosen and rejected replies or Together preference rows.',
   'postTraining.dataset.rows': 'Training rows',
   'postTraining.dataset.validation_rows': 'Validation rows',
   'postTraining.dataset.evaluation_rows': 'Evaluation rows',
@@ -32,6 +32,8 @@ export default {
   'postTraining.job.model': 'Base model',
   'postTraining.job.dataset': 'Dataset',
   'postTraining.job.maxSteps': 'Maximum steps',
+  'postTraining.job.dpoHelp':
+    'DPO training and validation rows need a user prompt and distinct chosen and rejected replies.',
   'postTraining.job.grpoHelp':
     'GRPO training and validation rows need a reference answer.',
   'postTraining.job.sftHelp':

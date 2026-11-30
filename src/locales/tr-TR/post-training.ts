@@ -11,7 +11,7 @@ export default {
   'postTraining.dataset.add': 'Veri kümesini içe aktar',
   'postTraining.dataset.empty': 'Veri kümesi yok',
   'postTraining.dataset.help':
-    'Her satırda bir messages dizisi olan JSONL yükleyin. Kurala dayalı ödüller için answer ekleyin. Doğrulama ve değerlendirme dosyaları isteğe bağlıdır.',
+    'Her satırda bir messages dizisi olan JSONL yükleyin. Kurala dayalı ödüller için answer ekleyin. Doğrulama ve değerlendirme dosyaları isteğe bağlıdır. DPO, chosen ve rejected yanıtlarını veya Together tercih kayıtlarını da kabul eder.',
   'postTraining.dataset.rows': 'Eğitim satırları',
   'postTraining.dataset.validation_rows': 'Doğrulama satırları',
   'postTraining.dataset.evaluation_rows': 'Değerlendirme satırları',
@@ -34,6 +34,8 @@ export default {
   'postTraining.job.model': 'Temel model',
   'postTraining.job.dataset': 'Veri kümesi',
   'postTraining.job.maxSteps': 'Maksimum adım',
+  'postTraining.job.dpoHelp':
+    'DPO eğitim ve doğrulama satırları bir kullanıcı isteğiyle bitmeli ve farklı chosen ve rejected yanıtları içermelidir.',
   'postTraining.job.grpoHelp':
     'GRPO eğitim ve doğrulama satırları için referans yanıt gerekir.',
   'postTraining.job.sftHelp':

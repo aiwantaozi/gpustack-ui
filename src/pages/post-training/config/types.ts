@@ -6,6 +6,8 @@ export interface TrainingMessage {
 export interface TrainingRow {
   messages: TrainingMessage[];
   answer?: string;
+  chosen?: string;
+  rejected?: string;
 }
 
 export interface DatasetInput {

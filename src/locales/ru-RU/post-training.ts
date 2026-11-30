@@ -11,7 +11,7 @@ export default {
   'postTraining.dataset.add': 'Импорт набора данных',
   'postTraining.dataset.empty': 'Нет наборов данных',
   'postTraining.dataset.help':
-    'Загрузите JSONL с массивом messages в каждой строке. Для вознаграждения по правилам добавьте answer. Файлы валидации и оценки необязательны.',
+    'Загрузите JSONL с массивом messages в каждой строке. Для вознаграждения по правилам добавьте answer. Файлы валидации и оценки необязательны. Для DPO также подходят ответы chosen и rejected или данные предпочтений Together.',
   'postTraining.dataset.rows': 'Строки обучения',
   'postTraining.dataset.validation_rows': 'Строки валидации',
   'postTraining.dataset.evaluation_rows': 'Строки оценки',
@@ -33,6 +33,8 @@ export default {
   'postTraining.job.model': 'Базовая модель',
   'postTraining.job.dataset': 'Набор данных',
   'postTraining.job.maxSteps': 'Максимум шагов',
+  'postTraining.job.dpoHelp':
+    'Для обучения и валидации DPO нужны последний запрос пользователя и разные ответы chosen и rejected.',
   'postTraining.job.grpoHelp':
     'Для строк обучения и валидации GRPO нужны эталонные ответы.',
   'postTraining.job.sftHelp':

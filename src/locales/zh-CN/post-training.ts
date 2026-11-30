@@ -10,7 +10,7 @@ export default {
   'postTraining.dataset.add': '导入数据集',
   'postTraining.dataset.empty': '暂无数据集',
   'postTraining.dataset.help':
-    '上传 JSONL 文件，每行包含 messages 数组。基于规则打分时还需提供 answer。验证集与评测集均可选。',
+    '上传 JSONL 文件，每行包含 messages 数组。基于规则打分时还需提供 answer。验证集与评测集均可选。DPO 支持带 chosen 和 rejected 的样本，以及 Together 偏好数据格式。',
   'postTraining.dataset.rows': '训练样本',
   'postTraining.dataset.validation_rows': '验证样本',
   'postTraining.dataset.evaluation_rows': '评测样本',
@@ -29,6 +29,8 @@ export default {
   'postTraining.job.model': '基座模型',
   'postTraining.job.dataset': '数据集',
   'postTraining.job.maxSteps': '最大步数',
+  'postTraining.job.dpoHelp':
+    'DPO 的训练与验证样本须以用户消息结尾，并提供不同的 chosen 和 rejected 回答。',
   'postTraining.job.grpoHelp': 'GRPO 的训练与验证样本需要参考答案。',
   'postTraining.job.sftHelp': 'SFT 的训练与验证对话须以 assistant 消息结尾。',
   'postTraining.job.createFailed': '无法提交训练任务。',

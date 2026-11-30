@@ -11,7 +11,7 @@ export default {
   'postTraining.dataset.add': 'データセットを取り込む',
   'postTraining.dataset.empty': 'データセットがありません',
   'postTraining.dataset.help':
-    '各行に messages 配列を含む JSONL をアップロードしてください。ルールベースの報酬には answer を追加します。検証ファイルと評価ファイルは任意です。',
+    '各行に messages 配列を含む JSONL をアップロードしてください。ルールベースの報酬には answer を追加します。検証ファイルと評価ファイルは任意です。 DPO では chosen・rejected 応答や Together の選好データにも対応します。',
   'postTraining.dataset.rows': '学習行',
   'postTraining.dataset.validation_rows': '検証行',
   'postTraining.dataset.evaluation_rows': '評価行',
@@ -33,6 +33,8 @@ export default {
   'postTraining.job.model': 'ベースモデル',
   'postTraining.job.dataset': 'データセット',
   'postTraining.job.maxSteps': '最大ステップ数',
+  'postTraining.job.dpoHelp':
+    'DPO の学習・検証行には、最後のユーザーメッセージと異なる chosen・rejected 応答が必要です。',
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',
   'postTraining.job.sftHelp':
     'SFT の学習・検証会話は assistant メッセージで終わる必要があります。',

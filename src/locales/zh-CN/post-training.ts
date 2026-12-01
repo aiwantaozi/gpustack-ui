@@ -1,4 +1,33 @@
 export default {
+  'postTraining.metrics.labels.training': '训练',
+  'postTraining.metrics.labels.validation': '验证',
+  'postTraining.metrics.labels.loss': '损失',
+  'postTraining.metrics.labels.learningRate': '学习率',
+  'postTraining.metrics.labels.preferenceAccuracy': '偏好准确率',
+  'postTraining.metrics.labels.preferenceMargin': '偏好分差',
+  'postTraining.dataset.explorer.noImportableSplits':
+    '划分需要包含大小符合限制的 JSONL、NDJSON、JSON 或 CSV 文件。可在「文件」中查看兼容的数据。',
+  'postTraining.logs.noSavedLogs': '此尝试没有保存日志。',
+  'postTraining.logs.loadFailed': '无法读取训练日志。',
+  'postTraining.job.copy': '复制配置',
+  'postTraining.job.copySuffix': '（副本）',
+  'postTraining.job.copyLoadFailed': '无法加载复制配置所需的数据。',
+  'postTraining.job.copyRecipeUnavailable': '原训练配方当前不可用。',
+  'postTraining.job.copyDatasetUnavailable':
+    '请选择一个启用的数据集用于新作业。',
+  'postTraining.job.waitingForWorker': '此作业会等待已启用训练的 CUDA Worker。',
+  'postTraining.logs.title': '日志',
+  'postTraining.logs.attempt': '尝试',
+  'postTraining.logs.waiting': '训练 Worker 尚未启动。',
+  'postTraining.logs.recent': '显示所选尝试的最近日志。',
+  'postTraining.logs.queue.no_training_worker': '此集群没有启用训练的 Worker。',
+  'postTraining.logs.queue.worker_unavailable': '等待训练 Worker 上线。',
+  'postTraining.logs.queue.no_cuda_worker': '等待有 CUDA GPU 的训练 Worker。',
+  'postTraining.logs.queue.inference_busy': '训练 Worker 仍有推理部署占用。',
+  'postTraining.logs.queue.training_busy':
+    '可用的训练 Worker 正在执行其他训练作业。',
+  'postTraining.logs.queue.waiting_for_assignment':
+    '等待训练 Worker 领取作业。',
   'postTraining.dataset.explorer.directoryRoot': '仓库根目录',
   'postTraining.dataset.explorer.directoryParent': '上级目录',
   'postTraining.dataset.explorer.directoryPagination': '目录分页',
@@ -87,6 +116,25 @@ export default {
     '修复字段错误后即可预览转换结果。',
   'postTraining.dataset.import.promptRequired': '请选择用户指令所在的字段。',
   'postTraining.dataset.preview.title': '预览 {name}',
+  'postTraining.dataset.preview.download': '下载 JSONL',
+  'postTraining.dataset.preview.downloadFailed': '无法下载数据划分。',
+  'postTraining.dataset.lifecycle.active': '可用',
+  'postTraining.dataset.lifecycle.archived': '已归档',
+  'postTraining.dataset.lifecycle.all': '全部状态',
+  'postTraining.dataset.lifecycle.search': '搜索数据集',
+  'postTraining.dataset.lifecycle.archivedEmpty': '暂无已归档的数据集',
+  'postTraining.dataset.lifecycle.rename': '重命名',
+  'postTraining.dataset.lifecycle.renameTitle': '重命名数据集',
+  'postTraining.dataset.lifecycle.nameRequired': '请输入数据集名称。',
+  'postTraining.dataset.lifecycle.archive': '归档',
+  'postTraining.dataset.lifecycle.archiveTitle': '归档 {name}？',
+  'postTraining.dataset.lifecycle.archiveBody':
+    '归档后，新作业无法选择此数据集。现有作业和报告仍可使用已保存的数据。',
+  'postTraining.dataset.lifecycle.restore': '恢复',
+  'postTraining.dataset.lifecycle.restoreTitle': '恢复 {name}？',
+  'postTraining.dataset.lifecycle.restoreBody':
+    '恢复后，新作业可以再次使用此数据集。',
+  'postTraining.dataset.lifecycle.failed': '无法更新数据集。',
   'postTraining.dataset.preview.tab': '{split}（{count}）',
   'postTraining.dataset.preview.rows': '训练集',
   'postTraining.dataset.preview.validation_rows': '验证集',
@@ -155,7 +203,27 @@ export default {
   'postTraining.job.recipe': '训练配方',
   'postTraining.job.model': '基座模型',
   'postTraining.job.student': '学生模型',
-  'postTraining.job.singleModel': '服务器为此训练配方配置了一个可用模型。',
+  'postTraining.job.modelSelection.configured': '配方默认',
+  'postTraining.job.modelSelection.local': '本地目录',
+  'postTraining.job.modelSelection.browse': '浏览',
+  'postTraining.job.modelSelection.browseFor': '浏览{model}',
+  'postTraining.job.modelSelection.search': '搜索模型仓库',
+  'postTraining.job.modelSelection.pathHelp':
+    '请输入训练 Worker 已挂载的模型目录下的绝对路径。所有可运行此任务的 Worker 都必须能读取该路径。',
+  'postTraining.job.modelSelection.invalidPath':
+    '请输入训练 Worker 上模型目录的绝对路径，例如 /models/my-model。',
+  'postTraining.job.modelSelection.invalidRepository':
+    '请输入模型仓库 ID，例如 owner/model。训练需要 Transformers 检查点。',
+  'postTraining.job.modelSelection.hubHelp':
+    '请选择包含完整 Safetensors 权重的 Transformers 检查点。',
+  'postTraining.job.modelSelection.noRepositories':
+    '未找到匹配的训练模型仓库。',
+  'postTraining.job.modelSelection.searchFailed':
+    '无法搜索模型仓库。也可以在任务表单中直接输入仓库 ID。',
+  'postTraining.job.modelSelection.inspectFailed': '无法检查仓库文件。',
+  'postTraining.job.modelSelection.unsupported':
+    '仓库根目录必须包含 config.json 和完整的 Safetensors 权重。',
+  'postTraining.job.modelSelection.useModel': '使用模型',
   'postTraining.job.dataset': '数据集',
   'postTraining.job.maxSteps': '最大步数',
   'postTraining.job.dpoHelp':
@@ -180,6 +248,12 @@ export default {
   'postTraining.opd.beta': '损失系数 β',
   'postTraining.opd.betaHelp':
     '0 使用正向 KL，0.5 使用 Jensen–Shannon 散度，1 使用反向 KL。',
+  'postTraining.dpo.loss': '偏好训练',
+  'postTraining.dpo.memoryHelp':
+    '每个样本包含两个回答。增大批次或序列长度会占用更多显存。',
+  'postTraining.dpo.max_length': '最大序列长度',
+  'postTraining.dpo.beta': 'DPO β',
+  'postTraining.dpo.betaHelp': '控制偏好目标相对参考模型的强度。',
   'postTraining.job.opdHelp':
     '训练和验证使用提示数据。每条对话必须以用户消息结尾。',
   'postTraining.job.clustersFailed': '无法加载包含训练节点的集群。',
@@ -215,8 +289,9 @@ export default {
   'postTraining.job.downloadArtifact': '下载训练产物',
   'postTraining.job.teacher': '教师模型',
   'postTraining.job.teacherHelp':
-    '教师模型由服务器配置。它为学生生成的词元评分，训练期间保持权重冻结。',
-  'postTraining.job.teacherServerConfigured': '由服务器配置',
+    '教师模型与学生模型必须使用相同的分词器词表和 token ID。教师模型在对学生模型生成的 token 评分时保持权重冻结。',
+  'postTraining.job.modelSelection.teacherRequired':
+    '请选择教师模型来源，并输入模型仓库 ID 或训练 Worker 上的目录。',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO 数据格式',
   'postTraining.dataset.agenticHelp':
     'JSONL 每行一条样本，最后一条消息须来自用户，并提供参考答案和可供工具查询的 facts。也可上传 ToolUseGame 的 tasks JSON 文件，系统会导入其中的直接查询题。',

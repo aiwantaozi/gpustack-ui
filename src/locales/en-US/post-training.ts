@@ -1,4 +1,40 @@
 export default {
+  'postTraining.metrics.labels.training': 'Training',
+  'postTraining.metrics.labels.validation': 'Validation',
+  'postTraining.metrics.labels.loss': 'Loss',
+  'postTraining.metrics.labels.learningRate': 'Learning rate',
+  'postTraining.metrics.labels.preferenceAccuracy': 'Preference accuracy',
+  'postTraining.metrics.labels.preferenceMargin': 'Preference margin',
+  'postTraining.dataset.explorer.noImportableSplits':
+    'Importable splits need JSONL, NDJSON, JSON or CSV files within the size limit. Check Files for compatible data.',
+  'postTraining.logs.noSavedLogs': 'No logs were saved for this attempt.',
+  'postTraining.logs.loadFailed': 'Could not check the training logs.',
+  'postTraining.job.copy': 'Copy configuration',
+  'postTraining.job.copySuffix': ' (copy)',
+  'postTraining.job.copyLoadFailed':
+    'Could not load the inputs for this configuration.',
+  'postTraining.job.copyRecipeUnavailable':
+    'The original training recipe is unavailable.',
+  'postTraining.job.copyDatasetUnavailable':
+    'Select an active dataset for the new job.',
+  'postTraining.job.waitingForWorker':
+    'This job will wait for a CUDA Worker enabled for training.',
+  'postTraining.logs.title': 'Logs',
+  'postTraining.logs.attempt': 'Attempt',
+  'postTraining.logs.waiting': 'Waiting for the training Worker to start.',
+  'postTraining.logs.recent': 'Recent output from the selected attempt.',
+  'postTraining.logs.queue.no_training_worker':
+    'This cluster has no Worker enabled for training.',
+  'postTraining.logs.queue.worker_unavailable':
+    'Waiting for a training Worker to come online.',
+  'postTraining.logs.queue.no_cuda_worker':
+    'Waiting for a training Worker with a CUDA GPU.',
+  'postTraining.logs.queue.inference_busy':
+    'Training Workers in this cluster are reserved by inference deployments.',
+  'postTraining.logs.queue.training_busy':
+    'The available training Workers are running other training jobs.',
+  'postTraining.logs.queue.waiting_for_assignment':
+    'Waiting for a training Worker to claim this job.',
   'postTraining.dataset.explorer.directoryRoot': 'Repository root',
   'postTraining.dataset.explorer.directoryParent': 'Parent folder',
   'postTraining.dataset.explorer.directoryPagination': 'Folder pages',
@@ -97,6 +133,26 @@ export default {
   'postTraining.dataset.import.promptRequired':
     'Select a column for the user instruction.',
   'postTraining.dataset.preview.title': 'Preview {name}',
+  'postTraining.dataset.preview.download': 'Download JSONL',
+  'postTraining.dataset.preview.downloadFailed':
+    'Could not download the dataset split.',
+  'postTraining.dataset.lifecycle.active': 'Active',
+  'postTraining.dataset.lifecycle.archived': 'Archived',
+  'postTraining.dataset.lifecycle.all': 'All statuses',
+  'postTraining.dataset.lifecycle.search': 'Search datasets',
+  'postTraining.dataset.lifecycle.archivedEmpty': 'No archived datasets',
+  'postTraining.dataset.lifecycle.rename': 'Rename',
+  'postTraining.dataset.lifecycle.renameTitle': 'Rename dataset',
+  'postTraining.dataset.lifecycle.nameRequired': 'Enter a dataset name.',
+  'postTraining.dataset.lifecycle.archive': 'Archive',
+  'postTraining.dataset.lifecycle.archiveTitle': 'Archive {name}?',
+  'postTraining.dataset.lifecycle.archiveBody':
+    'Archived datasets are unavailable for new jobs. Existing jobs and reports still use the saved data.',
+  'postTraining.dataset.lifecycle.restore': 'Restore',
+  'postTraining.dataset.lifecycle.restoreTitle': 'Restore {name}?',
+  'postTraining.dataset.lifecycle.restoreBody':
+    'This dataset will be available for new jobs again.',
+  'postTraining.dataset.lifecycle.failed': 'Could not update the dataset.',
   'postTraining.dataset.preview.tab': '{split} ({count})',
   'postTraining.dataset.preview.rows': 'Training',
   'postTraining.dataset.preview.validation_rows': 'Validation',
@@ -168,8 +224,28 @@ export default {
   'postTraining.job.recipe': 'Training recipe',
   'postTraining.job.model': 'Base model',
   'postTraining.job.student': 'Student model',
-  'postTraining.job.singleModel':
-    'The server has configured one model for this recipe.',
+  'postTraining.job.modelSelection.configured': 'Recipe default',
+  'postTraining.job.modelSelection.local': 'Local directory',
+  'postTraining.job.modelSelection.browse': 'Browse',
+  'postTraining.job.modelSelection.browseFor': 'Browse for {model}',
+  'postTraining.job.modelSelection.search': 'Search model repositories',
+  'postTraining.job.modelSelection.pathHelp':
+    'Use an absolute path under the training worker’s mounted model directory. Every eligible worker must be able to read it.',
+  'postTraining.job.modelSelection.invalidPath':
+    'Enter an absolute model directory path on the training worker, such as /models/my-model.',
+  'postTraining.job.modelSelection.invalidRepository':
+    'Enter a model repository ID such as owner/model. Use a Transformers checkpoint for training.',
+  'postTraining.job.modelSelection.hubHelp':
+    'Use a Transformers checkpoint with full Safetensors weights.',
+  'postTraining.job.modelSelection.noRepositories':
+    'No matching training model repositories were found.',
+  'postTraining.job.modelSelection.searchFailed':
+    'Could not search model repositories. You can also enter a repo ID directly in the job form.',
+  'postTraining.job.modelSelection.inspectFailed':
+    'Could not inspect the repository files.',
+  'postTraining.job.modelSelection.unsupported':
+    'The repository root needs config.json and full Safetensors weights.',
+  'postTraining.job.modelSelection.useModel': 'Use model',
   'postTraining.job.dataset': 'Dataset',
   'postTraining.job.maxSteps': 'Maximum steps',
   'postTraining.job.dpoHelp':
@@ -197,6 +273,13 @@ export default {
   'postTraining.opd.beta': 'Loss coefficient β',
   'postTraining.opd.betaHelp':
     '0 uses forward KL, 0.5 uses Jensen–Shannon divergence, and 1 uses reverse KL.',
+  'postTraining.dpo.loss': 'Preference training',
+  'postTraining.dpo.memoryHelp':
+    'Each sample contains two answers. Larger batches and longer sequences use more GPU memory.',
+  'postTraining.dpo.max_length': 'Maximum sequence length',
+  'postTraining.dpo.beta': 'DPO beta',
+  'postTraining.dpo.betaHelp':
+    'Controls the strength of the preference objective relative to the reference model.',
   'postTraining.job.opdHelp':
     'Use prompts for training and validation. Each conversation must end with a user message.',
   'postTraining.job.clustersFailed':
@@ -233,8 +316,9 @@ export default {
   'postTraining.job.downloadArtifact': 'Download artifact',
   'postTraining.job.teacher': 'Teacher model',
   'postTraining.job.teacherHelp':
-    'The server selects the teacher. Its weights stay frozen while it scores the student’s generated tokens.',
-  'postTraining.job.teacherServerConfigured': 'Configured on the server',
+    'Use a teacher with the same tokenizer vocabulary and token IDs as the student. The teacher stays frozen while it scores the student’s generated tokens.',
+  'postTraining.job.modelSelection.teacherRequired':
+    'Choose a teacher source and enter a model repository ID or worker directory.',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO dataset format',
   'postTraining.dataset.agenticHelp':
     'One JSONL record per line, with a final user message, an answer and the facts available to the lookup tool. A ToolUseGame tasks JSON file is also accepted. Only direct lookup tasks are imported from that file.',

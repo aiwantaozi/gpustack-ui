@@ -1,4 +1,40 @@
 export default {
+  'postTraining.metrics.labels.training': 'Eğitim',
+  'postTraining.metrics.labels.validation': 'Doğrulama',
+  'postTraining.metrics.labels.loss': 'Kayıp',
+  'postTraining.metrics.labels.learningRate': 'Öğrenme hızı',
+  'postTraining.metrics.labels.preferenceAccuracy': 'Tercih doğruluğu',
+  'postTraining.metrics.labels.preferenceMargin': 'Tercih farkı',
+  'postTraining.dataset.explorer.noImportableSplits':
+    'İçe aktarılabilir bölümler boyut sınırına uyan JSONL, NDJSON, JSON veya CSV dosyaları gerektirir. Uyumlu veriler için Dosyalar bölümüne bakın.',
+  'postTraining.logs.noSavedLogs': 'Bu deneme için günlük kaydedilmedi.',
+  'postTraining.logs.loadFailed': 'Eğitim günlükleri denetlenemedi.',
+  'postTraining.job.copy': 'Yapılandırmayı kopyala',
+  'postTraining.job.copySuffix': ' (kopya)',
+  'postTraining.job.copyLoadFailed': 'Yapılandırmanın girdileri yüklenemedi.',
+  'postTraining.job.copyRecipeUnavailable':
+    'Orijinal eğitim tarifi kullanılamıyor.',
+  'postTraining.job.copyDatasetUnavailable':
+    'Yeni iş için etkin bir veri kümesi seçin.',
+  'postTraining.job.waitingForWorker':
+    'İş, eğitime açık bir CUDA Worker bileşenini bekleyecek.',
+  'postTraining.logs.title': 'Günlükler',
+  'postTraining.logs.attempt': 'Deneme',
+  'postTraining.logs.waiting':
+    'Eğitim Worker bileşeninin başlaması bekleniyor.',
+  'postTraining.logs.recent': 'Seçilen denemenin son günlükleri.',
+  'postTraining.logs.queue.no_training_worker':
+    'Bu kümede eğitim için etkinleştirilmiş Worker yok.',
+  'postTraining.logs.queue.worker_unavailable':
+    'Eğitim Worker bileşeninin çevrimiçi olması bekleniyor.',
+  'postTraining.logs.queue.no_cuda_worker':
+    'CUDA GPU içeren eğitim Worker bileşeni bekleniyor.',
+  'postTraining.logs.queue.inference_busy':
+    'Eğitim Worker bileşenleri çıkarım dağıtımları tarafından kullanılıyor.',
+  'postTraining.logs.queue.training_busy':
+    'Kullanılabilir eğitim Worker bileşenleri başka eğitim işleri yürütüyor.',
+  'postTraining.logs.queue.waiting_for_assignment':
+    'Bir eğitim Worker bileşeninin işi alması bekleniyor.',
   'postTraining.dataset.explorer.directoryRoot': 'Depo kökü',
   'postTraining.dataset.explorer.directoryParent': 'Üst klasör',
   'postTraining.dataset.explorer.directoryPagination': 'Klasör sayfaları',
@@ -99,6 +135,27 @@ export default {
   'postTraining.dataset.import.promptRequired':
     'Kullanıcı talimatı için bir sütun seçin.',
   'postTraining.dataset.preview.title': '{name} önizlemesi',
+  'postTraining.dataset.preview.download': 'JSONL indir',
+  'postTraining.dataset.preview.downloadFailed':
+    'Veri kümesi bölümü indirilemedi.',
+  'postTraining.dataset.lifecycle.active': 'Etkin',
+  'postTraining.dataset.lifecycle.archived': 'Arşivlenmiş',
+  'postTraining.dataset.lifecycle.all': 'Tüm durumlar',
+  'postTraining.dataset.lifecycle.search': 'Veri kümelerini ara',
+  'postTraining.dataset.lifecycle.archivedEmpty': 'Arşivlenmiş veri kümesi yok',
+  'postTraining.dataset.lifecycle.rename': 'Yeniden adlandır',
+  'postTraining.dataset.lifecycle.renameTitle':
+    'Veri kümesini yeniden adlandır',
+  'postTraining.dataset.lifecycle.nameRequired': 'Bir veri kümesi adı girin.',
+  'postTraining.dataset.lifecycle.archive': 'Arşivle',
+  'postTraining.dataset.lifecycle.archiveTitle': '{name} arşivlensin mi?',
+  'postTraining.dataset.lifecycle.archiveBody':
+    'Arşivlenmiş veri kümeleri yeni işlerde kullanılamaz. Mevcut işler ve raporlar kayıtlı verileri kullanmaya devam eder.',
+  'postTraining.dataset.lifecycle.restore': 'Geri yükle',
+  'postTraining.dataset.lifecycle.restoreTitle': '{name} geri yüklensin mi?',
+  'postTraining.dataset.lifecycle.restoreBody':
+    'Bu veri kümesi yeni işlerde yeniden kullanılabilecek.',
+  'postTraining.dataset.lifecycle.failed': 'Veri kümesi güncellenemedi.',
   'postTraining.dataset.preview.tab': '{split} ({count})',
   'postTraining.dataset.preview.rows': 'Eğitim',
   'postTraining.dataset.preview.validation_rows': 'Doğrulama',
@@ -172,8 +229,28 @@ export default {
   'postTraining.job.recipe': 'Eğitim tarifi',
   'postTraining.job.model': 'Temel model',
   'postTraining.job.student': 'Öğrenci model',
-  'postTraining.job.singleModel':
-    'Sunucuda bu tarif için bir model yapılandırılmış.',
+  'postTraining.job.modelSelection.configured': 'Tarif varsayılanı',
+  'postTraining.job.modelSelection.local': 'Yerel dizin',
+  'postTraining.job.modelSelection.browse': 'Göz at',
+  'postTraining.job.modelSelection.browseFor': '{model} için göz at',
+  'postTraining.job.modelSelection.search': 'Model depolarında ara',
+  'postTraining.job.modelSelection.pathHelp':
+    'Eğitim çalışanına bağlanan model dizini altında bir mutlak yol girin. Görevi çalıştırabilecek tüm çalışanlar bu dizini okuyabilmelidir.',
+  'postTraining.job.modelSelection.invalidPath':
+    'Eğitim çalışanındaki model dizininin mutlak yolunu girin, örneğin /models/my-model.',
+  'postTraining.job.modelSelection.invalidRepository':
+    'owner/model gibi bir model deposu kimliği girin. Eğitim için bir Transformers kontrol noktası kullanın.',
+  'postTraining.job.modelSelection.hubHelp':
+    'Tam Safetensors ağırlıkları içeren bir Transformers kontrol noktası kullanın.',
+  'postTraining.job.modelSelection.noRepositories':
+    'Eşleşen eğitim modeli deposu bulunamadı.',
+  'postTraining.job.modelSelection.searchFailed':
+    'Model depolarında arama yapılamadı. Depo kimliğini doğrudan görev formuna da girebilirsiniz.',
+  'postTraining.job.modelSelection.inspectFailed':
+    'Depo dosyaları incelenemedi.',
+  'postTraining.job.modelSelection.unsupported':
+    'Deponun kök dizininde config.json dosyası ve tam Safetensors ağırlıkları bulunmalıdır.',
+  'postTraining.job.modelSelection.useModel': 'Modeli kullan',
   'postTraining.job.dataset': 'Veri kümesi',
   'postTraining.job.maxSteps': 'Maksimum adım',
   'postTraining.job.dpoHelp':
@@ -201,6 +278,13 @@ export default {
   'postTraining.opd.beta': 'Kayıp katsayısı β',
   'postTraining.opd.betaHelp':
     '0 ileri KL, 0.5 Jensen–Shannon sapması ve 1 ters KL kullanır.',
+  'postTraining.dpo.loss': 'Tercih eğitimi',
+  'postTraining.dpo.memoryHelp':
+    'Her örnek iki yanıt içerir. Daha büyük gruplar ve daha uzun diziler daha fazla GPU belleği kullanır.',
+  'postTraining.dpo.max_length': 'Maksimum dizi uzunluğu',
+  'postTraining.dpo.beta': 'DPO β',
+  'postTraining.dpo.betaHelp':
+    'Referans modele göre tercih hedefinin gücünü ayarlar.',
   'postTraining.job.opdHelp':
     'Eğitim ve doğrulama için istemler kullanın. Her konuşma bir kullanıcı mesajıyla bitmelidir.',
   'postTraining.job.clustersFailed':
@@ -238,8 +322,9 @@ export default {
   'postTraining.job.downloadArtifact': 'Çıktıyı indir',
   'postTraining.job.teacher': 'Öğretmen model',
   'postTraining.job.teacherHelp':
-    'Öğretmen model sunucuda yapılandırılır. Ağırlıkları sabit kalırken öğrencinin ürettiği belirteçleri puanlar.',
-  'postTraining.job.teacherServerConfigured': 'Sunucuda yapılandırıldı',
+    'Öğretmen ve öğrenci aynı belirteç sözlüğünü ve belirteç kimliklerini kullanmalıdır. Öğretmen, öğrencinin ürettiği belirteçleri puanlarken ağırlıkları sabit kalır.',
+  'postTraining.job.modelSelection.teacherRequired':
+    'Öğretmen modelin kaynağını seçip depo kimliğini veya çalışandaki dizini girin.',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO veri biçimi',
   'postTraining.dataset.agenticHelp':
     'Her JSONL satırında iletiler, bir referans yanıtı ve arama aracının kullanacağı facts bulunur. Son ileti kullanıcıya ait olmalıdır. ToolUseGame tasks JSON dosyasından doğrudan arama görevleri alınır.',

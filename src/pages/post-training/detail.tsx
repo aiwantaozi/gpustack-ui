@@ -1,12 +1,15 @@
 import { GPUSTACK_API_BASE_URL } from '@/config/settings';
 import PageBox from '@/pages/_components/page-box';
+import { createEvaluationPath } from '@/pages/evaluations/config';
 import {
   ArrowLeftOutlined,
+  CopyOutlined,
   DownloadOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
-import { Link, useIntl, useNavigate, useParams } from '@umijs/max';
-import { useUnmountedRef } from 'ahooks';
+import { ThemeTag } from '@gpustack/core-ui';
+import { Link, useIntl, useLocation, useNavigate, useParams } from '@umijs/max';
+import { useRequest, useUnmountedRef } from 'ahooks';
 import {
   Alert,
   Button,
@@ -20,20 +23,30 @@ import {
   Typography
 } from 'antd';
 import { useRef, useState } from 'react';
+import AddJobModal from './components/add-job-modal';
 import Candidate from './components/candidate';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
+import TrainingLogs from './components/training-logs';
 import Trajectories from './components/trajectories';
-import { opdOptionGroups } from './config/opd-options';
+import {
+  trainingOptionGroups,
+  trainingOptionMessage
+} from './config/training-options';
 import type {
+  DpoTrainingOptions,
+  OpdTrainingOptions,
   TrainingJob,
   TrainingMetric,
+  TrainingModelSource,
   TrainingTrajectoryEvent
 } from './config/types';
 import {
   changeJob,
+  fetchDatasets,
   fetchJob,
   fetchMetrics,
+  fetchRecipes,
   fetchTrajectories
 } from './services/requests';
 import useVisibleRefresh from './services/use-visible-refresh';
@@ -42,6 +55,7 @@ export default function PostTrainingDetail() {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const { id } = useParams<{ id: string }>();
   const jobId = Number(id);
   const validId = Number.isSafeInteger(jobId) && jobId > 0;
@@ -55,6 +69,17 @@ export default function PostTrainingDetail() {
   }>();
   const [failedId, setFailedId] = useState<number>();
   const [pending, setPending] = useState<'cancel' | 'resume'>();
+  const [copySource, setCopySource] = useState<TrainingJob>();
+  const copyCatalog = useRequest(
+    async () => {
+      const [recipes, datasets] = await Promise.all([
+        fetchRecipes(),
+        fetchDatasets()
+      ]);
+      return { recipes, datasets };
+    },
+    { manual: true }
+  );
   const changing = useRef(false);
   const unmounted = useUnmountedRef();
   const activeId = useRef(jobId);
@@ -111,7 +136,41 @@ export default function PostTrainingDetail() {
 
   const current = view?.job.id === jobId ? view : undefined;
   const job = current?.job;
-  const opdOptions = job?.recipe === 'opd' ? job.opd_options : undefined;
+  const tabQuery = new URLSearchParams(search);
+  const backSearch = tabQuery.get('backSearch');
+  const jobsRoute = backSearch
+    ? `/models/post-training?${new URLSearchParams({ search: backSearch })}`
+    : '/models/post-training';
+  const selectedTab = tabQuery.get('tab');
+  const availableTabs = ['overview', 'metrics', 'logs'];
+  if (job?.recipe === 'agentic-grpo') availableTabs.push('trajectories');
+  if (job?.state === 'succeeded' && job.artifact)
+    availableTabs.push('candidate');
+  const activeTab =
+    selectedTab && availableTabs.includes(selectedTab)
+      ? selectedTab
+      : 'overview';
+  const sourceInView = copySource?.id === jobId ? copySource : undefined;
+  const copyReady =
+    sourceInView &&
+    copyCatalog.data &&
+    !copyCatalog.loading &&
+    !copyCatalog.error;
+  const copyRecipeAvailable = copyCatalog.data?.recipes.some(
+    (recipe) => recipe.id === sourceInView?.recipe
+  );
+  const evaluationParams = new URLSearchParams();
+  if (job?.state === 'succeeded' && job.artifact)
+    evaluationParams.set('job_id', String(job.id));
+  if (job?.evaluation_row_count)
+    evaluationParams.set('dataset_id', String(job.dataset_id));
+  const evaluationQuery = evaluationParams.toString();
+  const optionsRecipe =
+    job?.recipe === 'opd' || job?.recipe === 'dpo' ? job.recipe : undefined;
+  const options:
+    | Partial<OpdTrainingOptions & DpoTrainingOptions>
+    | null
+    | undefined = optionsRecipe ? job?.[`${optionsRecipe}_options`] : undefined;
   const canCancel =
     job?.state === 'queued' ||
     job?.state === 'claimed' ||
@@ -162,6 +221,25 @@ export default function PostTrainingDetail() {
       '—'
     );
 
+  const modelWithSource = (
+    value: string | null | undefined,
+    source: TrainingModelSource | null | undefined
+  ) => {
+    const labels = {
+      huggingface: 'Hugging Face',
+      modelscope: 'ModelScope',
+      local_path: t('job.modelSelection.local')
+    };
+    return source ? (
+      <Flex gap="small" align="center" wrap>
+        {copy(value)}
+        <ThemeTag>{labels[source]}</ThemeTag>
+      </Flex>
+    ) : (
+      copy(value)
+    );
+  };
+
   return (
     <PageBox>
       <Flex vertical gap="middle">
@@ -171,7 +249,7 @@ export default function PostTrainingDetail() {
               type="text"
               icon={<ArrowLeftOutlined />}
               aria-label={t('job.back')}
-              onClick={() => navigate('/models/post-training')}
+              onClick={() => navigate(jobsRoute)}
             />
             {job && (
               <>
@@ -203,6 +281,31 @@ export default function PostTrainingDetail() {
                   {t('job.downloadArtifact')}
                 </Button>
               )}
+              {job && (
+                <Button
+                  icon={<CopyOutlined />}
+                  loading={copyCatalog.loading}
+                  onClick={() => {
+                    setCopySource(job);
+                    copyCatalog.run();
+                  }}
+                >
+                  {t('job.copy')}
+                </Button>
+              )}
+              {job && (
+                <Button
+                  onClick={() =>
+                    navigate(
+                      evaluationQuery
+                        ? `${createEvaluationPath}?${evaluationQuery}`
+                        : createEvaluationPath
+                    )
+                  }
+                >
+                  {intl.formatMessage({ id: 'evaluations.create' })}
+                </Button>
+              )}
               {canCancel && (
                 <Popconfirm
                   title={t('job.cancelConfirm')}
@@ -229,13 +332,57 @@ export default function PostTrainingDetail() {
           <Alert showIcon type="error" message={t('job.loadFailed')} />
         )}
         {validId && failedId !== jobId && !job && <Skeleton active />}
+        {sourceInView && copyCatalog.error && (
+          <Alert showIcon type="error" message={t('job.copyLoadFailed')} />
+        )}
+        {copyReady && !copyRecipeAvailable && (
+          <Alert
+            showIcon
+            type="warning"
+            message={t('job.copyRecipeUnavailable')}
+          />
+        )}
+        {copyReady && copyRecipeAvailable && (
+          <AddJobModal
+            key={sourceInView.id}
+            sourceJob={sourceInView}
+            recipes={copyCatalog.data?.recipes ?? []}
+            datasets={copyCatalog.data?.datasets ?? []}
+            onClose={() => setCopySource(undefined)}
+            onCreated={(created) => {
+              setCopySource(undefined);
+              navigate({
+                pathname: `/models/post-training/${created.id}`,
+                search: backSearch
+                  ? new URLSearchParams({ backSearch }).toString()
+                  : ''
+              });
+            }}
+          />
+        )}
         {job && current && (
           <>
             {job.error && <Alert showIcon type="error" message={job.error} />}
+            {job.state === 'queued' && job.queue_reason && (
+              <Alert
+                showIcon
+                type="info"
+                message={t(`logs.queue.${job.queue_reason}`)}
+              />
+            )}
             <Tabs
               key={job.id}
               type="card"
               size="middle"
+              activeKey={activeTab}
+              onChange={(tab) => {
+                if (tab === 'overview') tabQuery.delete('tab');
+                else tabQuery.set('tab', tab);
+                navigate(
+                  { pathname, search: tabQuery.toString() },
+                  { replace: true }
+                );
+              }}
               items={[
                 {
                   key: 'overview',
@@ -263,7 +410,10 @@ export default function PostTrainingDetail() {
                             label: t(
                               job.recipe === 'opd' ? 'job.student' : 'job.model'
                             ),
-                            children: copy(job.model_id),
+                            children: modelWithSource(
+                              job.model_id,
+                              job.model_source
+                            ),
                             span: 'filled'
                           },
                           ...(job.teacher_model_id
@@ -271,7 +421,10 @@ export default function PostTrainingDetail() {
                                 {
                                   key: 'teacher',
                                   label: t('job.teacher'),
-                                  children: copy(job.teacher_model_id),
+                                  children: modelWithSource(
+                                    job.teacher_model_id,
+                                    job.teacher_model_source
+                                  ),
                                   span: 'filled' as const
                                 }
                               ]
@@ -316,29 +469,47 @@ export default function PostTrainingDetail() {
                           }
                         ]}
                       />
-                      {opdOptions && (
+                      {optionsRecipe && options && (
                         <>
                           <Divider />
                           <Typography.Title level={5} className="m-t-0">
                             {t('opd.advanced')}
                           </Typography.Title>
                           <Flex vertical gap="middle">
-                            {opdOptionGroups.map(({ title, fields }) => (
-                              <Descriptions
-                                key={title}
-                                title={t(`opd.${title}`)}
-                                size="small"
-                                column={{ xs: 1, sm: 2, lg: 3 }}
-                                items={fields.map(({ key }) => ({
-                                  key,
-                                  label: t(`opd.${key}`),
-                                  children: intl.formatNumber(opdOptions[key], {
-                                    maximumSignificantDigits: 15,
-                                    useGrouping: false
-                                  })
-                                }))}
-                              />
-                            ))}
+                            {trainingOptionGroups[optionsRecipe].map(
+                              ({ title, fields }) => (
+                                <Descriptions
+                                  key={title}
+                                  title={intl.formatMessage({
+                                    id: trainingOptionMessage(
+                                      optionsRecipe,
+                                      title
+                                    )
+                                  })}
+                                  size="small"
+                                  column={{ xs: 1, sm: 2, lg: 3 }}
+                                  items={fields.map(({ key }) => {
+                                    const value = options[key];
+                                    return {
+                                      key,
+                                      label: intl.formatMessage({
+                                        id: trainingOptionMessage(
+                                          optionsRecipe,
+                                          key
+                                        )
+                                      }),
+                                      children:
+                                        value === undefined
+                                          ? '—'
+                                          : intl.formatNumber(value, {
+                                              maximumSignificantDigits: 15,
+                                              useGrouping: false
+                                            })
+                                    };
+                                  })}
+                                />
+                              )
+                            )}
                           </Flex>
                         </>
                       )}
@@ -365,6 +536,11 @@ export default function PostTrainingDetail() {
                       />
                     </>
                   )
+                },
+                {
+                  key: 'logs',
+                  label: t('logs.title'),
+                  children: <TrainingLogs job={job} />
                 },
                 ...(job.recipe === 'agentic-grpo'
                   ? [

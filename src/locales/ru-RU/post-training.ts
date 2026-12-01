@@ -1,4 +1,40 @@
 export default {
+  'postTraining.metrics.labels.training': 'Обучение',
+  'postTraining.metrics.labels.validation': 'Валидация',
+  'postTraining.metrics.labels.loss': 'Потери',
+  'postTraining.metrics.labels.learningRate': 'Скорость обучения',
+  'postTraining.metrics.labels.preferenceAccuracy': 'Точность предпочтений',
+  'postTraining.metrics.labels.preferenceMargin': 'Разница предпочтений',
+  'postTraining.dataset.explorer.noImportableSplits':
+    'Для импорта нужны файлы JSONL, NDJSON, JSON или CSV допустимого размера. Проверьте раздел «Файлы».',
+  'postTraining.logs.noSavedLogs': 'Журнал этой попытки не сохранён.',
+  'postTraining.logs.loadFailed': 'Не удалось проверить журнал обучения.',
+  'postTraining.job.copy': 'Копировать конфигурацию',
+  'postTraining.job.copySuffix': ' (копия)',
+  'postTraining.job.copyLoadFailed':
+    'Не удалось загрузить входные данные конфигурации.',
+  'postTraining.job.copyRecipeUnavailable':
+    'Исходный рецепт обучения недоступен.',
+  'postTraining.job.copyDatasetUnavailable':
+    'Выберите активный набор данных для нового задания.',
+  'postTraining.job.waitingForWorker':
+    'Задание ожидает узел с CUDA и включённым обучением.',
+  'postTraining.logs.title': 'Журнал',
+  'postTraining.logs.attempt': 'Попытка',
+  'postTraining.logs.waiting': 'Ожидание запуска узла обучения.',
+  'postTraining.logs.recent': 'Последние записи выбранной попытки.',
+  'postTraining.logs.queue.no_training_worker':
+    'В кластере нет узла с включённым обучением.',
+  'postTraining.logs.queue.worker_unavailable':
+    'Ожидание доступного узла обучения.',
+  'postTraining.logs.queue.no_cuda_worker':
+    'Ожидание узла обучения с CUDA GPU.',
+  'postTraining.logs.queue.inference_busy':
+    'Узлы обучения заняты развёртываниями инференса.',
+  'postTraining.logs.queue.training_busy':
+    'Доступные узлы обучения выполняют другие задания.',
+  'postTraining.logs.queue.waiting_for_assignment':
+    'Ожидание назначения задания узлу обучения.',
   'postTraining.dataset.explorer.directoryRoot': 'Корень репозитория',
   'postTraining.dataset.explorer.directoryParent': 'Родительская папка',
   'postTraining.dataset.explorer.directoryPagination': 'Страницы папки',
@@ -102,6 +138,26 @@ export default {
   'postTraining.dataset.import.promptRequired':
     'Выберите столбец с инструкцией пользователя.',
   'postTraining.dataset.preview.title': 'Просмотр {name}',
+  'postTraining.dataset.preview.download': 'Скачать JSONL',
+  'postTraining.dataset.preview.downloadFailed':
+    'Не удалось скачать раздел набора данных.',
+  'postTraining.dataset.lifecycle.active': 'Активный',
+  'postTraining.dataset.lifecycle.archived': 'В архиве',
+  'postTraining.dataset.lifecycle.all': 'Все статусы',
+  'postTraining.dataset.lifecycle.search': 'Поиск наборов данных',
+  'postTraining.dataset.lifecycle.archivedEmpty': 'В архиве нет наборов данных',
+  'postTraining.dataset.lifecycle.rename': 'Переименовать',
+  'postTraining.dataset.lifecycle.renameTitle': 'Переименовать набор данных',
+  'postTraining.dataset.lifecycle.nameRequired': 'Введите имя набора данных.',
+  'postTraining.dataset.lifecycle.archive': 'Архивировать',
+  'postTraining.dataset.lifecycle.archiveTitle': 'Архивировать {name}?',
+  'postTraining.dataset.lifecycle.archiveBody':
+    'Архивные наборы данных недоступны для новых задач. Существующие задачи и отчёты продолжат использовать сохранённые данные.',
+  'postTraining.dataset.lifecycle.restore': 'Восстановить',
+  'postTraining.dataset.lifecycle.restoreTitle': 'Восстановить {name}?',
+  'postTraining.dataset.lifecycle.restoreBody':
+    'Этот набор данных снова будет доступен для новых задач.',
+  'postTraining.dataset.lifecycle.failed': 'Не удалось обновить набор данных.',
   'postTraining.dataset.preview.tab': '{split} ({count})',
   'postTraining.dataset.preview.rows': 'Обучение',
   'postTraining.dataset.preview.validation_rows': 'Валидация',
@@ -175,8 +231,28 @@ export default {
   'postTraining.job.recipe': 'Рецепт обучения',
   'postTraining.job.model': 'Базовая модель',
   'postTraining.job.student': 'Модель-ученик',
-  'postTraining.job.singleModel':
-    'Для этого рецепта на сервере настроена одна модель.',
+  'postTraining.job.modelSelection.configured': 'По умолчанию',
+  'postTraining.job.modelSelection.local': 'Локальный каталог',
+  'postTraining.job.modelSelection.browse': 'Обзор',
+  'postTraining.job.modelSelection.browseFor': 'Выбрать модель «{model}»',
+  'postTraining.job.modelSelection.search': 'Поиск репозиториев моделей',
+  'postTraining.job.modelSelection.pathHelp':
+    'Укажите абсолютный путь внутри смонтированного каталога моделей. Любой воркер, который может выполнить задачу, должен иметь доступ на чтение.',
+  'postTraining.job.modelSelection.invalidPath':
+    'Укажите абсолютный путь к каталогу модели на обучающем воркере, например /models/my-model.',
+  'postTraining.job.modelSelection.invalidRepository':
+    'Введите ID репозитория модели, например owner/model. Для обучения используйте контрольную точку Transformers.',
+  'postTraining.job.modelSelection.hubHelp':
+    'Используйте контрольную точку Transformers с полными весами в формате Safetensors.',
+  'postTraining.job.modelSelection.noRepositories':
+    'Подходящие репозитории моделей для обучения не найдены.',
+  'postTraining.job.modelSelection.searchFailed':
+    'Не удалось выполнить поиск репозиториев моделей. ID репозитория также можно ввести прямо в форме задачи.',
+  'postTraining.job.modelSelection.inspectFailed':
+    'Не удалось проверить файлы репозитория.',
+  'postTraining.job.modelSelection.unsupported':
+    'В корне репозитория должны быть config.json и полные веса в формате Safetensors.',
+  'postTraining.job.modelSelection.useModel': 'Использовать модель',
   'postTraining.job.dataset': 'Набор данных',
   'postTraining.job.maxSteps': 'Максимум шагов',
   'postTraining.job.dpoHelp':
@@ -204,6 +280,13 @@ export default {
   'postTraining.opd.beta': 'Коэффициент потерь β',
   'postTraining.opd.betaHelp':
     '0 — прямая дивергенция KL, 0.5 — дивергенция Дженсена — Шеннона, 1 — обратная дивергенция KL.',
+  'postTraining.dpo.loss': 'Обучение на предпочтениях',
+  'postTraining.dpo.memoryHelp':
+    'Каждый пример содержит два ответа. Больший пакет и более длинные последовательности требуют больше памяти GPU.',
+  'postTraining.dpo.max_length': 'Максимальная длина последовательности',
+  'postTraining.dpo.beta': 'DPO β',
+  'postTraining.dpo.betaHelp':
+    'Управляет силой цели предпочтений относительно эталонной модели.',
   'postTraining.job.opdHelp':
     'Используйте запросы для обучения и валидации. Каждый диалог должен заканчиваться сообщением пользователя.',
   'postTraining.job.clustersFailed':
@@ -241,8 +324,9 @@ export default {
   'postTraining.job.downloadArtifact': 'Скачать артефакт',
   'postTraining.job.teacher': 'Модель-учитель',
   'postTraining.job.teacherHelp':
-    'Модель-учитель настроена на сервере. Она оценивает токены модели-ученика с замороженными весами.',
-  'postTraining.job.teacherServerConfigured': 'Настроена на сервере',
+    'У учителя и ученика должны совпадать словарь токенизатора и идентификаторы токенов. Веса учителя остаются фиксированными, пока он оценивает токены, сгенерированные учеником.',
+  'postTraining.job.modelSelection.teacherRequired':
+    'Выберите источник модели-учителя и укажите ID репозитория или каталог на воркере.',
   'postTraining.dataset.agenticFormat': 'Формат данных Agentic GRPO',
   'postTraining.dataset.agenticHelp':
     'В каждой строке JSONL укажите сообщения, эталонный ответ и факты для поиска. Последнее сообщение должно быть от пользователя. Из JSON-файла ToolUseGame импортируются задачи прямого поиска.',

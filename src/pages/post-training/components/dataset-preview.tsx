@@ -1,8 +1,10 @@
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { downloadFile, filenameFromDisposition } from '@/utils/download-stream';
+import { ArrowLeftOutlined, DownloadOutlined } from '@ant-design/icons';
 import { GSDrawer, Table, ThemeTag } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import {
   Alert,
+  App,
   Button,
   Card,
   Collapse,
@@ -10,6 +12,7 @@ import {
   Empty,
   Flex,
   Pagination,
+  Skeleton,
   Tabs,
   Typography
 } from 'antd';
@@ -21,7 +24,10 @@ import type {
   TrainingDataset,
   TrainingRow
 } from '../config/types';
-import { fetchDatasetPreview } from '../services/requests';
+import {
+  downloadDatasetSplit,
+  fetchDatasetPreview
+} from '../services/requests';
 
 const pageSize = 10;
 const splits: DatasetSplit[] = ['rows', 'validation_rows', 'evaluation_rows'];
@@ -201,6 +207,7 @@ export default function DatasetPreview({
   onClose: () => void;
 }) {
   const intl = useIntl();
+  const { message } = App.useApp();
   const t = (key: string) =>
     intl.formatMessage({ id: `postTraining.dataset.preview.${key}` });
   const [view, setView] = useState<View>({
@@ -208,6 +215,7 @@ export default function DatasetPreview({
     page: 1,
     loading: true
   });
+  const [downloading, setDownloading] = useState<DatasetSplit>();
   const [selected, setSelected] = useState<Sample>();
   const content = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController>();
@@ -270,6 +278,18 @@ export default function DatasetPreview({
   };
 
   const { split, page, preview, loading, failed } = view;
+  const download = async () => {
+    setDownloading(split);
+    try {
+      const { data, headers } = await downloadDatasetSplit(dataset.id, split);
+      const filename = filenameFromDisposition(headers['content-disposition']);
+      downloadFile(data, filename || `dataset-${dataset.id}-${split}.jsonl`);
+    } catch {
+      void message.error(t('downloadFailed'));
+    } finally {
+      setDownloading(undefined);
+    }
+  };
   const source = preview ? preview.source : (dataset.sources?.[split] ?? null);
   const samples: Sample[] = (preview?.rows ?? []).map((row, index) => ({
     number: (page - 1) * pageSize + index + 1,
@@ -312,6 +332,18 @@ export default function DatasetPreview({
       <Tabs
         activeKey={split}
         onChange={(key) => void load(key as DatasetSplit, 1)}
+        tabBarExtraContent={
+          (preview?.total ?? counts[split]) > 0 && (
+            <Button
+              icon={<DownloadOutlined />}
+              loading={downloading === split}
+              disabled={!!downloading}
+              onClick={() => void download()}
+            >
+              {t('download')}
+            </Button>
+          )
+        }
         items={splits.map((key) => ({
           key,
           label: intl.formatMessage(
@@ -353,7 +385,9 @@ export default function DatasetPreview({
                   {(source || (preview?.total ?? counts[split]) > 0) && (
                     <SourceDetails source={source} />
                   )}
-                  {failed ? (
+                  {loading ? (
+                    <Skeleton active />
+                  ) : failed ? (
                     <Alert
                       type="error"
                       showIcon

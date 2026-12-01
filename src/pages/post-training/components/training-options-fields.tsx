@@ -9,33 +9,39 @@ import {
   Row,
   Typography
 } from 'antd';
-import { opdOptionGroups } from '../config/opd-options';
+import {
+  type ParameterizedRecipe,
+  trainingOptionGroups,
+  trainingOptionMessage
+} from '../config/training-options';
 
 interface Props {
+  recipe: ParameterizedRecipe;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReset: () => void;
 }
 
-export default function OpdOptionsFields({
+export default function TrainingOptionsFields({
+  recipe,
   open,
   onOpenChange,
   onReset
 }: Props) {
   const intl = useIntl();
   const t = (id: string) =>
-    intl.formatMessage({ id: `postTraining.opd.${id}` });
+    intl.formatMessage({ id: trainingOptionMessage(recipe, id) });
   const formatLimit = (value: number) =>
     intl.formatNumber(value, { maximumFractionDigits: 7, useGrouping: false });
 
   return (
     <Collapse
       className="m-b-16"
-      activeKey={open ? ['opd-options'] : []}
-      onChange={(keys) => onOpenChange(keys.includes('opd-options'))}
+      activeKey={open ? ['options'] : []}
+      onChange={(keys) => onOpenChange(keys.includes('options'))}
       items={[
         {
-          key: 'opd-options',
+          key: 'options',
           label: t('advanced'),
           forceRender: true,
           children: (
@@ -48,7 +54,7 @@ export default function OpdOptionsFields({
                   {intl.formatMessage({ id: 'common.button.resetdefault' })}
                 </Button>
               </Flex>
-              {opdOptionGroups.map(({ title, fields }) => (
+              {trainingOptionGroups[recipe].map(({ title, fields }) => (
                 <section key={title}>
                   <Typography.Title level={5} className="m-t-0 m-b-8">
                     {t(title)}
@@ -57,7 +63,7 @@ export default function OpdOptionsFields({
                     {fields.map(({ key, min, max, step }) => (
                       <Col key={key} xs={24} sm={12}>
                         <Form.Item
-                          name={['opd_options', key]}
+                          name={[`${recipe}_options`, key]}
                           label={t(key)}
                           extra={intl.formatMessage(
                             { id: 'postTraining.opd.range' },

@@ -1,4 +1,40 @@
 export default {
+  'postTraining.metrics.labels.training': '学習',
+  'postTraining.metrics.labels.validation': '検証',
+  'postTraining.metrics.labels.loss': '損失',
+  'postTraining.metrics.labels.learningRate': '学習率',
+  'postTraining.metrics.labels.preferenceAccuracy': '選好の正解率',
+  'postTraining.metrics.labels.preferenceMargin': '選好マージン',
+  'postTraining.dataset.explorer.noImportableSplits':
+    'インポートできる分割にはサイズ制限内の JSONL、NDJSON、JSON または CSV が必要です。互換データは「ファイル」で確認できます。',
+  'postTraining.logs.noSavedLogs': 'この試行のログは保存されていません。',
+  'postTraining.logs.loadFailed': '学習ログを確認できませんでした。',
+  'postTraining.job.copy': '設定をコピー',
+  'postTraining.job.copySuffix': '（コピー）',
+  'postTraining.job.copyLoadFailed':
+    '設定をコピーするための入力を読み込めませんでした。',
+  'postTraining.job.copyRecipeUnavailable':
+    '元の学習レシピは現在利用できません。',
+  'postTraining.job.copyDatasetUnavailable':
+    '新しいジョブに有効なデータセットを選択してください。',
+  'postTraining.job.waitingForWorker':
+    '学習が有効な CUDA Worker が利用可能になるまで待機します。',
+  'postTraining.logs.title': 'ログ',
+  'postTraining.logs.attempt': '試行',
+  'postTraining.logs.waiting': '学習 Worker の起動を待っています。',
+  'postTraining.logs.recent': '選択した試行の最新ログです。',
+  'postTraining.logs.queue.no_training_worker':
+    'このクラスターに学習が有効な Worker がありません。',
+  'postTraining.logs.queue.worker_unavailable':
+    '学習 Worker がオンラインになるまで待機しています。',
+  'postTraining.logs.queue.no_cuda_worker':
+    'CUDA GPU を備えた学習 Worker を待っています。',
+  'postTraining.logs.queue.inference_busy':
+    '学習 Worker は推論デプロイメントで使用中です。',
+  'postTraining.logs.queue.training_busy':
+    '利用可能な学習 Worker は他の学習ジョブを実行中です。',
+  'postTraining.logs.queue.waiting_for_assignment':
+    '学習 Worker がジョブを取得するまで待機しています。',
   'postTraining.dataset.explorer.directoryRoot': 'リポジトリのルート',
   'postTraining.dataset.explorer.directoryParent': '親フォルダー',
   'postTraining.dataset.explorer.directoryPagination': 'フォルダーのページ',
@@ -98,6 +134,30 @@ export default {
   'postTraining.dataset.import.promptRequired':
     'ユーザー指示の列を選択してください。',
   'postTraining.dataset.preview.title': '{name} のプレビュー',
+  'postTraining.dataset.preview.download': 'JSONL をダウンロード',
+  'postTraining.dataset.preview.downloadFailed':
+    'データセットの分割をダウンロードできませんでした。',
+  'postTraining.dataset.lifecycle.active': '有効',
+  'postTraining.dataset.lifecycle.archived': 'アーカイブ済み',
+  'postTraining.dataset.lifecycle.all': 'すべての状態',
+  'postTraining.dataset.lifecycle.search': 'データセットを検索',
+  'postTraining.dataset.lifecycle.archivedEmpty':
+    'アーカイブ済みのデータセットはありません',
+  'postTraining.dataset.lifecycle.rename': '名前を変更',
+  'postTraining.dataset.lifecycle.renameTitle': 'データセット名を変更',
+  'postTraining.dataset.lifecycle.nameRequired':
+    'データセット名を入力してください。',
+  'postTraining.dataset.lifecycle.archive': 'アーカイブ',
+  'postTraining.dataset.lifecycle.archiveTitle':
+    '{name} をアーカイブしますか？',
+  'postTraining.dataset.lifecycle.archiveBody':
+    'アーカイブ済みのデータセットは新しいジョブで使用できません。既存のジョブとレポートは保存済みのデータを引き続き使用します。',
+  'postTraining.dataset.lifecycle.restore': '復元',
+  'postTraining.dataset.lifecycle.restoreTitle': '{name} を復元しますか？',
+  'postTraining.dataset.lifecycle.restoreBody':
+    'このデータセットを新しいジョブで再び使用できるようになります。',
+  'postTraining.dataset.lifecycle.failed':
+    'データセットを更新できませんでした。',
   'postTraining.dataset.preview.tab': '{split}（{count}）',
   'postTraining.dataset.preview.rows': '学習',
   'postTraining.dataset.preview.validation_rows': '検証',
@@ -171,8 +231,28 @@ export default {
   'postTraining.job.recipe': '学習レシピ',
   'postTraining.job.model': 'ベースモデル',
   'postTraining.job.student': '生徒モデル',
-  'postTraining.job.singleModel':
-    'このレシピにはサーバーで 1 つのモデルが設定されています。',
+  'postTraining.job.modelSelection.configured': 'レシピの既定値',
+  'postTraining.job.modelSelection.local': 'ローカルディレクトリ',
+  'postTraining.job.modelSelection.browse': '参照',
+  'postTraining.job.modelSelection.browseFor': '{model}を参照',
+  'postTraining.job.modelSelection.search': 'モデルリポジトリを検索',
+  'postTraining.job.modelSelection.pathHelp':
+    '学習ワーカーにマウントされたモデルディレクトリ配下の絶対パスを指定してください。ジョブを実行できるすべてのワーカーから読み取れる必要があります。',
+  'postTraining.job.modelSelection.invalidPath':
+    '学習ワーカー上のモデルディレクトリの絶対パスを入力してください（例 /models/my-model）。',
+  'postTraining.job.modelSelection.invalidRepository':
+    'owner/model のようなモデルリポジトリ ID を入力してください。学習には Transformers のチェックポイントを使用します。',
+  'postTraining.job.modelSelection.hubHelp':
+    '完全な Safetensors の重みを含む Transformers のチェックポイントを使用してください。',
+  'postTraining.job.modelSelection.noRepositories':
+    '一致する学習用モデルリポジトリが見つかりません。',
+  'postTraining.job.modelSelection.searchFailed':
+    'モデルリポジトリを検索できませんでした。ジョブのフォームにリポジトリ ID を直接入力することもできます。',
+  'postTraining.job.modelSelection.inspectFailed':
+    'リポジトリのファイルを確認できませんでした。',
+  'postTraining.job.modelSelection.unsupported':
+    'リポジトリのルートに config.json と完全な Safetensors の重みが必要です。',
+  'postTraining.job.modelSelection.useModel': 'モデルを使用',
   'postTraining.job.dataset': 'データセット',
   'postTraining.job.maxSteps': '最大ステップ数',
   'postTraining.job.dpoHelp':
@@ -199,6 +279,12 @@ export default {
   'postTraining.opd.beta': '損失係数 β',
   'postTraining.opd.betaHelp':
     '0 は順方向 KL、0.5 は Jensen–Shannon ダイバージェンス、1 は逆方向 KL を使用します。',
+  'postTraining.dpo.loss': '選好学習',
+  'postTraining.dpo.memoryHelp':
+    '各サンプルには 2 つの回答があります。バッチサイズや系列長を増やすと GPU メモリの使用量が増えます。',
+  'postTraining.dpo.max_length': '最大系列長',
+  'postTraining.dpo.beta': 'DPO β',
+  'postTraining.dpo.betaHelp': '参照モデルに対する選好目的の強さを調整します。',
   'postTraining.job.opdHelp':
     '学習と検証にはプロンプトを使用します。各会話はユーザーメッセージで終わる必要があります。',
   'postTraining.job.clustersFailed':
@@ -236,8 +322,9 @@ export default {
   'postTraining.job.downloadArtifact': '成果物をダウンロード',
   'postTraining.job.teacher': '教師モデル',
   'postTraining.job.teacherHelp':
-    '教師モデルはサーバーで設定されます。重みを固定したまま、生徒モデルが生成したトークンを評価します。',
-  'postTraining.job.teacherServerConfigured': 'サーバーで設定済み',
+    '教師モデルと生徒モデルには、同じトークナイザーの語彙とトークン ID を使用してください。教師モデルは重みを固定したまま、生徒モデルが生成したトークンを採点します。',
+  'postTraining.job.modelSelection.teacherRequired':
+    '教師モデルのソースを選択し、リポジトリ ID またはワーカー上のディレクトリを入力してください。',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO のデータ形式',
   'postTraining.dataset.agenticHelp':
     'JSONL は 1 行に 1 件です。最後のメッセージはユーザーの発言とし、正解と検索可能な facts を指定します。ToolUseGame の tasks JSON からは直接検索できるタスクをインポートします。',

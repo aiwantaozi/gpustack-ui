@@ -14,6 +14,7 @@ import type {
   DatasetSourceFile,
   DatasetSourceProvider,
   DatasetSplit,
+  DatasetStatusFilter,
   EvaluationOutcome,
   TrainingCandidate,
   TrainingDataset,
@@ -33,13 +34,16 @@ export const fetchRecipes = (signal?: AbortSignal) =>
     skipErrorHandler: true
   });
 
-export async function fetchDatasets(signal?: AbortSignal) {
+export async function fetchDatasets(
+  signal?: AbortSignal,
+  status: DatasetStatusFilter = 'active'
+) {
   const datasets: TrainingDataset[] = [];
   const limit = 100;
   for (let offset = 0; ; offset += limit) {
     const page = await request<TrainingDataset[]>(`${api}/datasets`, {
       method: 'GET',
-      params: { offset, limit },
+      params: { offset, limit, status },
       signal,
       skipErrorHandler: true
     });
@@ -52,6 +56,25 @@ export const createDataset = (data: DatasetInput) =>
   request<TrainingDataset>(`${api}/datasets`, {
     method: 'POST',
     data,
+    skipErrorHandler: true
+  });
+
+export const updateDataset = (
+  id: number,
+  data: { name: string } | { archived: boolean }
+) =>
+  request<TrainingDataset>(`${api}/datasets/${id}`, {
+    method: 'PATCH',
+    data,
+    skipErrorHandler: true
+  });
+
+export const downloadDatasetSplit = (id: number, split: DatasetSplit) =>
+  request<Blob>(`${api}/datasets/${id}/download`, {
+    method: 'GET',
+    params: { split },
+    responseType: 'blob',
+    getResponse: true,
     skipErrorHandler: true
   });
 

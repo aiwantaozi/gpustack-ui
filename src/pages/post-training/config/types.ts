@@ -23,6 +23,7 @@ export interface TrainingRow {
 }
 
 export type DatasetSplit = 'rows' | 'validation_rows' | 'evaluation_rows';
+export type DatasetStatusFilter = 'active' | 'archived' | 'all';
 export type DatasetSourceProvider = 'huggingface' | 'modelscope';
 export type DatasetBrowseSort = 'trending' | 'likes' | 'downloads' | 'updated';
 export interface DatasetBrowseItem {
@@ -104,20 +105,31 @@ export interface TrainingDataset {
   validation_row_count: number;
   evaluation_row_count: number;
   created_at: string;
+  archived_at?: string | null;
   sources?: Partial<Record<DatasetSplit, DatasetSource>> | null;
 }
 
-export interface OpdTrainingOptions {
+interface LoraTrainingOptions {
   learning_rate: number;
   per_device_train_batch_size: number;
   gradient_accumulation_steps: number;
   lora_rank: number;
   lora_alpha: number;
+}
+
+export interface OpdTrainingOptions extends LoraTrainingOptions {
   max_completion_length: number;
   temperature: number;
   top_p: number;
   beta: number;
 }
+
+export interface DpoTrainingOptions extends LoraTrainingOptions {
+  max_length: number;
+  beta: number;
+}
+
+export type TrainingModelSource = 'huggingface' | 'modelscope' | 'local_path';
 
 export interface TrainingRecipe {
   id: string;
@@ -126,6 +138,7 @@ export interface TrainingRecipe {
   model_ids?: string[];
   teacher_model_id?: string | null;
   opd_options?: OpdTrainingOptions | null;
+  dpo_options?: DpoTrainingOptions | null;
 }
 
 export type TrainingState =
@@ -142,13 +155,25 @@ export interface TrainingJobInput {
   dataset_id: number;
   recipe: string;
   model_id?: string;
+  model_source?: TrainingModelSource | null;
+  teacher_model_id?: string | null;
+  teacher_model_source?: TrainingModelSource | null;
   max_steps: number;
   cluster_id?: number;
   opd_options?: OpdTrainingOptions | null;
+  dpo_options?: DpoTrainingOptions | null;
 }
 
 export interface TrainingJob extends TrainingJobInput {
   id: number;
+  queue_reason?:
+    | 'no_training_worker'
+    | 'worker_unavailable'
+    | 'no_cuda_worker'
+    | 'inference_busy'
+    | 'training_busy'
+    | 'waiting_for_assignment'
+    | null;
   evaluation_row_count?: number | null;
   model_id: string;
   teacher_model_id: string | null;

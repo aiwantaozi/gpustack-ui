@@ -4,7 +4,26 @@ import { Card, Col, Empty, Flex, Row, Select, Typography } from 'antd';
 import { useState } from 'react';
 import type { TrainingMetric } from '../config/types';
 
-const lossMetrics = new Set(['loss', 'train/loss']);
+const mainMetrics = [
+  'train/loss',
+  'loss',
+  'eval/loss',
+  'train/rewards/accuracies',
+  'eval/rewards/accuracies',
+  'train/rewards/margins',
+  'eval/rewards/margins'
+];
+const metricPriority = (name: string) => {
+  const index = mainMetrics.indexOf(name);
+  return index === -1 ? mainMetrics.length : index;
+};
+
+const metricLabels = new Map([
+  ['loss', 'loss'],
+  ['learning_rate', 'learningRate'],
+  ['rewards/accuracies', 'preferenceAccuracy'],
+  ['rewards/margins', 'preferenceMargin']
+]);
 
 export default function Metrics({
   points,
@@ -44,11 +63,16 @@ export default function Metrics({
   }
 
   const orderedMetrics = [...metrics.entries()].sort(
-    ([a], [b]) =>
-      Number(lossMetrics.has(b)) - Number(lossMetrics.has(a)) ||
-      a.localeCompare(b)
+    ([a], [b]) => metricPriority(a) - metricPriority(b) || a.localeCompare(b)
   );
   const oneStep = firstStep === lastStep;
+  const displayMetric = (rawName: string) => {
+    const match = /^(train|eval)\/(.+)$/.exec(rawName);
+    const label = metricLabels.get(match?.[2] ?? rawName);
+    if (!label) return rawName;
+    const scope = match?.[1] === 'eval' ? 'validation' : 'training';
+    return `${t(`metrics.labels.${scope}`)} · ${t(`metrics.labels.${label}`)}`;
+  };
 
   return (
     <Card title={t('metrics.title')}>
@@ -71,6 +95,7 @@ export default function Metrics({
         {orderedMetrics.length > 0 ? (
           <Row gutter={[16, 16]}>
             {orderedMetrics.map(([name, values]) => {
+              const label = displayMetric(name);
               values.sort((a, b) => a.step - b.step || a.seq - b.seq);
               const latest = values[values.length - 1];
               const options: ECOption = {
@@ -96,7 +121,7 @@ export default function Metrics({
                 yAxis: { type: 'value', scale: true },
                 series: [
                   {
-                    name,
+                    name: label,
                     type: 'line',
                     showSymbol: values.length === 1,
                     symbolSize: 8,
@@ -109,7 +134,7 @@ export default function Metrics({
                 <Col key={name} xs={24} lg={12} xxl={8}>
                   <Card
                     size="small"
-                    title={name}
+                    title={<span title={name}>{label}</span>}
                     styles={{
                       title: { whiteSpace: 'normal', overflowWrap: 'anywhere' }
                     }}

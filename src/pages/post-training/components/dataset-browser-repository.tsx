@@ -288,7 +288,7 @@ export default function DatasetBrowserRepository({
             size: fileSizes[path],
             format: path.match(/\.([a-z0-9]+)$/i)?.[1].toUpperCase(),
             active: !selected?.split && selected?.paths[0] === path,
-            disabled: !!directory && (fileSizes[path] ?? 0) > maxDatasetBytes,
+            disabled: (fileSizes[path] ?? 0) > maxDatasetBytes,
             parts: 0,
             selection: { repo, paths: [path] }
           }))
@@ -435,7 +435,9 @@ export default function DatasetBrowserRepository({
           <span className="title">
             {tab === 'files'
               ? `${common('models.available.files')} (${items.length})`
-              : t('availableSplits', { count: items.length })}
+              : t('availableSplits', {
+                  count: items.filter((item) => !item.disabled).length
+                })}
           </span>
           {tab === 'files' ? (
             <BaseSelect
@@ -464,6 +466,11 @@ export default function DatasetBrowserRepository({
           )}
         </TitleWrapper>
         <Flex vertical gap={24} style={{ padding: '16px 24px' }}>
+          {tab !== 'files' &&
+            !!items.length &&
+            items.every(({ disabled }) => disabled) && (
+              <Alert type="info" showIcon message={t('noImportableSplits')} />
+            )}
           {directoryLoading ? (
             <div aria-busy="true">
               <FileSkeleton counts={1} />

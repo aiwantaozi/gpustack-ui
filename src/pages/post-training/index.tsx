@@ -1,6 +1,11 @@
 import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
-import { DownOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import {
+  DownOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  UploadOutlined
+} from '@ant-design/icons';
 import {
   AutoTooltip,
   DropdownActions,
@@ -16,11 +21,15 @@ import { Alert, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import AddDatasetModal from './components/add-dataset-modal';
 import AddJobModal from './components/add-job-modal';
+import DatasetLifecycleModal, {
+  type DatasetAction
+} from './components/dataset-lifecycle-modal';
 import DatasetPreview from './components/dataset-preview';
 import JobStatus from './components/job-status';
 import type {
   DatasetSourceProvider,
   DatasetSplit,
+  DatasetStatusFilter,
   TrainingDataset,
   TrainingJob,
   TrainingRecipe
@@ -29,7 +38,12 @@ import { fetchDatasets, fetchJobs, fetchRecipes } from './services/requests';
 import useVisibleRefresh from './services/use-visible-refresh';
 
 const jobPageSize = 20;
-const jobRoute = (id: number) => `/models/post-training/${id}`;
+const jobRoute = (id: number, search: string) => {
+  const path = `/models/post-training/${id}`;
+  return search
+    ? `${path}?${new URLSearchParams({ backSearch: search })}`
+    : path;
+};
 type JobPage = { key: string; rows: TrainingJob[]; failed?: boolean };
 type Catalog = {
   recipes?: TrainingRecipe[];
@@ -40,6 +54,7 @@ type Catalog = {
 type Editor =
   | { type: 'dataset'; provider?: DatasetSourceProvider }
   | { type: 'preview'; dataset: TrainingDataset }
+  | { type: 'lifecycle'; action: DatasetAction; dataset: TrainingDataset }
   | { type: 'job'; datasetId?: number };
 
 function datasetSourceLabel(dataset: TrainingDataset) {
@@ -62,14 +77,18 @@ function datasetSourceLabel(dataset: TrainingDataset) {
 export default function PostTraining() {
   const { pathname, search } = useLocation();
   const isDatasets = pathname === '/models/datasets';
-  const dataset = isDatasets
-    ? new URLSearchParams(search).get('dataset')
-    : null;
+  const params = new URLSearchParams(search);
+  const dataset = isDatasets ? params.get('dataset') : null;
+  const initialQuery = isDatasets
+    ? dataset && /^\d+$/.test(dataset)
+      ? `#${dataset}`
+      : ''
+    : (params.get('search')?.slice(0, 120) ?? '');
   return (
     <TrainingCatalog
-      key={`${pathname}:${dataset ?? ''}`}
+      key={`${pathname}:${initialQuery}`}
       isDatasets={isDatasets}
-      initialQuery={dataset && /^\d+$/.test(dataset) ? `#${dataset}` : ''}
+      initialQuery={initialQuery}
     />
   );
 }
@@ -84,6 +103,7 @@ function TrainingCatalog({
   const intl = useIntl();
   const navigate = useNavigate();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
+  const lifecycle = (id: string) => t(`dataset.lifecycle.${id}`);
   const label = (id: string) => intl.formatMessage({ id });
   const { saveScrollHeight, restoreScrollHeight } = useBodyScroll();
   const [jobPage, setJobPage] = useState<JobPage>();
@@ -91,6 +111,9 @@ function TrainingCatalog({
   const [catalog, setCatalog] = useState<Catalog>({});
   const catalogRequest = useRef<AbortController>();
   const [query, setQuery] = useState(initialQuery);
+  const [datasetStatus, setDatasetStatus] = useState<DatasetStatusFilter>(
+    initialQuery ? 'all' : 'active'
+  );
   const [editor, setEditor] = useState<Editor>();
   const jobSearch = useDebounce(query.trim(), { wait: 250 });
   const jobKey = JSON.stringify([jobOffset, jobSearch]);
@@ -115,7 +138,7 @@ function TrainingCatalog({
           setCatalog((previous) => ({ ...previous, recipesFailed: true }));
       }
     );
-    void fetchDatasets(controller.signal).then(
+    void fetchDatasets(controller.signal, isDatasets ? 'all' : 'active').then(
       (datasets) => {
         if (!controller.signal.aborted)
           setCatalog((previous) => ({
@@ -176,13 +199,18 @@ function TrainingCatalog({
     if (!isDatasets) void reloadJobs();
   };
 
-  const canCreateJob = !!catalog.datasets?.length && !!catalog.recipes?.length;
+  const activeDatasets = catalog.datasets?.filter(
+    (dataset) => !dataset.archived_at
+  );
+  const canCreateJob = !!activeDatasets?.length && !!catalog.recipes?.length;
   const queryKey = query.trim().toLocaleLowerCase();
   const filteredDatasets =
     catalog.datasets?.filter(
       (dataset) =>
-        dataset.name.toLocaleLowerCase().includes(queryKey) ||
-        String(dataset.id) === queryKey.replace(/^#/, '')
+        (datasetStatus === 'all' ||
+          Boolean(dataset.archived_at) === (datasetStatus === 'archived')) &&
+        (dataset.name.toLocaleLowerCase().includes(queryKey) ||
+          String(dataset.id) === queryKey.replace(/^#/, ''))
     ) ?? [];
   const jobs = activePage?.rows ?? [];
   const hasNextPage = jobs.length > jobPageSize;
@@ -201,7 +229,7 @@ function TrainingCatalog({
       minWidth: 190,
       render: (name: string, job: TrainingJob) => (
         <AutoTooltip ghost title={name}>
-          <Link to={jobRoute(job.id)}>{name}</Link>
+          <Link to={jobRoute(job.id, jobSearch)}>{name}</Link>
         </AutoTooltip>
       )
     },
@@ -278,6 +306,14 @@ function TrainingCatalog({
       minWidth: 105
     },
     {
+      title: label('common.table.status'),
+      dataIndex: 'archived_at',
+      minWidth: 110,
+      render: (archivedAt: TrainingDataset['archived_at']) => (
+        <ThemeTag>{lifecycle(archivedAt ? 'archived' : 'active')}</ThemeTag>
+      )
+    },
+    {
       title: t('createdAt'),
       dataIndex: 'created_at',
       minWidth: 135,
@@ -286,15 +322,41 @@ function TrainingCatalog({
     {
       title: t('action'),
       dataIndex: 'action',
-      minWidth: 130,
+      minWidth: 175,
       render: (_: unknown, dataset: TrainingDataset) => (
-        <Button
-          type="link"
-          disabled={!canCreateJob}
-          onClick={() => begin({ type: 'job', datasetId: dataset.id })}
-        >
-          {t('job.add')}
-        </Button>
+        <Flex align="center" gap="small">
+          {!dataset.archived_at && (
+            <Button
+              type="link"
+              disabled={!canCreateJob}
+              onClick={() => begin({ type: 'job', datasetId: dataset.id })}
+            >
+              {t('job.add')}
+            </Button>
+          )}
+          <DropdownActions
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'rename', label: lifecycle('rename') },
+                dataset.archived_at
+                  ? { key: 'restore', label: lifecycle('restore') }
+                  : { key: 'archive', label: lifecycle('archive') }
+              ],
+              onClick: ({ key }) =>
+                begin({
+                  type: 'lifecycle',
+                  action: key as DatasetAction,
+                  dataset
+                })
+            }}
+          >
+            <Button
+              icon={<MoreOutlined />}
+              aria-label={label('common.button.more')}
+            />
+          </DropdownActions>
+        </Flex>
       )
     }
   ];
@@ -334,10 +396,21 @@ function TrainingCatalog({
         />
       )}
       <ResponsiveFilterBar
-        showSelect={false}
+        showSelect={isDatasets}
+        selectProps={{
+          value: datasetStatus,
+          allowClear: false,
+          'aria-label': label('common.table.status')
+        }}
+        selectOptions={[
+          { value: 'active', label: lifecycle('active') },
+          { value: 'archived', label: lifecycle('archived') },
+          { value: 'all', label: lifecycle('all') }
+        ]}
+        handleSelectChange={setDatasetStatus}
         showDeleteButton={false}
-        inputHolder={t('job.search')}
-        widths={{ input: 230 }}
+        inputHolder={isDatasets ? lifecycle('search') : t('job.search')}
+        widths={{ input: 230, select: 160 }}
         inputProps={{ value: query, allowClear: true, maxLength: 120 }}
         handleInputChange={(event) => changeQuery(event.target.value)}
         handleSearch={refresh}
@@ -394,7 +467,7 @@ function TrainingCatalog({
           )
         }
       />
-      {!isDatasets && catalog.datasets?.length === 0 && (
+      {!isDatasets && activeDatasets?.length === 0 && (
         <Alert
           type="info"
           showIcon
@@ -418,7 +491,9 @@ function TrainingCatalog({
                   ? 'dataset.loadFailed'
                   : queryKey
                     ? 'dataset.noMatch'
-                    : 'dataset.empty'
+                    : datasetStatus === 'archived'
+                      ? 'dataset.lifecycle.archivedEmpty'
+                      : 'dataset.empty'
               )}
             />
           }
@@ -470,6 +545,7 @@ function TrainingCatalog({
               datasets: [dataset, ...(previous.datasets ?? [])],
               datasetsFailed: false
             }));
+            if (datasetStatus === 'archived') setDatasetStatus('active');
             close();
             loadCatalog();
           }}
@@ -478,15 +554,32 @@ function TrainingCatalog({
       {editor?.type === 'preview' && (
         <DatasetPreview dataset={editor.dataset} onClose={close} />
       )}
-      {editor?.type === 'job' && catalog.datasets && catalog.recipes && (
+      {editor?.type === 'lifecycle' && (
+        <DatasetLifecycleModal
+          action={editor.action}
+          dataset={editor.dataset}
+          onClose={close}
+          onSaved={(dataset) => {
+            setCatalog((previous) => ({
+              ...previous,
+              datasets: previous.datasets?.map((row) =>
+                row.id === dataset.id ? dataset : row
+              )
+            }));
+            close();
+            loadCatalog();
+          }}
+        />
+      )}
+      {editor?.type === 'job' && activeDatasets && catalog.recipes && (
         <AddJobModal
-          datasets={catalog.datasets}
+          datasets={activeDatasets}
           recipes={catalog.recipes}
           datasetId={editor.datasetId}
           onClose={close}
           onCreated={(job) => {
             close();
-            navigate(jobRoute(job.id));
+            navigate(jobRoute(job.id, isDatasets ? '' : query.trim()));
           }}
         />
       )}

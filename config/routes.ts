@@ -198,6 +198,32 @@ const baseRoutes = [
         component: './post-training'
       },
       {
+        name: 'evaluations',
+        path: '/models/evaluations',
+        key: 'evaluations',
+        icon: 'icon-speed',
+        selectedIcon: 'icon-speed-filled',
+        defaultIcon: 'icon-speed',
+        access: 'canSeeAdmin',
+        component: './evaluations'
+      },
+      {
+        name: 'evaluationCreate',
+        path: '/models/evaluations/create',
+        key: 'evaluationCreate',
+        access: 'canSeeAdmin',
+        hideInMenu: true,
+        component: './evaluations/create'
+      },
+      {
+        name: 'evaluationDetail',
+        path: '/models/evaluations/:id',
+        key: 'evaluationDetail',
+        access: 'canSeeAdmin',
+        hideInMenu: true,
+        component: './evaluations/detail'
+      },
+      {
         name: 'datasets',
         path: '/models/datasets',
         key: 'postTrainingDatasets',

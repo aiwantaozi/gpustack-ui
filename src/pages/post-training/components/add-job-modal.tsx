@@ -13,6 +13,13 @@ import { useRequest } from 'ahooks';
 import { Alert, Button, Form, Input, InputNumber } from 'antd';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
+import {
+  configuredModelSelections,
+  copiedJobModelSelections,
+  modelSelectionError,
+  modelSelectionPayload,
+  type TrainingModelSelection
+} from '../config/model-selection';
 import type {
   TrainingDataset,
   TrainingJob,
@@ -21,7 +28,8 @@ import type {
 } from '../config/types';
 import { createJob } from '../services/requests';
 import { formErrorMessage } from './form-error';
-import OpdOptionsFields from './opd-options-fields';
+import TrainingModelField from './training-model-field';
+import TrainingOptionsFields from './training-options-fields';
 
 const datasetHints: Record<string, string> = {
   'sft-lora': 'job.sftHelp',
@@ -32,71 +40,132 @@ const datasetHints: Record<string, string> = {
 };
 
 async function fetchTrainingClusters() {
-  const { items }: Global.PageResponse<ClusterListItem> =
-    await queryClusterList({ page: -1 }, { skipErrorHandler: true });
-  if (items.length < 2) return [];
-
-  const { items: workers }: Global.PageResponse<WorkerListItem> =
-    await queryWorkersList(
+  const [clusters, workers]: [
+    Global.PageResponse<ClusterListItem>,
+    Global.PageResponse<WorkerListItem>
+  ] = await Promise.all([
+    queryClusterList({ page: -1 }, { skipErrorHandler: true }),
+    queryWorkersList(
       { page: -1, label: 'post-training=enabled' },
       { skipErrorHandler: true }
-    );
-  const trainingClusterIds = new Set(
-    workers.map((worker) => worker.cluster_id)
+    )
+  ]);
+  const options = clusters.items.map(({ name, id }) => ({
+    label: name,
+    value: id
+  }));
+  const ready = new Set(
+    workers.items
+      .filter(
+        (worker) =>
+          worker.labels?.['post-training'] === 'enabled' &&
+          worker.state === 'ready' &&
+          worker.status?.gpu_devices?.some((gpu) => gpu.type === 'cuda')
+      )
+      .map((worker) => worker.cluster_id)
   );
-  return items
-    .filter((cluster) => trainingClusterIds.has(cluster.id))
-    .map((cluster) => ({ label: cluster.name, value: cluster.id }));
+  return { options, ready };
 }
 
 interface Props {
   recipes: TrainingRecipe[];
   datasets: TrainingDataset[];
   datasetId?: number;
+  sourceJob?: TrainingJob;
   onClose: () => void;
   onCreated: (job: TrainingJob) => void;
 }
+
+type JobForm = Omit<
+  TrainingJobInput,
+  'model_id' | 'model_source' | 'teacher_model_id' | 'teacher_model_source'
+> & {
+  baseModel?: TrainingModelSelection;
+  teacherModel?: TrainingModelSelection;
+};
 
 export default function AddJobModal({
   recipes,
   datasets,
   datasetId,
+  sourceJob,
   onClose,
   onCreated
 }: Props) {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
-  const [form] = Form.useForm<TrainingJobInput>();
-  const initialRecipe = recipes[0];
+  const [form] = Form.useForm<JobForm>();
+  const initialRecipe = sourceJob
+    ? recipes.find((item) => item.id === sourceJob.recipe)
+    : recipes[0];
+  const originalDataset = sourceJob?.dataset_id ?? datasetId;
+  const initialDataset = datasets.some(({ id }) => id === originalDataset)
+    ? originalDataset
+    : undefined;
+  const suffix = t('job.copySuffix');
   const [recipeId, setRecipeId] = useState(initialRecipe?.id);
   const [error, setError] = useState('');
-  const [opdOptionsOpen, setOpdOptionsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(
+    !!(sourceJob?.opd_options || sourceJob?.dpo_options)
+  );
   const { loading, guard, release, run } = useSubmitLock();
   const {
-    data: clusters,
+    data: trainingClusters,
     error: clusterError,
     run: retryClusters
   } = useRequest(fetchTrainingClusters);
+  const clusterId = Form.useWatch('cluster_id', form);
+  const clusterOptions = trainingClusters?.options ?? [];
+  const selectedCluster =
+    clusterId ??
+    (clusterOptions.length === 1 ? clusterOptions[0].value : undefined);
+  const awaitingWorker =
+    trainingClusters &&
+    (selectedCluster !== undefined
+      ? !trainingClusters.ready.has(selectedCluster)
+      : trainingClusters.ready.size === 0);
   const recipe = recipes.find((item) => item.id === recipeId);
   const isOpd = recipe?.id === 'opd';
-  const opdDefaults = isOpd ? recipe.opd_options : undefined;
-  const modelOptions = recipe
-    ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])].map(
-        (modelId) => ({ label: modelId, value: modelId })
-      )
+  const optionsRecipe = isOpd
+    ? 'opd'
+    : recipe?.id === 'dpo'
+      ? 'dpo'
+      : undefined;
+  const optionDefaults = optionsRecipe
+    ? recipe?.[`${optionsRecipe}_options`]
+    : undefined;
+  const configuredIds = recipe
+    ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])]
     : [];
+  const modelLabel = t(isOpd ? 'job.student' : 'job.model');
+  const teacherLabel = t('job.teacher');
   const datasetHint = recipeId ? datasetHints[recipeId] : undefined;
+  const validateModel = async (
+    selection?: TrainingModelSelection,
+    teacher = false
+  ) => {
+    const error = modelSelectionError(selection, teacher);
+    if (error) throw new Error(t(`job.modelSelection.${error}`));
+  };
 
-  const submit = (data: TrainingJobInput) =>
+  const submit = (data: JobForm) =>
     run(async () => {
       setError('');
       try {
-        const { opd_options, ...jobInput } = data;
+        const {
+          opd_options,
+          dpo_options,
+          baseModel,
+          teacherModel,
+          ...jobInput
+        } = data;
         onCreated(
           await createJob({
             ...jobInput,
+            ...modelSelectionPayload(data.recipe, { baseModel, teacherModel }),
             name: data.name.trim(),
-            ...(data.recipe === 'opd' && opdDefaults ? { opd_options } : {})
+            ...(data.recipe === 'opd' && optionDefaults ? { opd_options } : {}),
+            ...(data.recipe === 'dpo' && optionDefaults ? { dpo_options } : {})
           })
         );
       } catch (cause) {
@@ -120,7 +189,7 @@ export default function AddJobModal({
   return (
     <FormDrawer
       open
-      title={t('job.add')}
+      title={t(sourceJob ? 'job.copy' : 'job.add')}
       width={520}
       onCancel={cancel}
       footer={
@@ -137,17 +206,28 @@ export default function AddJobModal({
         layout="vertical"
         disabled={loading}
         initialValues={{
+          name: sourceJob
+            ? `${sourceJob.name.slice(0, 120 - suffix.length)}${suffix}`
+            : undefined,
           recipe: initialRecipe?.id,
-          model_id: initialRecipe?.model_id,
-          dataset_id: datasetId,
-          max_steps: 5,
-          opd_options: initialRecipe?.opd_options
+          ...(sourceJob && initialRecipe
+            ? copiedJobModelSelections(sourceJob, initialRecipe)
+            : configuredModelSelections(initialRecipe)),
+          dataset_id: initialDataset,
+          cluster_id: sourceJob?.cluster_id ?? undefined,
+          max_steps: sourceJob?.max_steps ?? 5,
+          opd_options: sourceJob?.opd_options ?? initialRecipe?.opd_options,
+          dpo_options: sourceJob?.dpo_options ?? initialRecipe?.dpo_options
         }}
         onFinish={submit}
         onFinishFailed={({ errorFields }) => {
           release();
-          if (errorFields.some(({ name }) => name[0] === 'opd_options')) {
-            setOpdOptionsOpen(true);
+          if (
+            errorFields.some(
+              ({ name }) => name[0] === `${optionsRecipe}_options`
+            )
+          ) {
+            setOptionsOpen(true);
           }
         }}
         onValuesChange={() => setError('')}
@@ -171,14 +251,25 @@ export default function AddJobModal({
             }))}
             onChange={(value: string) => {
               const nextRecipe = recipes.find((item) => item.id === value);
+              const defaults = configuredModelSelections(nextRecipe);
               setRecipeId(value);
-              setOpdOptionsOpen(false);
+              setOptionsOpen(false);
               form.setFields([
                 { name: 'dataset_id', errors: [] },
-                { name: 'model_id', value: nextRecipe?.model_id, errors: [] },
+                { name: 'baseModel', value: defaults.baseModel, errors: [] },
+                {
+                  name: 'teacherModel',
+                  value: defaults.teacherModel,
+                  errors: []
+                },
                 {
                   name: 'opd_options',
                   value: nextRecipe?.opd_options,
+                  errors: []
+                },
+                {
+                  name: 'dpo_options',
+                  value: nextRecipe?.dpo_options,
                   errors: []
                 }
               ]);
@@ -186,41 +277,57 @@ export default function AddJobModal({
           />
         </Form.Item>
         <Form.Item
-          name="model_id"
-          label={t(isOpd ? 'job.student' : 'job.model')}
-          rules={[{ required: true }]}
-          extra={modelOptions.length === 1 && t('job.singleModel')}
+          name="baseModel"
+          label={modelLabel}
+          rules={[{ validator: (_, selection) => validateModel(selection) }]}
         >
-          <BaseSelect
-            showSearch={{ optionFilterProp: 'label' }}
-            options={modelOptions}
+          <TrainingModelField
+            label={modelLabel}
+            configuredIds={configuredIds}
           />
         </Form.Item>
         {isOpd && (
           <Form.Item
-            label={t('job.teacher')}
-            htmlFor="opd-teacher-model"
-            extra={<span id="opd-teacher-help">{t('job.teacherHelp')}</span>}
+            name="teacherModel"
+            label={teacherLabel}
+            required
+            rules={[
+              { validator: (_, selection) => validateModel(selection, true) }
+            ]}
+            extra={t('job.teacherHelp')}
           >
-            <Input
-              id="opd-teacher-model"
-              aria-describedby="opd-teacher-help"
-              readOnly
-              value={
-                recipe.teacher_model_id ?? t('job.teacherServerConfigured')
+            <TrainingModelField
+              label={teacherLabel}
+              configuredIds={
+                recipe.teacher_model_id ? [recipe.teacher_model_id] : []
               }
-              title={recipe.teacher_model_id ?? undefined}
             />
           </Form.Item>
         )}
-        {clusters && clusters.length > 1 && (
+        {clusterOptions.length > 1 && (
           <Form.Item
             name="cluster_id"
             label={intl.formatMessage({ id: 'modelMonitoring.cluster' })}
             rules={[{ required: true }]}
           >
-            <BaseSelect options={clusters} />
+            <BaseSelect options={clusterOptions} />
           </Form.Item>
+        )}
+        {awaitingWorker && (
+          <Alert
+            className="m-b-16"
+            type="info"
+            showIcon
+            message={t('job.waitingForWorker')}
+          />
+        )}
+        {sourceJob && initialDataset === undefined && (
+          <Alert
+            className="m-b-16"
+            type="warning"
+            showIcon
+            message={t('job.copyDatasetUnavailable')}
+          />
         )}
         {clusterError && (
           <Alert
@@ -256,11 +363,15 @@ export default function AddJobModal({
         >
           <InputNumber min={1} max={200} precision={0} />
         </Form.Item>
-        {opdDefaults && (
-          <OpdOptionsFields
-            open={opdOptionsOpen}
-            onOpenChange={setOpdOptionsOpen}
-            onReset={() => form.setFieldsValue({ opd_options: opdDefaults })}
+        {optionsRecipe && optionDefaults && (
+          <TrainingOptionsFields
+            key={optionsRecipe}
+            recipe={optionsRecipe}
+            open={optionsOpen}
+            onOpenChange={setOptionsOpen}
+            onReset={() =>
+              form.setFieldValue(`${optionsRecipe}_options`, optionDefaults)
+            }
           />
         )}
         {error && <Alert type="error" showIcon message={error} />}

@@ -5,7 +5,6 @@ import {
   DownloadOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
-import { TextAttribute } from '@gpustack/core-ui';
 import { Link, useIntl, useNavigate, useParams } from '@umijs/max';
 import { useUnmountedRef } from 'ahooks';
 import {
@@ -48,6 +47,7 @@ export default function PostTrainingDetail() {
     job: TrainingJob;
     points: TrainingMetric[];
     metricsFailed: boolean;
+    detailsLoading: boolean;
     trajectories: TrainingTrajectoryEvent[];
     trajectoriesFailed: boolean;
   }>();
@@ -60,22 +60,33 @@ export default function PostTrainingDetail() {
 
   const { reload, cancel } = useVisibleRefresh(jobId, async (signal) => {
     if (!validId || changing.current) return;
-    const [job, metrics] = await Promise.allSettled([
-      fetchJob(jobId, signal),
-      fetchMetrics(jobId, signal)
-    ]);
+    const [job] = await Promise.allSettled([fetchJob(jobId, signal)]);
     if (signal.aborted) return;
     if (job.status === 'rejected') {
       setFailedId(jobId);
       return;
     }
-    const [trajectoryEvents] = await Promise.allSettled([
+
+    setFailedId(undefined);
+    setView((previous) =>
+      previous?.job.id === jobId
+        ? { ...previous, job: job.value }
+        : {
+            job: job.value,
+            points: [],
+            metricsFailed: false,
+            trajectories: [],
+            trajectoriesFailed: false,
+            detailsLoading: true
+          }
+    );
+    const [metrics, trajectoryEvents] = await Promise.allSettled([
+      fetchMetrics(jobId, signal),
       job.value.recipe === 'agentic-grpo'
         ? fetchTrajectories(jobId, signal)
         : Promise.resolve([])
     ]);
     if (signal.aborted) return;
-    setFailedId(undefined);
     setView((previous) => ({
       job: job.value,
       points:
@@ -91,7 +102,8 @@ export default function PostTrainingDetail() {
           : previous?.job.id === jobId
             ? previous.trajectories
             : [],
-      trajectoriesFailed: trajectoryEvents.status === 'rejected'
+      trajectoriesFailed: trajectoryEvents.status === 'rejected',
+      detailsLoading: false
     }));
   });
 
@@ -115,9 +127,13 @@ export default function PostTrainingDetail() {
         setView((previous) => ({
           job: next,
           points: previous?.job.id === jobId ? previous.points : [],
-          metricsFailed: false,
+          metricsFailed:
+            previous?.job.id === jobId ? previous.metricsFailed : false,
+          detailsLoading:
+            previous?.job.id === jobId ? previous.detailsLoading : true,
           trajectories: previous?.job.id === jobId ? previous.trajectories : [],
-          trajectoriesFailed: false
+          trajectoriesFailed:
+            previous?.job.id === jobId ? previous.trajectoriesFailed : false
         }));
       }
     } catch {
@@ -132,7 +148,16 @@ export default function PostTrainingDetail() {
   };
 
   const copy = (value: string | null | undefined) =>
-    value ? <TextAttribute>{value}</TextAttribute> : '—';
+    value ? (
+      <Typography.Text
+        copyable={{ text: value }}
+        style={{ overflowWrap: 'anywhere', minWidth: 0 }}
+      >
+        {value}
+      </Typography.Text>
+    ) : (
+      '—'
+    );
 
   return (
     <PageBox>
@@ -233,14 +258,16 @@ export default function PostTrainingDetail() {
                           {
                             key: 'model',
                             label: t('job.model'),
-                            children: copy(job.model_id)
+                            children: copy(job.model_id),
+                            span: 'filled'
                           },
                           ...(job.teacher_model_id
                             ? [
                                 {
                                   key: 'teacher',
                                   label: t('job.teacher'),
-                                  children: copy(job.teacher_model_id)
+                                  children: copy(job.teacher_model_id),
+                                  span: 'filled' as const
                                 }
                               ]
                             : []),
@@ -258,7 +285,9 @@ export default function PostTrainingDetail() {
                             key: 'dataset',
                             label: t('job.dataset'),
                             children: (
-                              <Link to="/models/datasets">
+                              <Link
+                                to={`/models/datasets?dataset=${job.dataset_id}`}
+                              >
                                 #{job.dataset_id}
                               </Link>
                             )
@@ -272,13 +301,13 @@ export default function PostTrainingDetail() {
                             key: 'artifact',
                             label: t('job.artifact'),
                             children: copy(job.artifact),
-                            span: 3
+                            span: 'filled'
                           },
                           {
                             key: 'checkpoint',
                             label: t('job.checkpoint'),
                             children: copy(job.checkpoint),
-                            span: 3
+                            span: 'filled'
                           }
                         ]}
                       />
@@ -288,7 +317,9 @@ export default function PostTrainingDetail() {
                 {
                   key: 'metrics',
                   label: t('metrics.title'),
-                  children: (
+                  children: current.detailsLoading ? (
+                    <Skeleton active />
+                  ) : (
                     <>
                       {current.metricsFailed && (
                         <Alert
@@ -324,7 +355,14 @@ export default function PostTrainingDetail() {
                       {
                         key: 'candidate',
                         label: t('candidate.title'),
-                        children: <Candidate jobId={job.id} />
+                        children: (
+                          <Candidate
+                            jobId={job.id}
+                            evaluationRowCount={job.evaluation_row_count}
+                            baseModelId={job.model_id}
+                            clusterId={job.cluster_id ?? undefined}
+                          />
+                        )
                       }
                     ]
                   : [])

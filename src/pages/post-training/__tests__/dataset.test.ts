@@ -229,3 +229,45 @@ test('reports invalid held-out metadata at its actual line', () => {
     );
   }
 });
+
+test('rejects unusable evaluation references at the source file line', () => {
+  for (const fields of [
+    {},
+    { answer: 'sample', evaluation_method: 'preference' },
+    { answer: 'four', evaluation_method: 'numeric' },
+    { answer: '[]', evaluation_method: 'json' },
+    { answer: '4', evaluation_method: 'tool', facts: { quantity: '5' } }
+  ]) {
+    assert.throws(
+      () =>
+        parseDataset(
+          '\n' + JSON.stringify({ prompt: 'What is 2 + 2?', ...fields }),
+          true
+        ),
+      (error) =>
+        error instanceof DatasetFormatError &&
+        error.line === 2 &&
+        error.source === 'evaluation'
+    );
+  }
+});
+
+test('supports assistant completions and boxed numbers in evaluation files', () => {
+  const completion = {
+    messages: [
+      { role: 'user', content: 'What is 2 + 2?' },
+      { role: 'assistant', content: '4' }
+    ]
+  };
+  const numeric = {
+    prompt: 'What is 2 + 2?',
+    answer: '$\\boxed{4}$',
+    evaluation_method: 'numeric'
+  };
+  const rows = parseDataset(
+    [completion, numeric].map((row) => JSON.stringify(row)).join('\n'),
+    true
+  );
+  assert.deepEqual(rows[0], completion);
+  assert.equal(rows[1].answer, '$\\boxed{4}$');
+});

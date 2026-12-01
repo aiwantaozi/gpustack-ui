@@ -9,6 +9,9 @@ export default {
   'postTraining.jobs': 'Eğitim işleri',
   'postTraining.datasets': 'Veri kümeleri',
   'postTraining.createdAt': 'Oluşturulma',
+  'postTraining.dataset.loadFailed': 'Veri kümeleri yüklenemedi.',
+  'postTraining.dataset.noMatch': 'Aramayla eşleşen veri kümesi yok.',
+  'postTraining.job.recipesFailed': 'Eğitim tarifleri yüklenemedi.',
   'postTraining.catalogFailed':
     'Eğitim tarifleri veya veri kümeleri yüklenemedi.',
   'postTraining.jobsFailed': 'Eğitim işleri yüklenemedi.',
@@ -28,12 +31,18 @@ export default {
   'postTraining.dataset.badRow':
     '{line}. satır geçerli bir eğitim kaydı değil.',
   'postTraining.dataset.readFailed': 'Seçilen dosya okunamadı.',
-  'postTraining.dataset.fixFiles':
-    'Dosyaların yüklenmesini bekleyin ve dosya hatalarını düzeltin.',
   'postTraining.dataset.trainRequired': 'Boş olmayan bir eğitim dosyası seçin.',
   'postTraining.dataset.payloadTooLarge':
     'Birleşik veri kümesi en fazla 1 MiB olabilir.',
   'postTraining.dataset.createFailed': 'Veri kümesi kaydedilemedi.',
+  'postTraining.dataset.fileTooLarge':
+    'Her kaynak dosya en fazla 1 MiB olmalıdır.',
+  'postTraining.dataset.unsupportedFile':
+    '.jsonl, .ndjson veya ToolUseGame .json dosyası seçin.',
+  'postTraining.dataset.badEvaluationRow':
+    '{line}. satırda bir kullanıcı istemi ve değerlendirme yöntemine uygun bir referans yanıtı olmalıdır.',
+  'postTraining.dataset.evaluationCount':
+    'Aday karşılaştırması için 20 ile 200 arasında ayrılmış örnek gerekir.',
   'postTraining.job.add': 'İş oluştur',
   'postTraining.job.recipe': 'Eğitim tarifi',
   'postTraining.job.model': 'Temel model',
@@ -45,8 +54,12 @@ export default {
     'GRPO eğitim ve doğrulama satırları için referans yanıt gerekir.',
   'postTraining.job.sftHelp':
     'SFT eğitim ve doğrulama konuşmaları bir assistant mesajıyla bitmelidir.',
+  'postTraining.job.opdHelp':
+    'OPD eğitim ve doğrulama kayıtları kullanıcı mesajıyla bitmelidir.',
+  'postTraining.job.clustersFailed':
+    'Eğitim çalışanları olan kümeler yüklenemedi.',
   'postTraining.job.createFailed': 'Eğitim işi gönderilemedi.',
-  'postTraining.job.search': 'Bu sayfayı ada veya iş kimliğine göre filtrele',
+  'postTraining.job.search': 'Ada veya kimliğe göre ara',
   'postTraining.job.empty': 'Eşleşen iş yok',
   'postTraining.job.needDataset':
     'İlk işinizi oluşturmak için bir veri kümesi içe aktarın.',
@@ -85,7 +98,7 @@ export default {
   'postTraining.dataset.badTask':
     'ToolUseGame görev {line} için prompt, target veya facts geçersiz.',
   'postTraining.dataset.badTasksFile':
-    'tasks dizisi içeren bir ToolUseGame JSON dosyası seçin.',
+    '.json dosyası bir ToolUseGame tasks dizisi içermelidir. Satır başına bir kayıt için .jsonl veya .ndjson kullanın.',
   'postTraining.dataset.noLookupTasks':
     'Bu dosyada doğrudan arama görevi bulunamadı.',
   'postTraining.job.agenticHelp':
@@ -117,7 +130,7 @@ export default {
   'postTraining.candidate.title': 'Aday ve yayınlama',
   'postTraining.candidate.loadFailed': 'Aday durumu yenilenemedi.',
   'postTraining.candidate.gateHelp':
-    'İki dağıtımı da aynı ayrılmış veri kümesinde değerlendirin. Yayınlama için en az {count} örnek gerekir. Aday en az bir soruyu doğru yanıtlamalı ve referansın puanına ulaşmalıdır.',
+    'İki dağıtımı da aynı ayrılmış veri kümesinde değerlendirin. Yayınlama için en az {count} örnek gerekir. Aday en az bir soruyu doğru yanıtlamalı ve referansın puanına ulaşmalıdır. Kritik bir örnekteki gerileme yayınlamayı engeller.',
   'postTraining.candidate.routeHelp':
     'Tek bir yerel referans dağıtımı olan test rotasını seçin. Aday ayrı bir dağıtımda başlar. Rota yayınlama sırasında değişir.',
   'postTraining.candidate.testingRoute': 'Test rotası',
@@ -164,6 +177,50 @@ export default {
     'Referans yeniden değerlendirilsin mi? Ardından adayı yeniden değerlendirmeniz gerekir.',
   'postTraining.candidate.waitForBaseline':
     'Değerlendirmek veya geri almak için özgün referans dağıtımını başlatın.',
+  'postTraining.candidate.disabled':
+    'Bu sunucuda aday değerlendirme ve yayınlama kullanılamıyor.',
+  'postTraining.candidate.evaluationCount':
+    'Bu veri kümesinde {count} değerlendirme örneği var. Adayı değerlendirmek için {minimum}–{maximum} örnek içeren bir veri kümesiyle yeniden eğitin.',
+  'postTraining.candidate.openDatasets': 'Veri kümelerini aç',
+  'postTraining.candidate.noRoutes':
+    'Tek hedefli rota yok. Önce bir test rotası oluşturun veya yapılandırın.',
+  'postTraining.candidate.openRoutes': 'Rotaları aç',
+  'postTraining.candidate.checkingRoute': 'Temel dağıtım kontrol ediliyor…',
+  'postTraining.candidate.incompatibleBaseline':
+    'Eğitim kümesinde aynı yerel modeli kullanan, en fazla bir replikalı ve adaptörsüz standart bir vLLM dağıtımı seçin.',
+  'postTraining.candidate.baselineDeployment': 'Temel dağıtım',
+  'postTraining.candidate.releaseChanged':
+    'Yayınlama koşulları değişti. Tekrar onaylamadan önce kontrol edin.',
+  'postTraining.evaluation.changed':
+    'Adayın durumu değişti. Son değerlendirmeyi yüklemek için yenileyin.',
+  'postTraining.evaluation.label.answer_extracted': 'Yanıt çıkarıldı',
+  'postTraining.evaluation.label.json_valid': 'Geçerli JSON',
+  'postTraining.evaluation.label.schema_valid': 'Şema eşleşiyor',
+  'postTraining.evaluation.label.fields_correct': 'Doğru alanlar',
+  'postTraining.evaluation.label.fields_total': 'Beklenen alanlar',
+  'postTraining.evaluation.label.field_accuracy': 'Alan doğruluğu',
+  'postTraining.evaluation.label.valid_choices': 'Geçerli seçimler',
+  'postTraining.evaluation.label.order_consistent': 'Sıra tutarlı',
+  'postTraining.evaluation.label.exact_match': 'Tam eşleşme',
+  'postTraining.evaluation.label.grounded_lookup': 'Referans bilgisi bulundu',
+  'postTraining.evaluation.label.tool_calls': 'Araç çağrıları',
+  'postTraining.evaluation.label.tool_errors': 'Araç hataları',
+  'postTraining.evaluation.label.requests': 'İstekler',
+  'postTraining.evaluation.label.prompt_tokens': 'Girdi belirteçleri',
+  'postTraining.evaluation.label.completion_tokens': 'Çıktı belirteçleri',
+  'postTraining.evaluation.label.latency_p50_ms': 'Medyan gecikme',
+  'postTraining.evaluation.label.extracted_answer': 'Çıkarılan yanıt',
+  'postTraining.evaluation.label.missing_fields': 'Eksik alanlar',
+  'postTraining.evaluation.label.unexpected_fields': 'Fazladan alanlar',
+  'postTraining.evaluation.label.incorrect_fields': 'Yanlış alanlar',
+  'postTraining.evaluation.label.first_order': 'İlk sıra',
+  'postTraining.evaluation.label.reverse_order': 'Ters sıra',
+  'postTraining.evaluation.label.stop_reason': 'Durdurma nedeni',
+  'postTraining.evaluation.label.answered': 'Yanıtlandı',
+  'postTraining.evaluation.label.no_answer': 'Nihai yanıt yok',
+  'postTraining.evaluation.label.length': 'Belirteç sınırına ulaşıldı',
+  'postTraining.evaluation.label.call_limit': 'Araç çağrısı sınırına ulaşıldı',
+  'postTraining.evaluation.label.invalid_tool_call': 'Geçersiz araç çağrısı',
   'postTraining.evaluation.review': 'Değerlendirmeyi incele',
   'postTraining.evaluation.title': 'Değerlendirme sonuçları',
   'postTraining.evaluation.unavailable':

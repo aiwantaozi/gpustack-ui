@@ -1,3 +1,4 @@
+import { StatusDot } from '@gpustack/core-ui';
 import { Link, useIntl } from '@umijs/max';
 import { useUnmountedRef } from 'ahooks';
 import {
@@ -7,7 +8,7 @@ import {
   Descriptions,
   Flex,
   Popconfirm,
-  Tag,
+  Skeleton,
   Typography
 } from 'antd';
 import { isAxiosError } from 'axios';
@@ -34,7 +35,17 @@ interface CandidateView {
   failed?: boolean;
 }
 
-export default function Candidate({ jobId }: { jobId: number }) {
+export default function Candidate({
+  jobId,
+  evaluationRowCount,
+  baseModelId,
+  clusterId
+}: {
+  jobId: number;
+  evaluationRowCount?: number | null;
+  baseModelId: string;
+  clusterId?: number | null;
+}) {
   const intl = useIntl();
   const t = (id: string) =>
     intl.formatMessage({ id: `postTraining.candidate.${id}` });
@@ -44,9 +55,13 @@ export default function Candidate({ jobId }: { jobId: number }) {
   const [error, setError] = useState<string>();
   const mutating = useRef(false);
   const releaseSnapshot = useRef<TrainingCandidate>();
+  const refreshCapabilities = useRef(false);
   const { cancel, reload } = useVisibleRefresh(jobId, async (signal) => {
     if (mutating.current) return;
-    let capabilities = view.capabilities;
+    let capabilities = refreshCapabilities.current
+      ? undefined
+      : view.capabilities;
+    refreshCapabilities.current = false;
     try {
       capabilities = capabilities ?? (await fetchCandidateCapabilities(signal));
       const candidate = capabilities.enabled
@@ -90,20 +105,36 @@ export default function Candidate({ jobId }: { jobId: number }) {
   };
 
   const { capabilities, candidate, failed } = view;
-  if (capabilities?.enabled === false || (!capabilities && !failed))
-    return null;
+  const minimum = capabilities?.minimum_cases ?? 0;
+  const maximum = capabilities?.maximum_cases ?? 200;
+  const invalidEvaluationCount =
+    evaluationRowCount != null &&
+    (evaluationRowCount < minimum || evaluationRowCount > maximum);
 
   const change = async (action: CandidateAction) => {
     if (candidate) await run(action, () => changeCandidate(candidate, action));
   };
   const confirmChange = async (action: 'publish' | 'rollback') => {
     const snapshot = releaseSnapshot.current;
-    if (snapshot) await run(action, () => changeCandidate(snapshot, action));
+    if (
+      !snapshot ||
+      candidate?.version !== snapshot.version ||
+      candidate.route_version !== snapshot.route_version ||
+      !(action === 'publish'
+        ? candidate.can_publish
+        : candidate.can_rollback) ||
+      failed
+    ) {
+      setError(t('releaseChanged'));
+      return;
+    }
+    await run(action, () => changeCandidate(snapshot, action));
   };
   const captureReleaseVersion = (open: boolean) => {
     if (open) releaseSnapshot.current = candidate ?? undefined;
   };
-  const route = candidate?.route_name ?? `#${candidate?.route_id}`;
+  const route =
+    candidate?.route_name ?? (candidate ? `#${candidate.route_id}` : '—');
   const confirmTitle = (action: 'publish' | 'rollback') =>
     intl.formatMessage(
       { id: `postTraining.candidate.${action}Confirm` },
@@ -114,6 +145,16 @@ export default function Candidate({ jobId }: { jobId: number }) {
     candidate &&
     (candidate.state === 'bound' || candidate.state === 'evaluated');
   const disableMutation = !!pending || !!failed;
+  const needsBaseline =
+    candidate &&
+    !candidate.baseline_ready &&
+    (candidate.state === 'published' ||
+      (canCompare && !candidate.baseline_evaluated));
+  const readinessHint = needsBaseline
+    ? 'waitForBaseline'
+    : canCompare && !candidate.ready
+      ? 'waitForDeployment'
+      : undefined;
   const score = (correct: number, evaluated: number) =>
     intl.formatMessage(
       { id: 'postTraining.candidate.score' },
@@ -121,49 +162,102 @@ export default function Candidate({ jobId }: { jobId: number }) {
     );
 
   return (
-    <Card
-      title={t('title')}
-      extra={
-        <Button type="link" disabled={!!pending} onClick={() => void reload()}>
-          {intl.formatMessage({ id: 'common.button.refresh' })}
-        </Button>
-      }
-    >
+    <Card>
       <Flex vertical gap="middle">
+        <Flex justify="space-between" align="start" gap="small" wrap>
+          {capabilities?.enabled && (candidate || !invalidEvaluationCount) && (
+            <Typography.Text type="secondary" style={{ flex: '1 1 260px' }}>
+              {intl.formatMessage(
+                { id: 'postTraining.candidate.gateHelp' },
+                { count: minimum }
+              )}
+            </Typography.Text>
+          )}
+          <Button
+            type="link"
+            size="small"
+            style={{ marginInlineStart: 'auto' }}
+            disabled={!!pending}
+            onClick={() => {
+              refreshCapabilities.current = true;
+              void reload();
+            }}
+          >
+            {intl.formatMessage({ id: 'common.button.refresh' })}
+          </Button>
+        </Flex>
         {failed && <Alert type="warning" showIcon message={t('loadFailed')} />}
         {error && <Alert type="error" showIcon message={error} />}
-        {capabilities && (
-          <Typography.Text type="secondary">
-            {intl.formatMessage(
-              { id: 'postTraining.candidate.gateHelp' },
-              { count: capabilities.minimum_cases }
-            )}
-          </Typography.Text>
+        {!capabilities && !failed && (
+          <Skeleton active paragraph={{ rows: 2 }} />
         )}
-        {candidate === null && capabilities && (
-          <CandidateRoutePicker
-            disabled={disableMutation}
-            pending={pending === 'bind'}
-            onBind={(data: CandidateBinding) =>
-              run('bind', () => bindCandidate(jobId, data))
-            }
-          />
+        {capabilities?.enabled === false && (
+          <Alert type="info" showIcon message={t('disabled')} />
         )}
+        {capabilities?.enabled &&
+          !failed &&
+          candidate === null &&
+          invalidEvaluationCount && (
+            <Alert
+              type="warning"
+              showIcon
+              message={intl.formatMessage(
+                { id: 'postTraining.candidate.evaluationCount' },
+                { count: evaluationRowCount, minimum, maximum }
+              )}
+              action={<Link to="/models/datasets">{t('openDatasets')}</Link>}
+            />
+          )}
+        {candidate === null &&
+          capabilities?.enabled &&
+          !invalidEvaluationCount && (
+            <CandidateRoutePicker
+              baseModelId={baseModelId}
+              clusterId={clusterId}
+              disabled={disableMutation}
+              pending={pending === 'bind'}
+              onBind={(data: CandidateBinding) =>
+                run('bind', () => bindCandidate(jobId, data))
+              }
+            />
+          )}
         {candidate && (
           <>
             <Descriptions
               column={{ xs: 1, sm: 2, lg: 3 }}
               items={[
-                { key: 'route', label: t('testingRoute'), children: route },
+                {
+                  key: 'route',
+                  label: t('testingRoute'),
+                  children: route
+                },
                 {
                   key: 'model',
                   label: t('deployment'),
-                  children: candidate.model_name
+                  children: (
+                    <Link
+                      to={`/models/deployments/detail?id=${candidate.model_id}`}
+                    >
+                      {candidate.model_name}
+                    </Link>
+                  )
                 },
                 {
                   key: 'state',
                   label: t('state'),
-                  children: <Tag>{t(`state.${candidate.state}`)}</Tag>
+                  children: (
+                    <StatusDot
+                      statusValue={{
+                        status:
+                          candidate.state === 'published'
+                            ? 'success'
+                            : candidate.state === 'bound'
+                              ? 'transitioning'
+                              : 'inactive',
+                        text: t(`state.${candidate.state}`)
+                      }}
+                    />
+                  )
                 },
                 {
                   key: 'baseline',
@@ -187,38 +281,38 @@ export default function Candidate({ jobId }: { jobId: number }) {
                   key: 'gate',
                   label: t('qualityGate'),
                   children: comparison ? (
-                    <Tag color={comparison.passed ? 'success' : 'error'}>
-                      {t(comparison.passed ? 'passed' : 'blocked')}
-                    </Tag>
+                    <StatusDot
+                      statusValue={{
+                        status: comparison.passed ? 'success' : 'error',
+                        text: t(comparison.passed ? 'passed' : 'blocked')
+                      }}
+                    />
                   ) : (
                     t('waiting')
                   )
                 }
               ]}
             />
-            {candidate.blocker && (
-              <Alert type="info" showIcon message={candidate.blocker} />
-            )}
-            {canCompare && !candidate.ready && (
+            {candidate.blocker &&
+              (!readinessHint || comparison?.passed === false) && (
+                <Alert
+                  type={comparison?.passed === false ? 'warning' : 'info'}
+                  showIcon
+                  message={candidate.blocker}
+                />
+              )}
+            {readinessHint && (
               <Flex align="center" gap="small" wrap>
                 <Typography.Text type="secondary">
-                  {t('waitForDeployment')}
+                  {t(readinessHint)}
                 </Typography.Text>
                 <Link to="/models/deployments">{t('openDeployments')}</Link>
               </Flex>
             )}
-            {!candidate.baseline_ready &&
-              (candidate.state === 'published' ||
-                (canCompare && !candidate.baseline_evaluated)) && (
-                <Flex align="center" gap="small" wrap>
-                  <Typography.Text type="secondary">
-                    {t('waitForBaseline')}
-                  </Typography.Text>
-                  <Link to="/models/deployments">{t('openDeployments')}</Link>
-                </Flex>
-              )}
             <Flex gap="small" wrap>
-              {comparison && <EvaluationReview jobId={jobId} />}
+              {comparison && (
+                <EvaluationReview jobId={jobId} version={candidate.version} />
+              )}
               {canCompare && !candidate.baseline_evaluated && (
                 <Button
                   type="primary"
@@ -258,6 +352,9 @@ export default function Candidate({ jobId }: { jobId: number }) {
                   title={confirmTitle('publish')}
                   onOpenChange={captureReleaseVersion}
                   onConfirm={() => confirmChange('publish')}
+                  okButtonProps={{
+                    disabled: disableMutation || !candidate.can_publish
+                  }}
                 >
                   <Button
                     type="primary"
@@ -277,6 +374,9 @@ export default function Candidate({ jobId }: { jobId: number }) {
                   title={confirmTitle('rollback')}
                   onOpenChange={captureReleaseVersion}
                   onConfirm={() => confirmChange('rollback')}
+                  okButtonProps={{
+                    disabled: disableMutation || !candidate.can_rollback
+                  }}
                 >
                   <Button
                     disabled={

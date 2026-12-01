@@ -1,11 +1,17 @@
+import { queryClusterList } from '@/pages/cluster-management/apis';
+import type { ClusterListItem } from '@/pages/cluster-management/config/types';
+import { queryWorkersList } from '@/pages/resources/apis';
+import type { ListItem as WorkerListItem } from '@/pages/resources/config/types';
 import {
   BaseSelect,
   FormDrawer,
-  TextAttribute,
+  ModalFooter,
   useSubmitLock
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Alert, Form, Input, InputNumber } from 'antd';
+import { useRequest } from 'ahooks';
+import { Alert, Button, Form, Input, InputNumber, Typography } from 'antd';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import type {
   TrainingDataset,
@@ -14,13 +20,33 @@ import type {
   TrainingRecipe
 } from '../config/types';
 import { createJob } from '../services/requests';
+import { formErrorMessage } from './form-error';
 
 const datasetHints: Record<string, string> = {
   'sft-lora': 'job.sftHelp',
   grpo: 'job.grpoHelp',
   dpo: 'job.dpoHelp',
-  'agentic-grpo': 'job.agenticHelp'
+  'agentic-grpo': 'job.agenticHelp',
+  opd: 'job.opdHelp'
 };
+
+async function fetchTrainingClusters() {
+  const { items }: Global.PageResponse<ClusterListItem> =
+    await queryClusterList({ page: -1 }, { skipErrorHandler: true });
+  if (items.length < 2) return [];
+
+  const { items: workers }: Global.PageResponse<WorkerListItem> =
+    await queryWorkersList(
+      { page: -1, label: 'post-training=enabled' },
+      { skipErrorHandler: true }
+    );
+  const trainingClusterIds = new Set(
+    workers.map((worker) => worker.cluster_id)
+  );
+  return items
+    .filter((cluster) => trainingClusterIds.has(cluster.id))
+    .map((cluster) => ({ label: cluster.name, value: cluster.id }));
+}
 
 interface Props {
   recipes: TrainingRecipe[];
@@ -42,35 +68,58 @@ export default function AddJobModal({
   const [form] = Form.useForm<TrainingJobInput>();
   const initialRecipe = recipes[0]?.id;
   const [recipeId, setRecipeId] = useState(initialRecipe);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const { loading, guard, release, run } = useSubmitLock();
+  const {
+    data: clusters,
+    error: clusterError,
+    run: retryClusters
+  } = useRequest(fetchTrainingClusters);
   const recipe = recipes.find((item) => item.id === recipeId);
   const datasetHint = recipeId ? datasetHints[recipeId] : undefined;
 
   const submit = (data: TrainingJobInput) =>
     run(async () => {
-      setError(false);
+      setError('');
       try {
         onCreated(await createJob({ ...data, name: data.name.trim() }));
-      } catch {
-        setError(true);
+      } catch (cause) {
+        const message = formErrorMessage(cause, t('job.createFailed'));
+        if (
+          isAxiosError(cause) &&
+          cause.response?.status === 422 &&
+          /\b(?:train|validation) record \d+\b/.test(message)
+        ) {
+          form.setFields([{ name: 'dataset_id', errors: [message] }]);
+          form.scrollToField('dataset_id', { focus: true });
+        } else {
+          setError(message);
+        }
       }
     });
 
+  const cancel = () => {
+    if (!loading) onClose();
+  };
   return (
     <FormDrawer
       open
       title={t('job.add')}
       width={520}
-      onCancel={() => {
-        if (!loading) onClose();
-      }}
-      loading={loading}
-      onSubmit={() => guard(() => form.submit())}
+      onCancel={cancel}
+      footer={
+        <ModalFooter
+          onCancel={cancel}
+          onOk={() => guard(() => form.submit())}
+          loading={loading}
+          okText={intl.formatMessage({ id: 'common.button.create' })}
+        />
+      }
     >
       <Form
         form={form}
         layout="vertical"
+        disabled={loading}
         initialValues={{
           recipe: initialRecipe,
           dataset_id: datasetId,
@@ -78,6 +127,7 @@ export default function AddJobModal({
         }}
         onFinish={submit}
         onFinishFailed={release}
+        onValuesChange={() => setError('')}
       >
         <Form.Item
           name="name"
@@ -96,12 +146,42 @@ export default function AddJobModal({
               value: id,
               label: name
             }))}
-            onChange={setRecipeId}
+            onChange={(value) => {
+              setRecipeId(value);
+              form.setFields([{ name: 'dataset_id', errors: [] }]);
+            }}
           />
         </Form.Item>
         <Form.Item label={t('job.model')}>
-          <TextAttribute>{recipe?.model_id ?? '—'}</TextAttribute>
+          <Typography.Text
+            type="secondary"
+            style={{ overflowWrap: 'anywhere' }}
+          >
+            {recipe?.model_id ?? '—'}
+          </Typography.Text>
         </Form.Item>
+        {clusters && clusters.length > 1 && (
+          <Form.Item
+            name="cluster_id"
+            label={intl.formatMessage({ id: 'modelMonitoring.cluster' })}
+            rules={[{ required: true }]}
+          >
+            <BaseSelect options={clusters} />
+          </Form.Item>
+        )}
+        {clusterError && (
+          <Alert
+            className="m-b-16"
+            type="warning"
+            showIcon
+            message={t('job.clustersFailed')}
+            action={
+              <Button size="small" onClick={() => retryClusters()}>
+                {intl.formatMessage({ id: 'common.button.retry' })}
+              </Button>
+            }
+          />
+        )}
         <Form.Item
           name="dataset_id"
           label={t('job.dataset')}
@@ -123,9 +203,7 @@ export default function AddJobModal({
         >
           <InputNumber min={1} max={200} precision={0} />
         </Form.Item>
-        {error && (
-          <Alert type="error" showIcon message={t('job.createFailed')} />
-        )}
+        {error && <Alert type="error" showIcon message={error} />}
       </Form>
     </FormDrawer>
   );

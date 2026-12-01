@@ -9,6 +9,9 @@ export default {
   'postTraining.jobs': 'Training jobs',
   'postTraining.datasets': 'Datasets',
   'postTraining.createdAt': 'Created',
+  'postTraining.dataset.loadFailed': 'Could not load datasets.',
+  'postTraining.dataset.noMatch': 'No datasets match the search.',
+  'postTraining.job.recipesFailed': 'Could not load training recipes.',
   'postTraining.catalogFailed': 'Could not load training recipes or datasets.',
   'postTraining.jobsFailed': 'Could not load training jobs.',
   'postTraining.noRecipes': 'This server has no training recipes configured.',
@@ -26,12 +29,18 @@ export default {
     'Each split can contain up to 1,000 rows.',
   'postTraining.dataset.badRow': 'Line {line} is not a valid training row.',
   'postTraining.dataset.readFailed': 'Could not read the selected file.',
-  'postTraining.dataset.fixFiles':
-    'Wait for the files to load and resolve any file errors.',
   'postTraining.dataset.trainRequired': 'Select a non-empty training file.',
   'postTraining.dataset.payloadTooLarge':
     'The combined dataset must fit in 1 MiB.',
   'postTraining.dataset.createFailed': 'The dataset could not be saved.',
+  'postTraining.dataset.fileTooLarge':
+    'Each source file must be at most 1 MiB.',
+  'postTraining.dataset.unsupportedFile':
+    'Choose a .jsonl or .ndjson file, or a ToolUseGame .json file.',
+  'postTraining.dataset.badEvaluationRow':
+    'Line {line} needs a user prompt and a reference that matches the evaluation method.',
+  'postTraining.dataset.evaluationCount':
+    'Candidate comparisons require 20 to 200 held-out examples.',
   'postTraining.job.add': 'Create job',
   'postTraining.job.recipe': 'Training recipe',
   'postTraining.job.model': 'Base model',
@@ -43,8 +52,12 @@ export default {
     'GRPO training and validation rows need a reference answer.',
   'postTraining.job.sftHelp':
     'SFT training and validation conversations must end with an assistant message.',
+  'postTraining.job.opdHelp':
+    'OPD training and validation records must end with a user message.',
+  'postTraining.job.clustersFailed':
+    'Could not load clusters with training workers.',
   'postTraining.job.createFailed': 'The training job could not be submitted.',
-  'postTraining.job.search': 'Filter this page by name or job ID',
+  'postTraining.job.search': 'Search by name or ID',
   'postTraining.job.empty': 'No matching jobs',
   'postTraining.job.needDataset': 'Import a dataset to create your first job.',
   'postTraining.job.attempt': 'Attempt',
@@ -82,7 +95,7 @@ export default {
   'postTraining.dataset.badTask':
     'ToolUseGame task {line} has an invalid prompt, target, or facts.',
   'postTraining.dataset.badTasksFile':
-    'Select a ToolUseGame JSON file containing a tasks array.',
+    'A .json file must contain a ToolUseGame tasks array. For one record per line, use .jsonl or .ndjson.',
   'postTraining.dataset.noLookupTasks':
     'No direct lookup tasks were found in this file.',
   'postTraining.job.agenticHelp':
@@ -114,7 +127,7 @@ export default {
   'postTraining.candidate.title': 'Candidate and release',
   'postTraining.candidate.loadFailed': 'Could not refresh the candidate.',
   'postTraining.candidate.gateHelp':
-    'Evaluate both deployments on the same held-out split. Publishing requires at least {count} cases. The candidate must answer at least one case correctly and score at or above the baseline.',
+    'Evaluate both deployments on the same held-out split. Publishing requires at least {count} cases. The candidate must answer at least one case correctly and score at or above the baseline. A regression on a critical case blocks publishing.',
   'postTraining.candidate.routeHelp':
     'Choose a testing route with a single local baseline deployment. Creating the candidate starts an isolated deployment. The route changes when you publish.',
   'postTraining.candidate.testingRoute': 'Testing route',
@@ -160,6 +173,50 @@ export default {
     'Evaluate the baseline again? You will need to evaluate the candidate again afterwards.',
   'postTraining.candidate.waitForBaseline':
     'Start the original baseline deployment to evaluate it or roll back.',
+  'postTraining.candidate.disabled':
+    'Candidate evaluation and publishing are unavailable on this server.',
+  'postTraining.candidate.evaluationCount':
+    'This dataset has {count} held-out cases. To evaluate a candidate, train a job with a dataset containing {minimum}–{maximum} held-out cases.',
+  'postTraining.candidate.openDatasets': 'Open datasets',
+  'postTraining.candidate.noRoutes':
+    'No routes with a single target. Create or configure a testing route first.',
+  'postTraining.candidate.openRoutes': 'Open routes',
+  'postTraining.candidate.checkingRoute': 'Checking the baseline deployment…',
+  'postTraining.candidate.incompatibleBaseline':
+    'Choose a standard vLLM deployment in the training cluster, using the same local base model, with at most one replica and no adapter.',
+  'postTraining.candidate.baselineDeployment': 'Baseline deployment',
+  'postTraining.candidate.releaseChanged':
+    'Release conditions changed. Review them before confirming again.',
+  'postTraining.evaluation.changed':
+    'The candidate state changed. Refresh to load the latest evaluation.',
+  'postTraining.evaluation.label.answer_extracted': 'Answer extracted',
+  'postTraining.evaluation.label.json_valid': 'Valid JSON',
+  'postTraining.evaluation.label.schema_valid': 'Schema matches',
+  'postTraining.evaluation.label.fields_correct': 'Correct fields',
+  'postTraining.evaluation.label.fields_total': 'Expected fields',
+  'postTraining.evaluation.label.field_accuracy': 'Field accuracy',
+  'postTraining.evaluation.label.valid_choices': 'Valid choices',
+  'postTraining.evaluation.label.order_consistent': 'Order consistent',
+  'postTraining.evaluation.label.exact_match': 'Exact match',
+  'postTraining.evaluation.label.grounded_lookup': 'Grounded lookup',
+  'postTraining.evaluation.label.tool_calls': 'Tool calls',
+  'postTraining.evaluation.label.tool_errors': 'Tool errors',
+  'postTraining.evaluation.label.requests': 'Requests',
+  'postTraining.evaluation.label.prompt_tokens': 'Prompt tokens',
+  'postTraining.evaluation.label.completion_tokens': 'Completion tokens',
+  'postTraining.evaluation.label.latency_p50_ms': 'Median latency',
+  'postTraining.evaluation.label.extracted_answer': 'Extracted answer',
+  'postTraining.evaluation.label.missing_fields': 'Missing fields',
+  'postTraining.evaluation.label.unexpected_fields': 'Unexpected fields',
+  'postTraining.evaluation.label.incorrect_fields': 'Incorrect fields',
+  'postTraining.evaluation.label.first_order': 'First ordering',
+  'postTraining.evaluation.label.reverse_order': 'Reversed ordering',
+  'postTraining.evaluation.label.stop_reason': 'Stop reason',
+  'postTraining.evaluation.label.answered': 'Answered',
+  'postTraining.evaluation.label.no_answer': 'No final answer',
+  'postTraining.evaluation.label.length': 'Token limit reached',
+  'postTraining.evaluation.label.call_limit': 'Tool call limit reached',
+  'postTraining.evaluation.label.invalid_tool_call': 'Invalid tool call',
   'postTraining.evaluation.review': 'Review evaluation',
   'postTraining.evaluation.title': 'Evaluation results',
   'postTraining.evaluation.unavailable':

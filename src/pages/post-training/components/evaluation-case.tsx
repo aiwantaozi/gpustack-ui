@@ -1,16 +1,8 @@
-import { StatusDot, ThemeTag } from '@gpustack/core-ui';
+import { StatusDot, TextAttribute, ThemeTag } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import {
-  Card,
-  Col,
-  Descriptions,
-  Flex,
-  Row,
-  Tag,
-  Timeline,
-  Typography
-} from 'antd';
+import { Card, Col, Descriptions, Flex, Row, Timeline, Typography } from 'antd';
 import type { EvaluationCase as Case, EvaluationResult } from '../config/types';
+import useEvaluationDisplay from '../hooks/use-evaluation-display';
 
 export function EvaluationOutput({ value }: { value: string }) {
   return (
@@ -65,6 +57,7 @@ function ArmResult({
   const intl = useIntl();
   const t = (id: string) =>
     intl.formatMessage({ id: `postTraining.evaluation.${id}` });
+  const display = useEvaluationDisplay();
   const { trace, ...details } = result.detail;
   const events = Array.isArray(trace) ? trace.filter(isToolResult) : [];
   const metrics = Object.entries(result.metrics);
@@ -82,8 +75,8 @@ function ArmResult({
             column={1}
             items={metrics.map(([name, value]) => ({
               key: name,
-              label: <EvaluationOutput value={name} />,
-              children: intl.formatNumber(value, { maximumFractionDigits: 3 })
+              label: <EvaluationOutput value={display.label(name)} />,
+              children: display.metricValue(name, value)
             }))}
           />
         )}
@@ -129,15 +122,9 @@ function ArmResult({
             column={1}
             items={Object.entries(details).map(([name, value]) => ({
               key: name,
-              label: <EvaluationOutput value={name} />,
+              label: <EvaluationOutput value={display.label(name)} />,
               children: (
-                <EvaluationOutput
-                  value={
-                    typeof value === 'string'
-                      ? value
-                      : JSON.stringify(value, null, 2)
-                  }
-                />
+                <EvaluationOutput value={display.detailValue(name, value)} />
               )
             }))}
           />
@@ -169,7 +156,7 @@ export default function EvaluationCase({ sample }: { sample: Case }) {
         </Typography.Title>
         <ThemeTag>{t(`method.${sample.method}`)}</ThemeTag>
         {sample.group && <ThemeTag>{sample.group}</ThemeTag>}
-        {sample.critical && <Tag color="warning">{t('critical')}</Tag>}
+        {sample.critical && <TextAttribute>{t('critical')}</TextAttribute>}
       </Flex>
       <Card title={t('prompt')} size="small">
         <Flex vertical gap="small">

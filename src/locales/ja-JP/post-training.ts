@@ -9,6 +9,9 @@ export default {
   'postTraining.jobs': '学習ジョブ',
   'postTraining.datasets': 'データセット',
   'postTraining.createdAt': '作成日時',
+  'postTraining.dataset.loadFailed': 'データセットを読み込めませんでした。',
+  'postTraining.dataset.noMatch': '一致するデータセットがありません。',
+  'postTraining.job.recipesFailed': '学習レシピを読み込めませんでした。',
   'postTraining.catalogFailed':
     '学習レシピまたはデータセットを読み込めませんでした。',
   'postTraining.jobsFailed': '学習ジョブを読み込めませんでした。',
@@ -26,13 +29,19 @@ export default {
   'postTraining.dataset.tooManyRows': '各分割データは最大 1,000 行です。',
   'postTraining.dataset.badRow': '{line} 行目の学習データが無効です。',
   'postTraining.dataset.readFailed': '選択したファイルを読み込めませんでした。',
-  'postTraining.dataset.fixFiles':
-    '読み込みの完了を待ち、ファイルのエラーを修正してください。',
   'postTraining.dataset.trainRequired':
     '空でない学習ファイルを選択してください。',
   'postTraining.dataset.payloadTooLarge':
     'データセットの合計サイズは 1 MiB 以下にしてください。',
   'postTraining.dataset.createFailed': 'データセットを保存できませんでした。',
+  'postTraining.dataset.fileTooLarge':
+    '各ソースファイルは 1 MiB 以下にしてください。',
+  'postTraining.dataset.unsupportedFile':
+    '.jsonl、.ndjson、または ToolUseGame の .json ファイルを選択してください。',
+  'postTraining.dataset.badEvaluationRow':
+    '{line} 行目にはユーザープロンプトと評価方法に合う参照回答が必要です。',
+  'postTraining.dataset.evaluationCount':
+    '候補を比較するには、20～200 件のホールドアウトサンプルが必要です。',
   'postTraining.job.add': 'ジョブを作成',
   'postTraining.job.recipe': '学習レシピ',
   'postTraining.job.model': 'ベースモデル',
@@ -43,8 +52,12 @@ export default {
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',
   'postTraining.job.sftHelp':
     'SFT の学習・検証会話は assistant メッセージで終わる必要があります。',
+  'postTraining.job.opdHelp':
+    'OPD の学習と検証のレコードは、ユーザーメッセージで終わる必要があります。',
+  'postTraining.job.clustersFailed':
+    '学習ワーカーのあるクラスターを読み込めませんでした。',
   'postTraining.job.createFailed': '学習ジョブを送信できませんでした。',
-  'postTraining.job.search': 'このページを名前またはジョブ ID で絞り込む',
+  'postTraining.job.search': '名前または ID で検索',
   'postTraining.job.empty': '一致するジョブがありません',
   'postTraining.job.needDataset':
     'データセットを取り込むと、学習ジョブを作成できます。',
@@ -83,7 +96,7 @@ export default {
   'postTraining.dataset.badTask':
     'ToolUseGame のタスク {line} の prompt、target、または facts が無効です。',
   'postTraining.dataset.badTasksFile':
-    'tasks 配列を含む ToolUseGame JSON ファイルを選択してください。',
+    '.json ファイルには ToolUseGame の tasks 配列が必要です。1 行に 1 レコードの場合は .jsonl または .ndjson を使用してください。',
   'postTraining.dataset.noLookupTasks':
     'このファイルに直接検索できるタスクはありません。',
   'postTraining.job.agenticHelp':
@@ -115,7 +128,7 @@ export default {
   'postTraining.candidate.title': '候補の評価と公開',
   'postTraining.candidate.loadFailed': '候補の状態を更新できませんでした。',
   'postTraining.candidate.gateHelp':
-    '同じホールドアウトデータで 2 つのデプロイを評価します。公開には {count} 件以上の評価、候補の正解 1 件以上、ベースライン以上のスコアが必要です。',
+    '同じホールドアウトデータで 2 つのデプロイを評価します。公開には {count} 件以上の評価、候補の正解 1 件以上、ベースライン以上のスコアが必要です。 重要なケースで精度が低下すると公開できません。',
   'postTraining.candidate.routeHelp':
     'ローカルのベースラインデプロイが 1 つだけあるテストルートを選択します。候補は別のデプロイに起動され、公開時にルートが切り替わります。',
   'postTraining.candidate.testingRoute': 'テストルート',
@@ -161,6 +174,50 @@ export default {
     'ベースラインを再評価しますか？ 続けて候補を再評価してください。',
   'postTraining.candidate.waitForBaseline':
     '評価またはロールバックには元のベースラインデプロイを起動してください。',
+  'postTraining.candidate.disabled':
+    'このサーバーでは候補の評価と公開が有効になっていません。',
+  'postTraining.candidate.evaluationCount':
+    'このデータセットの評価用サンプルは {count} 件です。候補を評価するには、評価用サンプルが {minimum}～{maximum} 件のデータセットでトレーニングしてください。',
+  'postTraining.candidate.openDatasets': 'データセットを開く',
+  'postTraining.candidate.noRoutes':
+    'ターゲットが 1 つのルートがありません。テストルートを作成または設定してください。',
+  'postTraining.candidate.openRoutes': 'ルートを開く',
+  'postTraining.candidate.checkingRoute': 'ベースラインを確認中…',
+  'postTraining.candidate.incompatibleBaseline':
+    '同じローカルモデルを使用する、トレーニングクラスター内の標準 vLLM デプロイメントを選択してください。レプリカは最大 1 つで、アダプターのないものを選びます。',
+  'postTraining.candidate.baselineDeployment': 'ベースラインのデプロイメント',
+  'postTraining.candidate.releaseChanged':
+    '公開条件が変更されました。確認してから再試行してください。',
+  'postTraining.evaluation.changed':
+    '候補の状態が変更されました。更新して最新の評価を表示してください。',
+  'postTraining.evaluation.label.answer_extracted': '回答を抽出',
+  'postTraining.evaluation.label.json_valid': '有効な JSON',
+  'postTraining.evaluation.label.schema_valid': 'スキーマが一致',
+  'postTraining.evaluation.label.fields_correct': '正しいフィールド数',
+  'postTraining.evaluation.label.fields_total': '期待されるフィールド数',
+  'postTraining.evaluation.label.field_accuracy': 'フィールドの正解率',
+  'postTraining.evaluation.label.valid_choices': '有効な選択数',
+  'postTraining.evaluation.label.order_consistent': '順序を変えても一致',
+  'postTraining.evaluation.label.exact_match': '完全一致',
+  'postTraining.evaluation.label.grounded_lookup': '参照データを取得',
+  'postTraining.evaluation.label.tool_calls': 'ツール呼び出し数',
+  'postTraining.evaluation.label.tool_errors': 'ツールエラー数',
+  'postTraining.evaluation.label.requests': 'リクエスト数',
+  'postTraining.evaluation.label.prompt_tokens': '入力トークン数',
+  'postTraining.evaluation.label.completion_tokens': '出力トークン数',
+  'postTraining.evaluation.label.latency_p50_ms': 'レイテンシの中央値',
+  'postTraining.evaluation.label.extracted_answer': '抽出された回答',
+  'postTraining.evaluation.label.missing_fields': '不足フィールド',
+  'postTraining.evaluation.label.unexpected_fields': '余分なフィールド',
+  'postTraining.evaluation.label.incorrect_fields': '誤ったフィールド',
+  'postTraining.evaluation.label.first_order': '最初の順序',
+  'postTraining.evaluation.label.reverse_order': '逆順',
+  'postTraining.evaluation.label.stop_reason': '終了理由',
+  'postTraining.evaluation.label.answered': '回答済み',
+  'postTraining.evaluation.label.no_answer': '最終回答なし',
+  'postTraining.evaluation.label.length': 'トークンの上限に到達',
+  'postTraining.evaluation.label.call_limit': 'ツール呼び出しの上限に到達',
+  'postTraining.evaluation.label.invalid_tool_call': '無効なツール呼び出し',
   'postTraining.evaluation.review': '評価結果を確認',
   'postTraining.evaluation.title': '評価結果',
   'postTraining.evaluation.unavailable':

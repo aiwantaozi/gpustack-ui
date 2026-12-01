@@ -16,6 +16,7 @@ import type {
 } from '../config/types';
 import { createDataset } from '../services/requests';
 import DatasetFormatHelp from './dataset-format-help';
+import { formErrorMessage } from './form-error';
 
 const maxBytes = 1024 * 1024;
 const maxRows = 1000;
@@ -41,11 +42,16 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
   const [files, setFiles] = useState<Partial<Record<Part, FileState>>>({});
   const selected = useRef<Partial<Record<Part, File>>>({});
   const [error, setError] = useState('');
+  const [missingTrainingFile, setMissingTrainingFile] = useState(false);
   const { loading, guard, release, run } = useSubmitLock();
+  const hasFileErrors = parts.some(
+    (part) => files[part]?.reading || files[part]?.error
+  );
 
   const readFile = async (part: Part, file?: RcFile) => {
     selected.current[part] = file;
     setError('');
+    if (part === 'rows') setMissingTrainingFile(false);
     setFiles((previous) => ({
       ...previous,
       [part]: { file, reading: !!file }
@@ -55,13 +61,18 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
     let state: FileState;
     try {
       if (file.size > maxBytes) {
-        state = { error: t('dataset.payloadTooLarge') };
+        state = { error: t('dataset.fileTooLarge') };
+      } else if (!/\.(?:jsonl|ndjson|json)$/i.test(file.name)) {
+        state = { error: t('dataset.unsupportedFile') };
       } else {
         const text = await file.text();
         const isToolUseGame = file.name.toLowerCase().endsWith('.json');
         const { rows, skippedTasks } = isToolUseGame
           ? parseToolUseGame(text)
-          : { rows: parseDataset(text), skippedTasks: 0 };
+          : {
+              rows: parseDataset(text, part === 'evaluation_rows'),
+              skippedTasks: 0
+            };
         state = rows.length
           ? rows.length > maxRows
             ? { error: t('dataset.tooManyRows') }
@@ -79,9 +90,11 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
             ? intl.formatMessage(
                 {
                   id:
-                    reason.source === 'task'
-                      ? 'postTraining.dataset.badTask'
-                      : 'postTraining.dataset.badRow'
+                    reason.source === 'evaluation'
+                      ? 'postTraining.dataset.badEvaluationRow'
+                      : reason.source === 'task'
+                        ? 'postTraining.dataset.badTask'
+                        : 'postTraining.dataset.badRow'
                 },
                 { line: reason.line }
               )
@@ -99,12 +112,9 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
 
   const submit = ({ name }: { name: string }) =>
     run(async () => {
-      if (parts.some((part) => files[part]?.reading || files[part]?.error)) {
-        setError(t('dataset.fixFiles'));
-        return;
-      }
+      if (hasFileErrors) return;
       if (!files.rows?.rows?.length) {
-        setError(t('dataset.trainRequired'));
+        setMissingTrainingFile(true);
         return;
       }
       const input: DatasetInput = {
@@ -119,8 +129,8 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
       }
       try {
         onCreated(await createDataset(input));
-      } catch {
-        setError(t('dataset.createFailed'));
+      } catch (cause) {
+        setError(formErrorMessage(cause, t('dataset.createFailed')));
       }
     });
 
@@ -139,6 +149,7 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
           onCancel={cancel}
           onOk={submitForm}
           loading={loading}
+          okBtnProps={{ disabled: hasFileErrors }}
           okText={intl.formatMessage({ id: 'common.button.import' })}
         />
       }
@@ -146,6 +157,8 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
       <Form
         form={form}
         layout="vertical"
+        disabled={loading}
+        onValuesChange={() => setError('')}
         onFinish={submit}
         onFinishFailed={release}
       >
@@ -170,14 +183,30 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
         </Flex>
         {parts.map((part) => {
           const state = files[part];
+          const fileError =
+            state?.error ??
+            (part === 'rows' && missingTrainingFile
+              ? t('dataset.trainRequired')
+              : undefined);
+          const evaluationCount =
+            part === 'evaluation_rows' ? state?.rows?.length : undefined;
+          const evaluationCountWarning =
+            evaluationCount !== undefined &&
+            (evaluationCount < 20 || evaluationCount > 200);
           return (
             <Form.Item
               key={part}
               label={t(`dataset.${part}`)}
               required={part === 'rows'}
-              validateStatus={state?.error ? 'error' : undefined}
+              validateStatus={
+                fileError
+                  ? 'error'
+                  : evaluationCountWarning
+                    ? 'warning'
+                    : undefined
+              }
               help={
-                state?.error ??
+                fileError ??
                 (state?.reading
                   ? t('dataset.reading')
                   : state?.rows
@@ -188,11 +217,19 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
                     : undefined)
               }
               extra={
-                !!state?.skippedTasks &&
-                intl.formatMessage(
-                  { id: 'postTraining.dataset.tasksSkipped' },
-                  { count: state.skippedTasks }
-                )
+                !!state?.skippedTasks || evaluationCountWarning ? (
+                  <>
+                    {!!state?.skippedTasks && (
+                      <div>
+                        {intl.formatMessage(
+                          { id: 'postTraining.dataset.tasksSkipped' },
+                          { count: state.skippedTasks }
+                        )}
+                      </div>
+                    )}
+                    {evaluationCountWarning && t('dataset.evaluationCount')}
+                  </>
+                ) : undefined
               }
             >
               <Upload

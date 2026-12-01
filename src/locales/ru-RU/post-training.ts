@@ -9,6 +9,9 @@ export default {
   'postTraining.jobs': 'Задания обучения',
   'postTraining.datasets': 'Наборы данных',
   'postTraining.createdAt': 'Создано',
+  'postTraining.dataset.loadFailed': 'Не удалось загрузить наборы данных.',
+  'postTraining.dataset.noMatch': 'Подходящие наборы данных не найдены.',
+  'postTraining.job.recipesFailed': 'Не удалось загрузить рецепты обучения.',
   'postTraining.catalogFailed':
     'Не удалось загрузить рецепты обучения или наборы данных.',
   'postTraining.jobsFailed': 'Не удалось загрузить задания обучения.',
@@ -27,12 +30,18 @@ export default {
     'В каждом разделе допускается до 1 000 строк.',
   'postTraining.dataset.badRow': 'Строка {line} содержит некорректные данные.',
   'postTraining.dataset.readFailed': 'Не удалось прочитать выбранный файл.',
-  'postTraining.dataset.fixFiles':
-    'Дождитесь загрузки файлов и исправьте ошибки.',
   'postTraining.dataset.trainRequired': 'Выберите непустой файл обучения.',
   'postTraining.dataset.payloadTooLarge':
     'Общий размер набора данных не должен превышать 1 МиБ.',
   'postTraining.dataset.createFailed': 'Не удалось сохранить набор данных.',
+  'postTraining.dataset.fileTooLarge':
+    'Размер каждого исходного файла не должен превышать 1 МиБ.',
+  'postTraining.dataset.unsupportedFile':
+    'Выберите файл .jsonl, .ndjson или файл ToolUseGame .json.',
+  'postTraining.dataset.badEvaluationRow':
+    'В строке {line} должны быть запрос пользователя и эталонный ответ, соответствующий методу оценки.',
+  'postTraining.dataset.evaluationCount':
+    'Для сравнения кандидата требуется от 20 до 200 отложенных примеров.',
   'postTraining.job.add': 'Создать задание',
   'postTraining.job.recipe': 'Рецепт обучения',
   'postTraining.job.model': 'Базовая модель',
@@ -44,8 +53,12 @@ export default {
     'Для строк обучения и валидации GRPO нужны эталонные ответы.',
   'postTraining.job.sftHelp':
     'Диалоги обучения и валидации SFT должны завершаться сообщением assistant.',
+  'postTraining.job.opdHelp':
+    'Записи для обучения и валидации OPD должны заканчиваться сообщением пользователя.',
+  'postTraining.job.clustersFailed':
+    'Не удалось загрузить кластеры с рабочими узлами для обучения.',
   'postTraining.job.createFailed': 'Не удалось отправить задание обучения.',
-  'postTraining.job.search': 'Фильтр страницы по имени или ID задания',
+  'postTraining.job.search': 'Поиск по имени или ID',
   'postTraining.job.empty': 'Нет подходящих заданий',
   'postTraining.job.needDataset':
     'Импортируйте набор данных, чтобы создать первое задание.',
@@ -84,7 +97,7 @@ export default {
   'postTraining.dataset.badTask':
     'В задаче ToolUseGame {line} неверный формат prompt, target или facts.',
   'postTraining.dataset.badTasksFile':
-    'Выберите JSON-файл ToolUseGame с массивом tasks.',
+    'Файл .json должен содержать массив tasks ToolUseGame. Для формата с одной записью на строку используйте .jsonl или .ndjson.',
   'postTraining.dataset.noLookupTasks': 'В файле нет задач прямого поиска.',
   'postTraining.job.agenticHelp':
     'Agentic GRPO использует встроенную среду для просмотра ключей и поиска фактов. Для обучения и валидации нужны вопрос пользователя, эталонный ответ и факты.',
@@ -116,7 +129,7 @@ export default {
   'postTraining.candidate.loadFailed':
     'Не удалось обновить состояние кандидата.',
   'postTraining.candidate.gateHelp':
-    'Оцените оба развёртывания на одной отложенной выборке. Для публикации нужно не менее {count} примеров и хотя бы один правильный ответ кандидата. Результат кандидата должен быть не ниже базового.',
+    'Оцените оба развёртывания на одной отложенной выборке. Для публикации нужно не менее {count} примеров и хотя бы один правильный ответ кандидата. Результат кандидата должен быть не ниже базового. Ухудшение на критическом примере блокирует публикацию.',
   'postTraining.candidate.routeHelp':
     'Выберите тестовый маршрут с одним локальным базовым развёртыванием. Кандидат создаётся в отдельном развёртывании. Маршрут переключается при публикации.',
   'postTraining.candidate.testingRoute': 'Тестовый маршрут',
@@ -163,6 +176,52 @@ export default {
     'Повторно оценить базовую модель? Затем потребуется повторно оценить кандидата.',
   'postTraining.candidate.waitForBaseline':
     'Запустите исходное базовое развёртывание для оценки или отката.',
+  'postTraining.candidate.disabled':
+    'Оценка и публикация кандидатов недоступны на этом сервере.',
+  'postTraining.candidate.evaluationCount':
+    'В наборе {count} контрольных примеров. Для оценки кандидата обучите модель на наборе с {minimum}–{maximum} контрольными примерами.',
+  'postTraining.candidate.openDatasets': 'Открыть наборы данных',
+  'postTraining.candidate.noRoutes':
+    'Нет маршрутов с одной целью. Сначала создайте или настройте тестовый маршрут.',
+  'postTraining.candidate.openRoutes': 'Открыть маршруты',
+  'postTraining.candidate.checkingRoute': 'Проверка базового развёртывания…',
+  'postTraining.candidate.incompatibleBaseline':
+    'Выберите стандартное развёртывание vLLM в том же кластере с той же локальной моделью, не более чем одной репликой и без адаптера.',
+  'postTraining.candidate.baselineDeployment': 'Базовое развёртывание',
+  'postTraining.candidate.releaseChanged':
+    'Условия публикации изменились. Проверьте их перед повторным подтверждением.',
+  'postTraining.evaluation.changed':
+    'Состояние кандидата изменилось. Обновите страницу оценки, чтобы увидеть последние результаты.',
+  'postTraining.evaluation.label.answer_extracted': 'Ответ извлечён',
+  'postTraining.evaluation.label.json_valid': 'Валидный JSON',
+  'postTraining.evaluation.label.schema_valid': 'Схема совпадает',
+  'postTraining.evaluation.label.fields_correct': 'Правильные поля',
+  'postTraining.evaluation.label.fields_total': 'Ожидаемые поля',
+  'postTraining.evaluation.label.field_accuracy': 'Точность по полям',
+  'postTraining.evaluation.label.valid_choices': 'Допустимые выборы',
+  'postTraining.evaluation.label.order_consistent':
+    'Порядок не влияет на выбор',
+  'postTraining.evaluation.label.exact_match': 'Точное совпадение',
+  'postTraining.evaluation.label.grounded_lookup': 'Факт найден',
+  'postTraining.evaluation.label.tool_calls': 'Вызовы инструментов',
+  'postTraining.evaluation.label.tool_errors': 'Ошибки инструментов',
+  'postTraining.evaluation.label.requests': 'Запросы',
+  'postTraining.evaluation.label.prompt_tokens': 'Входные токены',
+  'postTraining.evaluation.label.completion_tokens': 'Выходные токены',
+  'postTraining.evaluation.label.latency_p50_ms': 'Медианная задержка',
+  'postTraining.evaluation.label.extracted_answer': 'Извлечённый ответ',
+  'postTraining.evaluation.label.missing_fields': 'Отсутствующие поля',
+  'postTraining.evaluation.label.unexpected_fields': 'Лишние поля',
+  'postTraining.evaluation.label.incorrect_fields': 'Неверные поля',
+  'postTraining.evaluation.label.first_order': 'Прямой порядок',
+  'postTraining.evaluation.label.reverse_order': 'Обратный порядок',
+  'postTraining.evaluation.label.stop_reason': 'Причина остановки',
+  'postTraining.evaluation.label.answered': 'Получен ответ',
+  'postTraining.evaluation.label.no_answer': 'Нет итогового ответа',
+  'postTraining.evaluation.label.length': 'Достигнут лимит токенов',
+  'postTraining.evaluation.label.call_limit': 'Достигнут лимит вызовов',
+  'postTraining.evaluation.label.invalid_tool_call':
+    'Некорректный вызов инструмента',
   'postTraining.evaluation.review': 'Посмотреть оценку',
   'postTraining.evaluation.title': 'Результаты оценки',
   'postTraining.evaluation.unavailable':

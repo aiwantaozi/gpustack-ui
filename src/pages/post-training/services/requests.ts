@@ -41,22 +41,31 @@ export async function fetchDatasets(signal?: AbortSignal) {
 }
 
 export const createDataset = (data: DatasetInput) =>
-  request<TrainingDataset>(`${api}/datasets`, { method: 'POST', data });
+  request<TrainingDataset>(`${api}/datasets`, {
+    method: 'POST',
+    data,
+    skipErrorHandler: true
+  });
 
 export const fetchJobs = (
   offset: number,
   limit: number,
+  search: string,
   signal?: AbortSignal
 ) =>
   request<TrainingJob[]>(`${api}/jobs`, {
     method: 'GET',
-    params: { offset, limit },
+    params: { offset, limit, search },
     signal,
     skipErrorHandler: true
   });
 
 export const createJob = (data: TrainingJobInput) =>
-  request<TrainingJob>(`${api}/jobs`, { method: 'POST', data });
+  request<TrainingJob>(`${api}/jobs`, {
+    method: 'POST',
+    data,
+    skipErrorHandler: true
+  });
 
 export const fetchJob = (id: number, signal?: AbortSignal) =>
   request<TrainingJob>(`${api}/jobs/${id}`, {
@@ -147,7 +156,12 @@ export const changeCandidate = (
 
 export const fetchCandidateEvaluation = (
   id: number,
-  params: { offset: number; limit: number; outcome: EvaluationOutcome },
+  params: {
+    offset: number;
+    limit: number;
+    outcome: EvaluationOutcome;
+    version?: number;
+  },
   signal: AbortSignal
 ) =>
   request<CandidateEvaluation>(`${candidatePath(id)}/evaluation`, {

@@ -3,6 +3,7 @@ import PageBox from '@/pages/_components/page-box';
 import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { AutoTooltip, NoResult, Table, useBodyScroll } from '@gpustack/core-ui';
 import { Link, useIntl, useLocation, useNavigate } from '@umijs/max';
+import { useDebounce } from 'ahooks';
 import { Alert, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import AddDatasetModal from './components/add-dataset-modal';
@@ -18,63 +19,113 @@ import useVisibleRefresh from './services/use-visible-refresh';
 
 const jobPageSize = 20;
 const jobRoute = (id: number) => `/models/post-training/${id}`;
+type JobPage = { key: string; rows: TrainingJob[]; failed?: boolean };
+type Catalog = {
+  recipes?: TrainingRecipe[];
+  datasets?: TrainingDataset[];
+  recipesFailed?: boolean;
+  datasetsFailed?: boolean;
+};
 type Editor = { type: 'dataset' } | { type: 'job'; datasetId?: number };
 
 export default function PostTraining() {
+  const { pathname, search } = useLocation();
+  const isDatasets = pathname === '/models/datasets';
+  const dataset = isDatasets
+    ? new URLSearchParams(search).get('dataset')
+    : null;
+  return (
+    <TrainingCatalog
+      key={`${pathname}:${dataset ?? ''}`}
+      isDatasets={isDatasets}
+      initialQuery={dataset && /^\d+$/.test(dataset) ? `#${dataset}` : ''}
+    />
+  );
+}
+
+function TrainingCatalog({
+  isDatasets,
+  initialQuery
+}: {
+  isDatasets: boolean;
+  initialQuery: string;
+}) {
   const intl = useIntl();
   const navigate = useNavigate();
-  const isDatasets = useLocation().pathname === '/models/datasets';
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const label = (id: string) => intl.formatMessage({ id });
   const { saveScrollHeight, restoreScrollHeight } = useBodyScroll();
-  const [jobs, setJobs] = useState<TrainingJob[]>([]);
+  const [jobPage, setJobPage] = useState<JobPage>();
   const [jobOffset, setJobOffset] = useState(0);
-  const [jobsReady, setJobsReady] = useState(false);
-  const [jobsError, setJobsError] = useState(false);
-  const [catalog, setCatalog] = useState<{
-    recipes: TrainingRecipe[];
-    datasets: TrainingDataset[];
-  }>();
-  const [catalogError, setCatalogError] = useState(false);
+  const [catalog, setCatalog] = useState<Catalog>({});
   const catalogRequest = useRef<AbortController>();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [editor, setEditor] = useState<Editor>();
+  const jobSearch = useDebounce(query.trim(), { wait: 250 });
+  const jobKey = JSON.stringify([jobOffset, jobSearch]);
+  const activePage =
+    query.trim() === jobSearch && jobPage?.key === jobKey ? jobPage : undefined;
 
-  const loadCatalog = async () => {
+  const loadCatalog = () => {
     catalogRequest.current?.abort();
     const controller = new AbortController();
     catalogRequest.current = controller;
-    try {
-      const [recipes, datasets] = await Promise.all([
-        fetchRecipes(controller.signal),
-        fetchDatasets(controller.signal)
-      ]);
-      if (controller.signal.aborted) return;
-      setCatalog({ recipes, datasets });
-      setCatalogError(false);
-    } catch {
-      if (!controller.signal.aborted) setCatalogError(true);
-    }
+    void fetchRecipes(controller.signal).then(
+      (recipes: TrainingRecipe[]) => {
+        if (!controller.signal.aborted)
+          setCatalog((previous) => ({
+            ...previous,
+            recipes,
+            recipesFailed: false
+          }));
+      },
+      () => {
+        if (!controller.signal.aborted)
+          setCatalog((previous) => ({ ...previous, recipesFailed: true }));
+      }
+    );
+    void fetchDatasets(controller.signal).then(
+      (datasets) => {
+        if (!controller.signal.aborted)
+          setCatalog((previous) => ({
+            ...previous,
+            datasets,
+            datasetsFailed: false
+          }));
+      },
+      () => {
+        if (!controller.signal.aborted)
+          setCatalog((previous) => ({ ...previous, datasetsFailed: true }));
+      }
+    );
   };
 
   useEffect(() => {
-    void loadCatalog();
+    loadCatalog();
     return () => catalogRequest.current?.abort();
   }, []);
 
   const { reload: reloadJobs } = useVisibleRefresh(
-    isDatasets ? -1 : jobOffset,
+    isDatasets ? 'datasets' : jobKey,
     async (signal) => {
       if (isDatasets) return;
+      const key = jobKey;
       try {
-        const result = await fetchJobs(jobOffset, jobPageSize + 1, signal);
-        if (signal.aborted) return;
-        setJobs(result);
-        setJobsError(false);
+        const rows = await fetchJobs(
+          jobOffset,
+          jobPageSize + 1,
+          jobSearch,
+          signal
+        );
+        if (!signal.aborted) setJobPage({ key, rows });
       } catch {
-        if (!signal.aborted) setJobsError(true);
-      } finally {
-        if (!signal.aborted) setJobsReady(true);
+        if (!signal.aborted) {
+          setJobPage((previous) => ({
+            key,
+            rows: previous?.key === key ? previous.rows : [],
+            failed: true
+          }));
+        }
       }
     }
   );
@@ -90,30 +141,25 @@ export default function PostTraining() {
   };
 
   const refresh = () => {
-    void loadCatalog();
+    loadCatalog();
     if (!isDatasets) void reloadJobs();
   };
 
-  const canCreateJob = !!catalog?.datasets.length && !!catalog.recipes.length;
+  const canCreateJob = !!catalog.datasets?.length && !!catalog.recipes?.length;
   const queryKey = query.trim().toLocaleLowerCase();
   const filteredDatasets =
-    catalog?.datasets.filter(
+    catalog.datasets?.filter(
       (dataset) =>
         dataset.name.toLocaleLowerCase().includes(queryKey) ||
-        String(dataset.id).includes(queryKey)
+        String(dataset.id) === queryKey.replace(/^#/, '')
     ) ?? [];
-  const filteredJobs = jobs
-    .slice(0, jobPageSize)
-    .filter(
-      (job) =>
-        job.name.toLocaleLowerCase().includes(queryKey) ||
-        String(job.id).includes(queryKey)
-    );
-  const stepJobsPage = (direction: -1 | 1) => {
-    setJobsReady(false);
-    setJobs([]);
-    setJobsError(false);
+  const jobs = activePage?.rows ?? [];
+  const hasNextPage = jobs.length > jobPageSize;
+  const stepJobsPage = (direction: -1 | 1) =>
     setJobOffset((offset) => offset + direction * jobPageSize);
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setJobOffset(0);
   };
   const date = (value: string) =>
     intl.formatDate(value, { dateStyle: 'short', timeStyle: 'short' });
@@ -133,7 +179,7 @@ export default function PostTraining() {
       dataIndex: 'recipe',
       minWidth: 135,
       render: (id: string) =>
-        catalog?.recipes.find((recipe) => recipe.id === id)?.name ?? id
+        catalog.recipes?.find((recipe) => recipe.id === id)?.name ?? id
     },
     {
       title: t('job.model'),
@@ -206,15 +252,23 @@ export default function PostTraining() {
 
   return (
     <PageBox>
-      {catalogError && (
+      {catalog.datasetsFailed && (!isDatasets || catalog.datasets) && (
         <Alert
           showIcon
           type="error"
-          message={t('catalogFailed')}
+          message={t('dataset.loadFailed')}
           className="m-b-16"
         />
       )}
-      {!isDatasets && catalog && !catalog.recipes.length && (
+      {!isDatasets && catalog.recipesFailed && (
+        <Alert
+          showIcon
+          type="error"
+          message={t('job.recipesFailed')}
+          className="m-b-16"
+        />
+      )}
+      {!isDatasets && catalog.recipes && !catalog.recipes.length && (
         <Alert
           showIcon
           type="info"
@@ -222,7 +276,7 @@ export default function PostTraining() {
           className="m-b-16"
         />
       )}
-      {!isDatasets && jobsError && (
+      {!isDatasets && activePage?.failed && activePage.rows.length > 0 && (
         <Alert
           showIcon
           type="error"
@@ -233,24 +287,24 @@ export default function PostTraining() {
       <ResponsiveFilterBar
         showSelect={false}
         showDeleteButton={false}
-        inputHolder={label('common.filter.name')}
+        inputHolder={t('job.search')}
         widths={{ input: 230 }}
-        inputProps={{ value: query, allowClear: true }}
-        handleInputChange={(event) => setQuery(event.target.value)}
+        inputProps={{ value: query, allowClear: true, maxLength: 120 }}
+        handleInputChange={(event) => changeQuery(event.target.value)}
         handleSearch={refresh}
         showPrimaryButton={false}
         right={
           <Button
             type="primary"
             icon={isDatasets ? <UploadOutlined /> : <PlusOutlined />}
-            disabled={isDatasets ? !catalog : !canCreateJob}
+            disabled={!isDatasets && !canCreateJob}
             onClick={() => begin({ type: isDatasets ? 'dataset' : 'job' })}
           >
             {t(isDatasets ? 'dataset.add' : 'job.add')}
           </Button>
         }
       />
-      {!isDatasets && catalog && !catalog.datasets.length && (
+      {!isDatasets && catalog.datasets?.length === 0 && (
         <Alert
           type="info"
           showIcon
@@ -264,26 +318,40 @@ export default function PostTraining() {
           rowKey="id"
           columns={datasetColumns}
           dataSource={filteredDatasets}
-          loading={!catalog && !catalogError}
-          loadend={!!catalog || catalogError}
+          loading={!catalog.datasets && !catalog.datasetsFailed}
+          loadend={!!catalog.datasets || !!catalog.datasetsFailed}
           scroll={{ x: true }}
-          empty={<NoResult description={t('dataset.empty')} />}
+          empty={
+            <NoResult
+              description={t(
+                catalog.datasetsFailed && !catalog.datasets
+                  ? 'dataset.loadFailed'
+                  : queryKey
+                    ? 'dataset.noMatch'
+                    : 'dataset.empty'
+              )}
+            />
+          }
         />
       ) : (
         <Table
           rowKey="id"
           columns={jobColumns}
-          dataSource={filteredJobs}
-          loading={!jobsReady}
-          loadend={jobsReady}
+          dataSource={jobs.slice(0, jobPageSize)}
+          loading={!activePage}
+          loadend={!!activePage}
           scroll={{ x: true }}
-          empty={<NoResult description={t('job.empty')} />}
+          empty={
+            <NoResult
+              description={t(activePage?.failed ? 'jobsFailed' : 'job.empty')}
+            />
+          }
         />
       )}
-      {!isDatasets && (jobOffset > 0 || jobs.length > jobPageSize) && (
+      {!isDatasets && (jobOffset > 0 || hasNextPage) && (
         <Flex justify="end" gap="small" align="center" wrap className="m-t-16">
           <Button
-            disabled={jobOffset === 0 || !jobsReady}
+            disabled={jobOffset === 0 || !activePage}
             onClick={() => stepJobsPage(-1)}
           >
             {t('previous')}
@@ -295,7 +363,7 @@ export default function PostTraining() {
             )}
           </Typography.Text>
           <Button
-            disabled={jobs.length <= jobPageSize || !jobsReady}
+            disabled={!hasNextPage || !activePage}
             onClick={() => stepJobsPage(1)}
           >
             {t('next')}
@@ -306,17 +374,17 @@ export default function PostTraining() {
         <AddDatasetModal
           onClose={close}
           onCreated={(dataset) => {
-            setCatalog((previous) =>
-              previous
-                ? { ...previous, datasets: [dataset, ...previous.datasets] }
-                : previous
-            );
+            setCatalog((previous) => ({
+              ...previous,
+              datasets: [dataset, ...(previous.datasets ?? [])],
+              datasetsFailed: false
+            }));
             close();
-            void loadCatalog();
+            loadCatalog();
           }}
         />
       )}
-      {editor?.type === 'job' && catalog && (
+      {editor?.type === 'job' && catalog.datasets && catalog.recipes && (
         <AddJobModal
           datasets={catalog.datasets}
           recipes={catalog.recipes}

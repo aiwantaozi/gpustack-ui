@@ -14,7 +14,7 @@ const roles = new Set<string>(['system', 'user', 'assistant']);
 export class DatasetFormatError extends Error {
   constructor(
     public readonly line: number,
-    public readonly source: 'line' | 'task' = 'line'
+    public readonly source: 'line' | 'task' | 'evaluation' = 'line'
   ) {
     super(`Invalid dataset row at ${source} ${line}`);
   }
@@ -138,7 +138,49 @@ function normalizeRow(value: unknown): TrainingRow | undefined {
   };
 }
 
-export function parseDataset(text: string): TrainingRow[] {
+const decimal =
+  /^[+-]?(?:[0-9]{1,256}(?:\.[0-9]{0,256})?|\.[0-9]{1,256})(?:[eE][+-]?[0-9]{1,3})?$/;
+const finalBox = /\\boxed\s*\{([^{}]*)\}\s*(?:\\[)\]]|\${1,2})?\s*\.?$/;
+
+function isEvaluationRow(row: TrainingRow): boolean {
+  const last = row.messages.at(-1);
+  const prompt = last?.role === 'assistant' ? row.messages.at(-2) : last;
+  if (prompt?.role !== 'user') return false;
+
+  const method =
+    row.evaluation_method ??
+    (row.facts
+      ? 'tool'
+      : row.chosen || row.rejected
+        ? 'preference'
+        : undefined);
+  if (method === 'preference') return !!row.chosen && !!row.rejected;
+
+  const answer = (
+    row.answer || (last?.role === 'assistant' ? last.content : '')
+  ).trim();
+  if (!answer) return false;
+
+  if (method === 'tool') {
+    return Object.values(row.facts ?? {}).some(
+      (fact) => fact.trim() === answer
+    );
+  }
+  if (method === 'numeric') {
+    return decimal.test((finalBox.exec(answer)?.[1] ?? answer).trim());
+  }
+  if (method === 'json') {
+    try {
+      const object = JSON.parse(answer);
+      return !!object && typeof object === 'object' && !Array.isArray(object);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function parseDataset(text: string, evaluation = false): TrainingRow[] {
   const rows: TrainingRow[] = [];
   for (const [index, line] of text
     .replace(/^\uFEFF/, '')
@@ -152,6 +194,9 @@ export function parseDataset(text: string): TrainingRow[] {
       throw new DatasetFormatError(index + 1);
     }
     if (!row) throw new DatasetFormatError(index + 1);
+    if (evaluation && !isEvaluationRow(row)) {
+      throw new DatasetFormatError(index + 1, 'evaluation');
+    }
     rows.push(row);
   }
   return rows;

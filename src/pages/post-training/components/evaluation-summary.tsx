@@ -2,6 +2,7 @@ import { AutoTooltip, Table } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import { Collapse, Descriptions, Flex, Typography } from 'antd';
 import type { EvaluationSummary as Summary } from '../config/types';
+import useEvaluationDisplay from '../hooks/use-evaluation-display';
 import { EvaluationOutput } from './evaluation-case';
 
 const metricsFor = ({ baseline_metrics, candidate_metrics }: Summary) =>
@@ -20,6 +21,7 @@ export default function EvaluationSummary({
   kind: 'method' | 'group';
 }) {
   const intl = useIntl();
+  const { label, metricValue } = useEvaluationDisplay();
   const t = (id: string) =>
     intl.formatMessage({ id: `postTraining.evaluation.${id}` });
   const name = (row: Summary) =>
@@ -30,11 +32,6 @@ export default function EvaluationSummary({
       { correct, evaluated }
     );
   const metrics = rows.filter((row) => metricsFor(row).length);
-  const number = (value?: number) =>
-    value == null
-      ? '—'
-      : intl.formatNumber(value, { maximumFractionDigits: 3 });
-
   return (
     <Flex vertical gap="small">
       <Typography.Text strong>{t(`summary.${kind}`)}</Typography.Text>
@@ -102,16 +99,24 @@ export default function EvaluationSummary({
                       column={1}
                       items={metricsFor(row).map((metric) => ({
                         key: metric,
-                        label: <EvaluationOutput value={metric} />,
+                        label: <EvaluationOutput value={label(metric)} />,
                         children: (
                           <Flex gap="middle" wrap>
                             <Typography.Text>
                               {t('baseline')}{' '}
-                              {number(row.baseline_metrics[metric])}
+                              {metricValue(
+                                metric,
+                                row.baseline_metrics[metric],
+                                true
+                              )}
                             </Typography.Text>
                             <Typography.Text>
                               {t('candidate')}{' '}
-                              {number(row.candidate_metrics[metric])}
+                              {metricValue(
+                                metric,
+                                row.candidate_metrics[metric],
+                                true
+                              )}
                             </Typography.Text>
                           </Flex>
                         )

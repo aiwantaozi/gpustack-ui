@@ -58,10 +58,12 @@ export interface TrainingJobInput {
   dataset_id: number;
   recipe: string;
   max_steps: number;
+  cluster_id?: number;
 }
 
 export interface TrainingJob extends TrainingJobInput {
   id: number;
+  evaluation_row_count?: number | null;
   model_id: string;
   teacher_model_id: string | null;
   state: TrainingState;
@@ -94,6 +96,7 @@ export interface TrainingTrajectoryEvent {
 export interface CandidateCapabilities {
   enabled: boolean;
   minimum_cases: number;
+  maximum_cases?: number;
 }
 
 export interface CandidateBinding {

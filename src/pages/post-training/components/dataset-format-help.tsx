@@ -46,6 +46,7 @@ const samples = [
   {
     key: 'opd',
     label: 'OPD',
+    hint: 'job.opdHelp',
     row: { messages: question('Explain why a leap year has 366 days.') }
   },
   {
@@ -106,6 +107,11 @@ export default function DatasetFormatHelp() {
                     {hint && (
                       <Typography.Text type="secondary">
                         {t(hint)}
+                      </Typography.Text>
+                    )}
+                    {key === 'evaluation' && (
+                      <Typography.Text type="secondary">
+                        {t('dataset.evaluationCount')}
                       </Typography.Text>
                     )}
                     <Flex justify="flex-end" gap="small" wrap>

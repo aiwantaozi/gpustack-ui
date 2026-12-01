@@ -254,11 +254,11 @@ export default function PostTrainingDetail() {
             )}
             <Metrics points={current.points} currentAttempt={job.attempt} />
             {job.state === 'succeeded' && job.artifact && (
-              <Candidate key={job.id} jobId={job.id} />
+              <Candidate key={`candidate-${job.id}`} jobId={job.id} />
             )}
             {job.recipe === 'agentic-grpo' && (
               <Trajectories
-                key={job.id}
+                key={`trajectories-${job.id}`}
                 events={current.trajectories}
                 currentAttempt={job.attempt}
                 failed={current.trajectoriesFailed}

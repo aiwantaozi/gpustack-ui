@@ -117,6 +117,25 @@ export interface EvaluationCase {
   results: CaseResult[];
 }
 
+export type EvaluationCaseOutcome =
+  | 'completed'
+  | 'inference_error'
+  | 'scoring_error'
+  | 'judge_error'
+  | 'judge_failed';
+
+export type EvaluationCaseDownloadFormat = 'evidence' | 'dataset';
+
+export interface EvaluationCaseFilters {
+  suite?: string;
+  outcome?: EvaluationCaseOutcome;
+}
+
+export interface EvaluationCasePage {
+  items: EvaluationCase[];
+  total: number;
+}
+
 export interface EvaluationLogEntry {
   id: number;
   created_at: string;

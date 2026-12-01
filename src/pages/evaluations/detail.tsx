@@ -17,7 +17,11 @@ import {
 import { useState } from 'react';
 import TaskStatus from './components/task-status';
 import { evaluationsPath } from './config';
-import type { EvaluationCase, ListItem } from './config/types';
+import type {
+  EvaluationCaseFilters,
+  EvaluationCasePage,
+  ListItem
+} from './config/types';
 import useEvaluationText from './hooks/use-evaluation-text';
 import EvaluationLogs from './logs-tab';
 import EvaluationReport from './report-tab';
@@ -44,16 +48,20 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
   const unmounted = useUnmountedRef();
   const { loading: cancelling, run } = useSubmitLock();
   const [activeTab, setActiveTab] = useState('report');
-  const [page, setPage] = useState(1);
+  const [{ page, filters }, setCaseQuery] = useState<{
+    page: number;
+    filters: EvaluationCaseFilters;
+  }>({ page: 1, filters: {} });
+  const caseKey = JSON.stringify([page, filters.suite, filters.outcome]);
   const [task, setTask] = useState<ListItem>();
   const [taskFailed, setTaskFailed] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [casePage, setCasePage] = useState<{
-    page: number;
-    result?: { items: EvaluationCase[]; total: number };
+    key: string;
+    result?: EvaluationCasePage;
     failed: boolean;
   }>();
-  const { reload, cancel } = useVisibleRefresh(page, async (signal) => {
+  const { reload, cancel } = useVisibleRefresh(caseKey, async (signal) => {
     if (!taskId || cancelling) return;
     await Promise.all([
       fetchEvaluationTask(taskId, signal).then(
@@ -70,16 +78,18 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
         taskId,
         pageSize,
         (page - 1) * pageSize,
+        filters,
         signal
       ).then(
         (result) => {
-          if (!signal.aborted) setCasePage({ page, result, failed: false });
+          if (!signal.aborted)
+            setCasePage({ key: caseKey, result, failed: false });
         },
         () => {
           if (!signal.aborted)
             setCasePage((previous) => ({
-              page,
-              result: previous?.page === page ? previous.result : undefined,
+              key: caseKey,
+              result: previous?.key === caseKey ? previous.result : undefined,
               failed: true
             }));
         }
@@ -100,7 +110,7 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
       }
     });
 
-  const activePage = casePage?.page === page ? casePage : undefined;
+  const activePage = casePage?.key === caseKey ? casePage : undefined;
   const canCancel =
     task && ['queued', 'running', 'pending', 'claimed'].includes(task.state);
 
@@ -170,9 +180,15 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
                       task={task}
                       page={page}
                       pageSize={pageSize}
+                      filters={filters}
                       cases={activePage?.result}
                       failed={!!activePage?.failed}
-                      onPageChange={setPage}
+                      onPageChange={(nextPage) =>
+                        setCaseQuery({ page: nextPage, filters })
+                      }
+                      onFiltersChange={(nextFilters) =>
+                        setCaseQuery({ page: 1, filters: nextFilters })
+                      }
                     />
                   )
                 },

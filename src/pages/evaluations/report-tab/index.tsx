@@ -7,26 +7,17 @@ import {
   evaluationPath
 } from '../config';
 import { canReuseResponses } from '../config/run';
-import type { EvaluationCase, ListItem } from '../config/types';
 import useEvaluationText from '../hooks/use-evaluation-text';
-import CaseResults, { type EvaluationTarget } from './components/case-results';
+import CaseResults, {
+  type CaseResultsProps,
+  type EvaluationTarget
+} from './components/case-results';
 import TaskSummary from './components/task-summary';
 
 export default function EvaluationReport({
   task,
-  page,
-  pageSize,
-  cases,
-  failed,
-  onPageChange
-}: {
-  task: ListItem;
-  page: number;
-  pageSize: number;
-  cases?: { items: EvaluationCase[]; total: number };
-  failed: boolean;
-  onPageChange: (page: number) => void;
-}) {
+  ...caseProps
+}: Omit<CaseResultsProps, 'targets'>) {
   const intl = useIntl();
   const t = useEvaluationText();
   const judge = task.judge;
@@ -251,15 +242,7 @@ export default function EvaluationReport({
           judgeConfigured={!!judge}
         />
       )}
-      <CaseResults
-        task={task}
-        targets={targets}
-        page={page}
-        pageSize={pageSize}
-        cases={cases}
-        failed={failed}
-        onPageChange={onPageChange}
-      />
+      <CaseResults task={task} targets={targets} {...caseProps} />
     </Flex>
   );
 }

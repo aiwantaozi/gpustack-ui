@@ -1,7 +1,19 @@
-import { AutoTooltip, Table } from '@gpustack/core-ui';
+import {
+  downloadFile,
+  filenameFromDisposition,
+  readResponseError
+} from '@/utils/download-stream';
+import { DownloadOutlined } from '@ant-design/icons';
+import {
+  AutoTooltip,
+  BaseSelect,
+  Table,
+  useSubmitLock
+} from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import {
   Alert,
+  App,
   Button,
   Card,
   Col,
@@ -14,8 +26,17 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import JudgeResultView from '../../components/judge-result';
-import type { CaseResult, EvaluationCase, ListItem } from '../../config/types';
+import type {
+  CaseResult,
+  EvaluationCase,
+  EvaluationCaseDownloadFormat,
+  EvaluationCaseFilters,
+  EvaluationCaseOutcome,
+  EvaluationCasePage,
+  ListItem
+} from '../../config/types';
 import useEvaluationText from '../../hooks/use-evaluation-text';
+import { downloadEvaluationCases } from '../../services/requests';
 
 export interface EvaluationTarget {
   id: number;
@@ -23,15 +44,25 @@ export interface EvaluationTarget {
   role: 'target' | 'comparatorTitle';
 }
 
-interface Props {
+export interface CaseResultsProps {
   task: ListItem;
   targets: EvaluationTarget[];
   page: number;
   pageSize: number;
-  cases?: { items: EvaluationCase[]; total: number };
+  filters: EvaluationCaseFilters;
+  cases?: EvaluationCasePage;
   failed: boolean;
   onPageChange: (page: number) => void;
+  onFiltersChange: (filters: EvaluationCaseFilters) => void;
 }
+
+const outcomes: EvaluationCaseOutcome[] = [
+  'completed',
+  'inference_error',
+  'scoring_error',
+  'judge_error',
+  'judge_failed'
+];
 
 function referenceText(value: unknown) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
@@ -124,12 +155,46 @@ export default function CaseResults({
   targets,
   page,
   pageSize,
+  filters,
   cases,
   failed,
-  onPageChange
-}: Props) {
+  onPageChange,
+  onFiltersChange
+}: CaseResultsProps) {
   const t = useEvaluationText();
+  const { message } = App.useApp();
+  const { run } = useSubmitLock();
+  const [downloading, setDownloading] =
+    useState<EvaluationCaseDownloadFormat>();
   const [selected, setSelected] = useState<EvaluationCase>();
+  const filtered = !!(filters.suite || filters.outcome);
+  const suites = task.summary?.suites ?? [];
+  const availableOutcomes = task.judge
+    ? outcomes
+    : outcomes.filter((outcome) => !outcome.startsWith('judge_'));
+  const download = (format: EvaluationCaseDownloadFormat) =>
+    run(async () => {
+      setDownloading(format);
+      try {
+        const { data, headers } = await downloadEvaluationCases(
+          task.id,
+          filters,
+          format
+        );
+        const name = filenameFromDisposition(headers['content-disposition']);
+        const suffix = format === 'dataset' ? 'held-out' : 'cases';
+        downloadFile(data, name || `evaluation-${task.id}-${suffix}.jsonl`);
+      } catch (error) {
+        const detail = await readResponseError(error);
+        void message.error(
+          typeof detail === 'string' && detail
+            ? detail
+            : t('downloadCasesFailed')
+        );
+      } finally {
+        setDownloading(undefined);
+      }
+    });
   const active =
     cases?.items.find(
       (item) => item.id === selected?.id && item.suite === selected.suite
@@ -206,6 +271,67 @@ export default function CaseResults({
 
   return (
     <Card title={t('caseResults')}>
+      <Flex
+        justify="space-between"
+        align="center"
+        gap="small"
+        style={{ marginBottom: 'var(--ant-margin-sm)' }}
+        wrap
+      >
+        <Flex gap="small" wrap>
+          <BaseSelect
+            aria-label={t('suite')}
+            placeholder={t('allSuites')}
+            allowClear
+            showSearch
+            style={{ width: 180, maxWidth: '100%' }}
+            value={filters.suite}
+            options={suites.map(({ suite }) => ({
+              label: suite,
+              value: suite
+            }))}
+            onChange={(suite?: string) =>
+              onFiltersChange({ ...filters, suite })
+            }
+          />
+          <BaseSelect
+            aria-label={t('outcome')}
+            placeholder={t('allOutcomes')}
+            allowClear
+            style={{ width: 220, maxWidth: '100%' }}
+            value={filters.outcome}
+            options={availableOutcomes.map((outcome) => ({
+              label: t(`outcome.${outcome}`),
+              value: outcome
+            }))}
+            onChange={(outcome?: EvaluationCaseOutcome) =>
+              onFiltersChange({ ...filters, outcome })
+            }
+          />
+        </Flex>
+        <Flex gap="small" wrap>
+          <Button
+            icon={<DownloadOutlined />}
+            title={t('downloadCasesHint')}
+            loading={downloading === 'evidence'}
+            disabled={!cases?.total || downloading === 'dataset'}
+            onClick={() => download('evidence')}
+          >
+            {t('downloadCases')}
+          </Button>
+          {task.mode === 'custom' && (
+            <Button
+              icon={<DownloadOutlined />}
+              title={t('downloadHeldOutHint')}
+              loading={downloading === 'dataset'}
+              disabled={!cases?.total || downloading === 'evidence'}
+              onClick={() => download('dataset')}
+            >
+              {t('downloadHeldOut')}
+            </Button>
+          )}
+        </Flex>
+      </Flex>
       {failed && <Alert type="error" showIcon message={t('loadCasesFailed')} />}
       <Table
         rowKey="id"
@@ -218,13 +344,13 @@ export default function CaseResults({
           failed ? undefined : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={t('noCases')}
+              description={t(filtered ? 'noMatchingCases' : 'noCases')}
             />
           )
         }
         pagination={{
           current: page,
-          total: cases?.total ?? task.case_count,
+          total: cases?.total ?? (filtered ? 0 : task.case_count),
           pageSize,
           showSizeChanger: false,
           hideOnSinglePage: true,

@@ -2,7 +2,9 @@ import { queryModelsList } from '@/pages/llmodels/apis';
 import { request } from '@umijs/max';
 import type {
   Benchmark,
-  EvaluationCase,
+  EvaluationCaseDownloadFormat,
+  EvaluationCaseFilters,
+  EvaluationCasePage,
   EvaluationLogPage,
   FormData,
   JudgeConfig,
@@ -56,11 +58,24 @@ export const fetchEvaluationCases = (
   id: number,
   limit: number,
   offset: number,
+  filters: EvaluationCaseFilters,
   signal: AbortSignal
 ) =>
-  request<{ items: EvaluationCase[]; total: number }>(`${api}/${id}/cases`, {
-    params: { limit, offset },
+  request<EvaluationCasePage>(`${api}/${id}/cases`, {
+    params: { limit, offset, ...filters },
     signal,
+    skipErrorHandler: true
+  });
+
+export const downloadEvaluationCases = (
+  id: number,
+  filters: EvaluationCaseFilters,
+  format: EvaluationCaseDownloadFormat
+) =>
+  request<Blob>(`${api}/${id}/cases/download`, {
+    params: { ...filters, format },
+    responseType: 'blob',
+    getResponse: true,
     skipErrorHandler: true
   });
 

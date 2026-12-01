@@ -1,4 +1,5 @@
 export default {
+  'menu.models.datasets': 'Наборы данных',
   'menu.models.postTraining': 'Дообучение',
   'menu.models.postTrainingDetail': 'Задание обучения',
   'menu.resources.workerDetail': 'Worker details',

@@ -198,6 +198,16 @@ const baseRoutes = [
         component: './post-training'
       },
       {
+        name: 'datasets',
+        path: '/models/datasets',
+        key: 'postTrainingDatasets',
+        icon: 'icon-database-outlined',
+        selectedIcon: 'icon-database-filled',
+        defaultIcon: 'icon-database-outlined',
+        access: 'canSeeAdmin',
+        component: './post-training'
+      },
+      {
         name: 'postTrainingDetail',
         path: '/models/post-training/:id',
         key: 'postTrainingDetail',

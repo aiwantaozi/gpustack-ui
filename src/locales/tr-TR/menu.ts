@@ -1,4 +1,5 @@
 export default {
+  'menu.models.datasets': 'Veri Kümeleri',
   'menu.models.postTraining': 'Son Eğitim',
   'menu.models.postTrainingDetail': 'Eğitim İşi',
   'menu.resources.workerDetail': 'Worker details',

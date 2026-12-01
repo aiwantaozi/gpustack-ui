@@ -1,4 +1,5 @@
 export default {
+  'menu.models.datasets': 'データセット',
   'menu.models.postTraining': '事後学習',
   'menu.models.postTrainingDetail': '学習ジョブ',
   'menu.resources.workerDetail': 'Worker details',

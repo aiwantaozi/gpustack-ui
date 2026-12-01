@@ -4,7 +4,9 @@ import type {
   CandidateAction,
   CandidateBinding,
   CandidateCapabilities,
+  CandidateEvaluation,
   DatasetInput,
+  EvaluationOutcome,
   TrainingCandidate,
   TrainingDataset,
   TrainingJob,
@@ -142,3 +144,15 @@ export const changeCandidate = (
     }
   );
 };
+
+export const fetchCandidateEvaluation = (
+  id: number,
+  params: { offset: number; limit: number; outcome: EvaluationOutcome },
+  signal: AbortSignal
+) =>
+  request<CandidateEvaluation>(`${candidatePath(id)}/evaluation`, {
+    method: 'GET',
+    params,
+    signal,
+    skipErrorHandler: true
+  });

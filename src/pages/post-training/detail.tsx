@@ -1,6 +1,12 @@
 import { GPUSTACK_API_BASE_URL } from '@/config/settings';
 import PageBox from '@/pages/_components/page-box';
-import { Link, useIntl, useParams } from '@umijs/max';
+import {
+  ArrowLeftOutlined,
+  DownloadOutlined,
+  ReloadOutlined
+} from '@ant-design/icons';
+import { TextAttribute } from '@gpustack/core-ui';
+import { Link, useIntl, useNavigate, useParams } from '@umijs/max';
 import { useUnmountedRef } from 'ahooks';
 import {
   Alert,
@@ -10,6 +16,7 @@ import {
   Flex,
   Popconfirm,
   Skeleton,
+  Tabs,
   Typography
 } from 'antd';
 import { useRef, useState } from 'react';
@@ -33,6 +40,7 @@ import useVisibleRefresh from './services/use-visible-refresh';
 export default function PostTrainingDetail() {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const jobId = Number(id);
   const validId = Number.isSafeInteger(jobId) && jobId > 0;
@@ -124,35 +132,45 @@ export default function PostTrainingDetail() {
   };
 
   const copy = (value: string | null | undefined) =>
-    value ? (
-      <Typography.Text code copyable>
-        {value}
-      </Typography.Text>
-    ) : (
-      '—'
-    );
+    value ? <TextAttribute>{value}</TextAttribute> : '—';
 
   return (
     <PageBox>
       <Flex vertical gap="middle">
         <Flex justify="space-between" align="start" gap="middle" wrap>
-          <Flex vertical gap="small">
-            <Link to="/models/post-training">{t('job.back')}</Link>
+          <Flex align="center" gap="small" wrap>
+            <Button
+              type="text"
+              icon={<ArrowLeftOutlined />}
+              aria-label={t('job.back')}
+              onClick={() => navigate('/models/post-training')}
+            />
             {job && (
-              <Typography.Title level={3} style={{ margin: 0 }}>
-                {job.name}
-              </Typography.Title>
+              <>
+                <Typography.Title
+                  level={3}
+                  style={{ margin: 0, fontSize: 20, overflowWrap: 'anywhere' }}
+                >
+                  {job.name}
+                </Typography.Title>
+                <JobStatus job={job} />
+              </>
             )}
           </Flex>
           {validId && (
             <Flex gap="small" wrap>
-              <Button disabled={!!pending} onClick={() => void reload()}>
+              <Button
+                icon={<ReloadOutlined />}
+                disabled={!!pending}
+                onClick={() => void reload()}
+              >
                 {intl.formatMessage({ id: 'common.button.refresh' })}
               </Button>
               {job?.state === 'succeeded' && job.artifact && (
                 <Button
                   href={`/${GPUSTACK_API_BASE_URL}/post-training/jobs/${job.id}/artifact`}
                   download
+                  icon={<DownloadOutlined />}
                 >
                   {t('job.downloadArtifact')}
                 </Button>
@@ -186,84 +204,132 @@ export default function PostTrainingDetail() {
         {job && current && (
           <>
             {job.error && <Alert showIcon type="error" message={job.error} />}
-            <Card>
-              <Descriptions
-                column={{ xs: 1, sm: 2, lg: 3 }}
-                items={[
-                  {
-                    key: 'state',
-                    label: intl.formatMessage({ id: 'common.table.status' }),
-                    children: <JobStatus job={job} />
-                  },
-                  {
-                    key: 'recipe',
-                    label: t('job.recipe'),
-                    children: job.recipe
-                  },
-                  {
-                    key: 'model',
-                    label: t('job.model'),
-                    children: copy(job.model_id)
-                  },
-                  ...(job.teacher_model_id
-                    ? [
-                        {
-                          key: 'teacher',
-                          label: t('job.teacher'),
-                          children: copy(job.teacher_model_id)
-                        }
-                      ]
-                    : []),
-                  {
-                    key: 'steps',
-                    label: t('job.maxSteps'),
-                    children: job.max_steps
-                  },
-                  {
-                    key: 'attempt',
-                    label: t('job.attempt'),
-                    children: job.attempt
-                  },
-                  {
-                    key: 'dataset',
-                    label: t('job.dataset'),
-                    children: `#${job.dataset_id}`
-                  },
-                  {
-                    key: 'worker',
-                    label: t('job.worker'),
-                    children: job.worker_id ?? '—'
-                  },
-                  {
-                    key: 'artifact',
-                    label: t('job.artifact'),
-                    children: copy(job.artifact),
-                    span: 3
-                  },
-                  {
-                    key: 'checkpoint',
-                    label: t('job.checkpoint'),
-                    children: copy(job.checkpoint),
-                    span: 3
-                  }
-                ]}
-              />
-            </Card>
-            {current.metricsFailed && (
-              <Alert showIcon type="warning" message={t('metrics.failed')} />
-            )}
-            <Metrics points={current.points} currentAttempt={job.attempt} />
-            {job.state === 'succeeded' && job.artifact && (
-              <Candidate key={`candidate-${job.id}`} jobId={job.id} />
-            )}
-            {job.recipe === 'agentic-grpo' && (
-              <Trajectories
-                key={`trajectories-${job.id}`}
-                events={current.trajectories}
-                currentAttempt={job.attempt}
-                failed={current.trajectoriesFailed}
-              />
-            )}
+            <Tabs
+              key={job.id}
+              type="card"
+              size="middle"
+              items={[
+                {
+                  key: 'overview',
+                  label: intl.formatMessage({ id: 'modelMonitoring.overview' }),
+                  children: (
+                    <Card>
+                      <Descriptions
+                        size="small"
+                        column={{ xs: 1, sm: 2, lg: 3 }}
+                        items={[
+                          {
+                            key: 'state',
+                            label: intl.formatMessage({
+                              id: 'common.table.status'
+                            }),
+                            children: <JobStatus job={job} />
+                          },
+                          {
+                            key: 'recipe',
+                            label: t('job.recipe'),
+                            children: job.recipe
+                          },
+                          {
+                            key: 'model',
+                            label: t('job.model'),
+                            children: copy(job.model_id)
+                          },
+                          ...(job.teacher_model_id
+                            ? [
+                                {
+                                  key: 'teacher',
+                                  label: t('job.teacher'),
+                                  children: copy(job.teacher_model_id)
+                                }
+                              ]
+                            : []),
+                          {
+                            key: 'steps',
+                            label: t('job.maxSteps'),
+                            children: job.max_steps
+                          },
+                          {
+                            key: 'attempt',
+                            label: t('job.attempt'),
+                            children: job.attempt
+                          },
+                          {
+                            key: 'dataset',
+                            label: t('job.dataset'),
+                            children: (
+                              <Link to="/models/datasets">
+                                #{job.dataset_id}
+                              </Link>
+                            )
+                          },
+                          {
+                            key: 'worker',
+                            label: t('job.worker'),
+                            children: job.worker_id ?? '—'
+                          },
+                          {
+                            key: 'artifact',
+                            label: t('job.artifact'),
+                            children: copy(job.artifact),
+                            span: 3
+                          },
+                          {
+                            key: 'checkpoint',
+                            label: t('job.checkpoint'),
+                            children: copy(job.checkpoint),
+                            span: 3
+                          }
+                        ]}
+                      />
+                    </Card>
+                  )
+                },
+                {
+                  key: 'metrics',
+                  label: t('metrics.title'),
+                  children: (
+                    <>
+                      {current.metricsFailed && (
+                        <Alert
+                          showIcon
+                          type="warning"
+                          message={t('metrics.failed')}
+                        />
+                      )}
+                      <Metrics
+                        points={current.points}
+                        currentAttempt={job.attempt}
+                      />
+                    </>
+                  )
+                },
+                ...(job.recipe === 'agentic-grpo'
+                  ? [
+                      {
+                        key: 'trajectories',
+                        label: t('trace.title'),
+                        children: (
+                          <Trajectories
+                            events={current.trajectories}
+                            currentAttempt={job.attempt}
+                            failed={current.trajectoriesFailed}
+                          />
+                        )
+                      }
+                    ]
+                  : []),
+                ...(job.state === 'succeeded' && job.artifact
+                  ? [
+                      {
+                        key: 'candidate',
+                        label: t('candidate.title'),
+                        children: <Candidate jobId={job.id} />
+                      }
+                    ]
+                  : [])
+              ]}
+            />
           </>
         )}
       </Flex>

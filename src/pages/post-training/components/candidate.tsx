@@ -26,6 +26,7 @@ import {
 } from '../services/requests';
 import useVisibleRefresh from '../services/use-visible-refresh';
 import CandidateRoutePicker from './candidate-route-picker';
+import EvaluationReview from './evaluation-review';
 
 interface CandidateView {
   capabilities?: CandidateCapabilities;
@@ -217,6 +218,7 @@ export default function Candidate({ jobId }: { jobId: number }) {
                 </Flex>
               )}
             <Flex gap="small" wrap>
+              {comparison && <EvaluationReview jobId={jobId} />}
               {canCompare && !candidate.baseline_evaluated && (
                 <Button
                   type="primary"

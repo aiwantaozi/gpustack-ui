@@ -1,6 +1,8 @@
-import { FormDrawer, useSubmitLock } from '@gpustack/core-ui';
+import { UploadOutlined } from '@ant-design/icons';
+import { FormDrawer, ModalFooter, useSubmitLock } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Alert, Collapse, Form, Input, Typography } from 'antd';
+import { Alert, Button, Flex, Form, Input, Typography, Upload } from 'antd';
+import type { RcFile } from 'antd/es/upload';
 import { useRef, useState } from 'react';
 import {
   DatasetFormatError,
@@ -13,23 +15,19 @@ import type {
   TrainingRow
 } from '../config/types';
 import { createDataset } from '../services/requests';
+import DatasetFormatHelp from './dataset-format-help';
 
 const maxBytes = 1024 * 1024;
 const maxRows = 1000;
 const parts = ['rows', 'validation_rows', 'evaluation_rows'] as const;
 type Part = (typeof parts)[number];
 type FileState = {
+  file?: RcFile;
   reading?: boolean;
   rows?: TrainingRow[];
   skippedTasks?: number;
   error?: string;
 };
-
-const agenticSample = JSON.stringify({
-  messages: [{ role: 'user', content: 'What is the price for lot HF-331?' }],
-  answer: '42917',
-  facts: { hf331_price_cents: '42917' }
-});
 
 interface Props {
   onClose: () => void;
@@ -45,10 +43,13 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
   const [error, setError] = useState('');
   const { loading, guard, release, run } = useSubmitLock();
 
-  const readFile = async (part: Part, file?: File) => {
+  const readFile = async (part: Part, file?: RcFile) => {
     selected.current[part] = file;
     setError('');
-    setFiles((previous) => ({ ...previous, [part]: { reading: !!file } }));
+    setFiles((previous) => ({
+      ...previous,
+      [part]: { file, reading: !!file }
+    }));
     if (!file) return;
 
     let state: FileState;
@@ -92,7 +93,7 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
       };
     }
     if (selected.current[part] === file) {
-      setFiles((previous) => ({ ...previous, [part]: state }));
+      setFiles((previous) => ({ ...previous, [part]: { ...state, file } }));
     }
   };
 
@@ -123,16 +124,24 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
       }
     });
 
+  const cancel = () => {
+    if (!loading) onClose();
+  };
+  const submitForm = () => guard(() => form.submit());
   return (
     <FormDrawer
       open
       title={t('dataset.add')}
       width={560}
-      onCancel={() => {
-        if (!loading) onClose();
-      }}
-      loading={loading}
-      onSubmit={() => guard(() => form.submit())}
+      onCancel={cancel}
+      footer={
+        <ModalFooter
+          onCancel={cancel}
+          onOk={submitForm}
+          loading={loading}
+          okText={intl.formatMessage({ id: 'common.button.import' })}
+        />
+      }
     >
       <Form
         form={form}
@@ -147,34 +156,23 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
         >
           <Input maxLength={120} />
         </Form.Item>
-        <Typography.Paragraph type="secondary">
-          {t('dataset.help')}
-        </Typography.Paragraph>
-        <Collapse
-          ghost
-          items={[
-            {
-              key: 'agentic',
-              label: t('dataset.agenticFormat'),
-              children: (
-                <>
-                  <Typography.Paragraph type="secondary">
-                    {t('dataset.agenticHelp')}
-                  </Typography.Paragraph>
-                  <Typography.Paragraph code copyable>
-                    {agenticSample}
-                  </Typography.Paragraph>
-                </>
-              )
-            }
-          ]}
-        />
+        <Flex
+          align="baseline"
+          justify="space-between"
+          gap="small"
+          wrap
+          className="m-b-16"
+        >
+          <Typography.Text type="secondary">
+            {t('dataset.inputFormats')}
+          </Typography.Text>
+          <DatasetFormatHelp />
+        </Flex>
         {parts.map((part) => {
           const state = files[part];
           return (
             <Form.Item
               key={part}
-              htmlFor={`dataset-${part}`}
               label={t(`dataset.${part}`)}
               required={part === 'rows'}
               validateStatus={state?.error ? 'error' : undefined}
@@ -197,15 +195,27 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
                 )
               }
             >
-              <Input
+              <Upload
                 id={`dataset-${part}`}
-                type="file"
                 accept=".jsonl,.ndjson,.json"
+                maxCount={1}
                 disabled={loading}
-                onChange={(event) => {
-                  void readFile(part, event.target.files?.[0]);
+                fileList={state?.file ? [state.file] : []}
+                beforeUpload={(file) => {
+                  void readFile(part, file);
+                  return false;
                 }}
-              />
+                onRemove={() => {
+                  void readFile(part);
+                }}
+              >
+                <Button
+                  icon={<UploadOutlined />}
+                  aria-label={`${intl.formatMessage({ id: 'common.button.select' })} — ${t(`dataset.${part}`)}`}
+                >
+                  {t('dataset.selectFile')}
+                </Button>
+              </Upload>
             </Form.Item>
           );
         })}

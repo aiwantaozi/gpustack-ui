@@ -3,12 +3,23 @@ export interface TrainingMessage {
   content: string;
 }
 
+export type EvaluationMethod =
+  | 'text'
+  | 'json'
+  | 'numeric'
+  | 'preference'
+  | 'tool';
+export type EvaluationOutcome = 'all' | 'regressed' | 'improved' | 'failed';
+
 export interface TrainingRow {
   messages: TrainingMessage[];
   answer?: string;
   chosen?: string;
   rejected?: string;
   facts?: Record<string, string>;
+  evaluation_method?: EvaluationMethod;
+  group?: string;
+  critical?: boolean;
 }
 
 export interface DatasetInput {
@@ -96,6 +107,7 @@ export interface CandidateComparison {
   candidate_correct: number;
   minimum_cases: number;
   passed: boolean;
+  critical_regressions?: number;
 }
 
 export interface TrainingCandidate {
@@ -121,3 +133,43 @@ export interface TrainingCandidate {
 }
 
 export type CandidateAction = 'baseline' | 'candidate' | 'publish' | 'rollback';
+
+export interface EvaluationResult {
+  output: string;
+  correct: boolean;
+  metrics: Record<string, number>;
+  detail: Record<string, unknown>;
+  latency_ms: number | null;
+}
+
+export interface EvaluationCase {
+  index: number;
+  method: EvaluationMethod;
+  group: string | null;
+  critical: boolean;
+  messages: TrainingMessage[];
+  expected: string;
+  chosen?: string | null;
+  rejected?: string | null;
+  baseline: EvaluationResult;
+  candidate: EvaluationResult;
+}
+
+export interface EvaluationSummary {
+  name: string;
+  total: number;
+  baseline_correct: number;
+  candidate_correct: number;
+  regressions: number;
+  improvements: number;
+  baseline_metrics: Record<string, number>;
+  candidate_metrics: Record<string, number>;
+}
+
+export interface CandidateEvaluation {
+  total: number;
+  cases: EvaluationCase[];
+  methods: EvaluationSummary[];
+  groups: EvaluationSummary[];
+  critical_regressions: number;
+}

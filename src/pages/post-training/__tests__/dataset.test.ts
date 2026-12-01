@@ -176,3 +176,56 @@ test('rejects invalid Agentic GRPO facts, messages and reference answers', () =>
       error.source === 'task'
   );
 });
+
+test('preserves the held-out evaluation method, group and critical flag', () => {
+  const rows = parseDataset(
+    [
+      {
+        prompt: 'Choose an account category',
+        answer: '{"category":"refund"}',
+        evaluation_method: 'json',
+        group: ' Refunds ',
+        critical: true
+      },
+      {
+        prompt: 'Rate the support reply',
+        chosen: 'Reset the password.',
+        rejected: 'Delete the account.',
+        evaluation_method: 'preference',
+        critical: false
+      }
+    ]
+      .map((row) => JSON.stringify(row))
+      .join('\n')
+  );
+  assert.deepEqual(rows, [
+    {
+      messages: [{ role: 'user', content: 'Choose an account category' }],
+      answer: '{"category":"refund"}',
+      evaluation_method: 'json',
+      group: 'Refunds',
+      critical: true
+    },
+    {
+      messages: [{ role: 'user', content: 'Rate the support reply' }],
+      chosen: 'Reset the password.',
+      rejected: 'Delete the account.',
+      evaluation_method: 'preference',
+      critical: false
+    }
+  ]);
+});
+
+test('reports invalid held-out metadata at its actual line', () => {
+  for (const fields of [
+    { group: ' ' },
+    { group: 'a'.repeat(81) },
+    { critical: 'true' },
+    { evaluation_method: 'regex' }
+  ]) {
+    assert.throws(
+      () => parseDataset('\n' + JSON.stringify({ prompt: 'test', ...fields })),
+      (error) => error instanceof DatasetFormatError && error.line === 2
+    );
+  }
+});

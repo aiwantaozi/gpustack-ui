@@ -1,7 +1,9 @@
+import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
-import { AutoTooltip, Table, useBodyScroll } from '@gpustack/core-ui';
-import { Link, useIntl, useNavigate } from '@umijs/max';
-import { Alert, Button, Empty, Flex, Input, Tabs, Typography } from 'antd';
+import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import { AutoTooltip, NoResult, Table, useBodyScroll } from '@gpustack/core-ui';
+import { Link, useIntl, useLocation, useNavigate } from '@umijs/max';
+import { Alert, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import AddDatasetModal from './components/add-dataset-modal';
 import AddJobModal from './components/add-job-modal';
@@ -21,6 +23,7 @@ type Editor = { type: 'dataset' } | { type: 'job'; datasetId?: number };
 export default function PostTraining() {
   const intl = useIntl();
   const navigate = useNavigate();
+  const isDatasets = useLocation().pathname === '/models/datasets';
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const label = (id: string) => intl.formatMessage({ id });
   const { saveScrollHeight, restoreScrollHeight } = useBodyScroll();
@@ -34,7 +37,6 @@ export default function PostTraining() {
   }>();
   const [catalogError, setCatalogError] = useState(false);
   const catalogRequest = useRef<AbortController>();
-  const [tab, setTab] = useState('jobs');
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState<Editor>();
 
@@ -61,8 +63,9 @@ export default function PostTraining() {
   }, []);
 
   const { reload: reloadJobs } = useVisibleRefresh(
-    jobOffset,
+    isDatasets ? -1 : jobOffset,
     async (signal) => {
+      if (isDatasets) return;
       try {
         const result = await fetchJobs(jobOffset, jobPageSize + 1, signal);
         if (signal.aborted) return;
@@ -88,11 +91,17 @@ export default function PostTraining() {
 
   const refresh = () => {
     void loadCatalog();
-    void reloadJobs();
+    if (!isDatasets) void reloadJobs();
   };
 
   const canCreateJob = !!catalog?.datasets.length && !!catalog.recipes.length;
   const queryKey = query.trim().toLocaleLowerCase();
+  const filteredDatasets =
+    catalog?.datasets.filter(
+      (dataset) =>
+        dataset.name.toLocaleLowerCase().includes(queryKey) ||
+        String(dataset.id).includes(queryKey)
+    ) ?? [];
   const filteredJobs = jobs
     .slice(0, jobPageSize)
     .filter(
@@ -197,140 +206,102 @@ export default function PostTraining() {
 
   return (
     <PageBox>
-      <Flex vertical gap="middle">
-        {catalogError && (
-          <Alert
-            showIcon
-            type="error"
-            message={t('catalogFailed')}
-            action={
-              <Button size="small" onClick={refresh}>
-                {label('common.button.retry')}
-              </Button>
-            }
-          />
-        )}
-        {catalog && !catalog.recipes.length && (
-          <Alert showIcon type="info" message={t('noRecipes')} />
-        )}
-        <Tabs
-          activeKey={tab}
-          onChange={setTab}
-          items={[
-            {
-              key: 'jobs',
-              label: t('jobs'),
-              children: (
-                <Flex vertical gap="middle">
-                  {jobsError && (
-                    <Alert showIcon type="error" message={t('jobsFailed')} />
-                  )}
-                  <Flex justify="space-between" gap="small" wrap>
-                    <Input
-                      allowClear
-                      value={query}
-                      placeholder={t('job.search')}
-                      aria-label={t('job.search')}
-                      onChange={(event) => setQuery(event.target.value)}
-                      style={{ maxWidth: 280 }}
-                    />
-                    <Flex gap="small" wrap>
-                      <Button onClick={refresh}>
-                        {label('common.button.refresh')}
-                      </Button>
-                      <Button
-                        type="primary"
-                        disabled={!canCreateJob}
-                        onClick={() => begin({ type: 'job' })}
-                      >
-                        {t('job.add')}
-                      </Button>
-                    </Flex>
-                  </Flex>
-                  {catalog && !catalog.datasets.length && (
-                    <Typography.Text type="secondary">
-                      {t('job.needDataset')}{' '}
-                      <Button type="link" onClick={() => setTab('datasets')}>
-                        {t('datasets')}
-                      </Button>
-                    </Typography.Text>
-                  )}
-                  <Table
-                    rowKey="id"
-                    columns={jobColumns}
-                    dataSource={filteredJobs}
-                    loading={!jobsReady}
-                    loadend={jobsReady}
-                    scroll={{ x: true }}
-                    empty={
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={t('job.empty')}
-                      />
-                    }
-                  />
-                  {(jobOffset > 0 || jobs.length > jobPageSize) && (
-                    <Flex justify="end" gap="small" align="center" wrap>
-                      <Button
-                        disabled={jobOffset === 0 || !jobsReady}
-                        onClick={() => stepJobsPage(-1)}
-                      >
-                        {t('previous')}
-                      </Button>
-                      <Typography.Text type="secondary">
-                        {intl.formatMessage(
-                          { id: 'postTraining.page' },
-                          { page: jobOffset / jobPageSize + 1 }
-                        )}
-                      </Typography.Text>
-                      <Button
-                        disabled={jobs.length <= jobPageSize || !jobsReady}
-                        onClick={() => stepJobsPage(1)}
-                      >
-                        {t('next')}
-                      </Button>
-                    </Flex>
-                  )}
-                </Flex>
-              )
-            },
-            {
-              key: 'datasets',
-              label: t('datasets'),
-              children: (
-                <Flex vertical gap="middle">
-                  <Flex justify="end" gap="small" wrap>
-                    <Button onClick={refresh}>
-                      {label('common.button.refresh')}
-                    </Button>
-                    <Button
-                      type="primary"
-                      disabled={!catalog}
-                      onClick={() => begin({ type: 'dataset' })}
-                    >
-                      {t('dataset.add')}
-                    </Button>
-                  </Flex>
-                  <Table
-                    rowKey="id"
-                    columns={datasetColumns}
-                    dataSource={catalog?.datasets ?? []}
-                    loading={!catalog && !catalogError}
-                    loadend={!!catalog || catalogError}
-                    scroll={{ x: true }}
-                    empty={
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={t('dataset.empty')}
-                      />
-                    }
-                  />
-                </Flex>
-              )
-            }
-          ]}
+      {catalogError && (
+        <Alert
+          showIcon
+          type="error"
+          message={t('catalogFailed')}
+          className="m-b-16"
         />
-      </Flex>
+      )}
+      {!isDatasets && catalog && !catalog.recipes.length && (
+        <Alert
+          showIcon
+          type="info"
+          message={t('noRecipes')}
+          className="m-b-16"
+        />
+      )}
+      {!isDatasets && jobsError && (
+        <Alert
+          showIcon
+          type="error"
+          message={t('jobsFailed')}
+          className="m-b-16"
+        />
+      )}
+      <ResponsiveFilterBar
+        showSelect={false}
+        showDeleteButton={false}
+        inputHolder={label('common.filter.name')}
+        widths={{ input: 230 }}
+        inputProps={{ value: query, allowClear: true }}
+        handleInputChange={(event) => setQuery(event.target.value)}
+        handleSearch={refresh}
+        showPrimaryButton={false}
+        right={
+          <Button
+            type="primary"
+            icon={isDatasets ? <UploadOutlined /> : <PlusOutlined />}
+            disabled={isDatasets ? !catalog : !canCreateJob}
+            onClick={() => begin({ type: isDatasets ? 'dataset' : 'job' })}
+          >
+            {t(isDatasets ? 'dataset.add' : 'job.add')}
+          </Button>
+        }
+      />
+      {!isDatasets && catalog && !catalog.datasets.length && (
+        <Alert
+          type="info"
+          showIcon
+          className="m-b-16"
+          message={t('job.needDataset')}
+          action={<Link to="/models/datasets">{t('datasets')}</Link>}
+        />
+      )}
+      {isDatasets ? (
+        <Table
+          rowKey="id"
+          columns={datasetColumns}
+          dataSource={filteredDatasets}
+          loading={!catalog && !catalogError}
+          loadend={!!catalog || catalogError}
+          scroll={{ x: true }}
+          empty={<NoResult description={t('dataset.empty')} />}
+        />
+      ) : (
+        <Table
+          rowKey="id"
+          columns={jobColumns}
+          dataSource={filteredJobs}
+          loading={!jobsReady}
+          loadend={jobsReady}
+          scroll={{ x: true }}
+          empty={<NoResult description={t('job.empty')} />}
+        />
+      )}
+      {!isDatasets && (jobOffset > 0 || jobs.length > jobPageSize) && (
+        <Flex justify="end" gap="small" align="center" wrap className="m-t-16">
+          <Button
+            disabled={jobOffset === 0 || !jobsReady}
+            onClick={() => stepJobsPage(-1)}
+          >
+            {t('previous')}
+          </Button>
+          <Typography.Text type="secondary">
+            {intl.formatMessage(
+              { id: 'postTraining.page' },
+              { page: jobOffset / jobPageSize + 1 }
+            )}
+          </Typography.Text>
+          <Button
+            disabled={jobs.length <= jobPageSize || !jobsReady}
+            onClick={() => stepJobsPage(1)}
+          >
+            {t('next')}
+          </Button>
+        </Flex>
+      )}
       {editor?.type === 'dataset' && (
         <AddDatasetModal
           onClose={close}

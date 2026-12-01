@@ -1,4 +1,12 @@
-import type { TrainingMessage, TrainingRow } from './types';
+import type { EvaluationMethod, TrainingMessage, TrainingRow } from './types';
+
+export const evaluationMethods: readonly EvaluationMethod[] = [
+  'text',
+  'json',
+  'numeric',
+  'preference',
+  'tool'
+];
 
 const maxContentLength = 16384;
 const roles = new Set<string>(['system', 'user', 'assistant']);
@@ -42,9 +50,30 @@ function preferenceText(value: unknown): string | undefined {
   return undefined;
 }
 
+function isEvaluationMethod(value: unknown): value is EvaluationMethod {
+  return evaluationMethods.some((method) => method === value);
+}
+
+function evaluationFields(
+  value: Record<string, unknown>
+): Partial<TrainingRow> | undefined {
+  const { group, critical, evaluation_method } = value;
+  if (group !== undefined && !isContent(group, 80)) return;
+  if (critical !== undefined && typeof critical !== 'boolean') return;
+  if (evaluation_method !== undefined && !isEvaluationMethod(evaluation_method))
+    return;
+  return {
+    ...(typeof group === 'string' ? { group: group.trim() } : {}),
+    ...(typeof critical === 'boolean' ? { critical } : {}),
+    ...(isEvaluationMethod(evaluation_method) ? { evaluation_method } : {})
+  };
+}
+
 function normalizeRow(value: unknown): TrainingRow | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return;
   const row = value as Record<string, unknown>;
+  const evaluation = evaluationFields(row);
+  if (!evaluation) return;
   const wrappedInput =
     row.input && typeof row.input === 'object'
       ? (row.input as { messages?: unknown }).messages
@@ -99,6 +128,7 @@ function normalizeRow(value: unknown): TrainingRow | undefined {
     }
   }
   return {
+    ...evaluation,
     messages: messages.map(({ role, content }) => ({ role, content })),
     ...(answer === undefined ? {} : { answer: String(answer) }),
     ...(facts === undefined ? {} : { facts }),

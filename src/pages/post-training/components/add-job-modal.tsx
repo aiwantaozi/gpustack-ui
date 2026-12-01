@@ -1,6 +1,11 @@
-import { FormDrawer, useSubmitLock } from '@gpustack/core-ui';
+import {
+  BaseSelect,
+  FormDrawer,
+  TextAttribute,
+  useSubmitLock
+} from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Alert, Form, Input, InputNumber, Select, Typography } from 'antd';
+import { Alert, Form, Input, InputNumber } from 'antd';
 import { useState } from 'react';
 import type {
   TrainingDataset,
@@ -86,7 +91,7 @@ export default function AddJobModal({
           label={t('job.recipe')}
           rules={[{ required: true }]}
         >
-          <Select
+          <BaseSelect
             options={recipes.map(({ id, name }) => ({
               value: id,
               label: name
@@ -95,9 +100,7 @@ export default function AddJobModal({
           />
         </Form.Item>
         <Form.Item label={t('job.model')}>
-          <Typography.Text code copyable={!!recipe?.model_id}>
-            {recipe?.model_id ?? '—'}
-          </Typography.Text>
+          <TextAttribute>{recipe?.model_id ?? '—'}</TextAttribute>
         </Form.Item>
         <Form.Item
           name="dataset_id"
@@ -105,7 +108,7 @@ export default function AddJobModal({
           rules={[{ required: true }]}
           extra={datasetHint && t(datasetHint)}
         >
-          <Select
+          <BaseSelect
             showSearch={{ optionFilterProp: 'label' }}
             options={datasets.map(({ id, name }) => ({
               value: id,

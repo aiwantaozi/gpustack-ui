@@ -11,10 +11,10 @@ import IncompatiableInfo from '../incompatiable-info';
 
 interface HFModelItemProps {
   title: string;
-  downloads: number;
-  likes: number;
+  downloads?: number | null;
+  likes?: number | null;
   task?: string;
-  updatedAt: string;
+  updatedAt?: string | null;
   active: boolean;
   source?: string;
   tags?: string[];
@@ -23,7 +23,8 @@ interface HFModelItemProps {
 }
 
 const HFModelItem: React.FC<HFModelItemProps> = (props) => {
-  const { evaluateResult, isEvaluating } = props;
+  const { downloads, evaluateResult, isEvaluating, likes, updatedAt } = props;
+  const updated = updatedAt ? dayjs(updatedAt) : undefined;
 
   return (
     <div
@@ -45,15 +46,19 @@ const HFModelItem: React.FC<HFModelItemProps> = (props) => {
       </div>
       <div className="info">
         <div className="info-item">
-          <span>{dayjs().to(dayjs(props.updatedAt))}</span>
-          <span className="flex-center">
-            <HeartOutlined className="m-r-5" />
-            {props.likes}
-          </span>
-          <span className="flex-center">
-            <DownloadOutlined className="m-r-5" />
-            {formatNumber(props.downloads)}
-          </span>
+          {updated?.isValid() && <span>{dayjs().to(updated)}</span>}
+          {likes != null && (
+            <span className="flex-center">
+              <HeartOutlined className="m-r-5" />
+              {likes}
+            </span>
+          )}
+          {downloads != null && (
+            <span className="flex-center">
+              <DownloadOutlined className="m-r-5" />
+              {formatNumber(downloads)}
+            </span>
+          )}
         </div>
         {
           <IncompatiableInfo

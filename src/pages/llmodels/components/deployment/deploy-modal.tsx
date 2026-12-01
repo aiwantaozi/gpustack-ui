@@ -1,18 +1,12 @@
 import { getRequestId } from '@/atoms/models';
 import { PageActionType } from '@/config/types';
 import { ClusterStatusValueMap } from '@/pages/cluster-management/config';
-import {
-  ColumnWrapper,
-  GSDrawer,
-  ModalFooter,
-  useDeferredRequest
-} from '@gpustack/core-ui';
+import { GSDrawer, ModalFooter, useDeferredRequest } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import { useMemoizedFn } from 'ahooks';
 import { Button } from 'antd';
 import _ from 'lodash';
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
-import styled from 'styled-components';
 import {
   defaultFormValues,
   DeployFormKeyMap,
@@ -33,7 +27,9 @@ import CompatibilityAlert from '../compatible-alert';
 import HFModelFile from '../model-source/hf-model-file';
 import ModelCard from '../model-source/model-card';
 import SearchModel from '../model-source/search-model';
-import Separator from '../separator';
+import SourceDrawerLayout, {
+  sourceDrawerFooterStyle
+} from '../source-drawer-layout';
 import TitleWrapper from '../title-wrapper';
 import { resolveRuntimeChoice } from './runtime-choice';
 
@@ -55,29 +51,6 @@ const dropFieldsFromForm = [
   'backend'
 ];
 const resetFields = ['worker_selector', 'env'];
-
-const ModalFooterStyle = {
-  padding: '16px 24px 8px',
-  display: 'flex',
-  justifyContent: 'flex-end'
-};
-
-const Container = styled.div`
-  display: flex;
-  height: 100%;
-`;
-
-const ColWrapper = styled.div`
-  display: flex;
-  flex: 1;
-  max-width: 33.33%;
-`;
-
-const FormWrapper = styled.div`
-  display: flex;
-  flex: 1;
-  maxwidth: 100%;
-`;
 
 type AddModalProps = {
   title: string;
@@ -642,6 +615,9 @@ const AddModal: FC<AddModalProps> = (props) => {
     };
   }, [open, clusterList, initialValues?.cluster_id, isGGUFProp]);
 
+  const showSourceBrowser =
+    SEARCH_SOURCE.includes(source) && deploymentType === 'modelList';
+
   return (
     <GSDrawer
       title={title}
@@ -658,111 +634,100 @@ const AddModal: FC<AddModalProps> = (props) => {
       }}
       footer={false}
     >
-      <Container>
-        {SEARCH_SOURCE.includes(props.source) &&
-          deploymentType === 'modelList' && (
+      <SourceDrawerLayout
+        search={
+          showSourceBrowser && (
+            <SearchModel
+              hasLinuxWorker={hasLinuxWorker}
+              modelSource={props.source}
+              onSelectModel={handleOnSelectModel}
+              onSelectModelAfterEvaluate={handleOnSelectModelAfterEvaluate}
+              clusterId={
+                form.current?.getFieldValue?.('cluster_id') || initClusterId()
+              }
+              displayEvaluateStatus={displayEvaluateStatus}
+              gpuOptions={[]}
+            ></SearchModel>
+          )
+        }
+        details={
+          showSourceBrowser && (
             <>
-              <ColWrapper>
-                <SearchModel
-                  hasLinuxWorker={hasLinuxWorker}
-                  modelSource={props.source}
-                  onSelectModel={handleOnSelectModel}
-                  onSelectModelAfterEvaluate={handleOnSelectModelAfterEvaluate}
-                  clusterId={
-                    form.current?.getFieldValue?.('cluster_id') ||
-                    initClusterId()
-                  }
-                  displayEvaluateStatus={displayEvaluateStatus}
-                  gpuOptions={[]}
-                ></SearchModel>
-                <Separator></Separator>
-              </ColWrapper>
-              <ColWrapper>
-                <ColumnWrapper styles={{ container: { padding: 0 } }}>
-                  <ModelCard
-                    selectedModel={selectedModel}
-                    onCollapse={setCollapsed}
-                    collapsed={collapsed}
-                    modelSource={props.source}
-                    isGGUF={isGGUF}
-                    setIsGGUF={handleSetIsGGUF}
-                  ></ModelCard>
-                  {isGGUF && (
-                    <HFModelFile
-                      ref={modelFileRef}
-                      selectedModel={selectedModel}
-                      modelSource={props.source}
-                      onSelectFile={handleSelectModelFile}
-                      collapsed={collapsed}
-                    ></HFModelFile>
-                  )}
-                </ColumnWrapper>
-                <Separator></Separator>
-              </ColWrapper>
-            </>
-          )}
-        <FormWrapper>
-          <ColumnWrapper
-            styles={{
-              container: { paddingBlock: 0 }
-            }}
-            footer={
-              <>
-                <CompatibilityAlert
-                  showClose={true}
-                  onClose={() => {
-                    setWarningStatus({
-                      show: false,
-                      message: ''
-                    });
-                  }}
-                  warningStatus={warningStatus}
-                  contentStyle={{ paddingInline: '0 6px' }}
-                ></CompatibilityAlert>
-                <ModalFooter
-                  onCancel={handleCancel}
-                  onOk={handleSumit}
-                  loading={loading}
-                  showOkBtn={!showExtraButton}
-                  extra={
-                    showExtraButton && (
-                      <Button type="primary" onClick={handleSubmitAnyway}>
-                        {intl.formatMessage({
-                          id: 'models.form.submit.anyway'
-                        })}
-                      </Button>
-                    )
-                  }
-                  style={ModalFooterStyle}
-                ></ModalFooter>
-              </>
-            }
-          >
-            <>
-              {SEARCH_SOURCE.includes(source) &&
-                deploymentType === 'modelList' && (
-                  <TitleWrapper>
-                    {intl.formatMessage({ id: 'models.form.configurations' })}
-                  </TitleWrapper>
-                )}
-              <DataForm
-                formKey={DeployFormKeyMap.DEPLOYMENT}
-                initialValues={initialValues}
-                source={source}
-                action={action}
-                clusterList={clusterList}
-                onOk={handleOnOk}
-                ref={form}
+              <ModelCard
+                selectedModel={selectedModel}
+                onCollapse={setCollapsed}
+                collapsed={collapsed}
+                modelSource={props.source}
                 isGGUF={isGGUF}
-                onFinishFailed={onFinishFailed}
-                onBackendChange={handleBackendChange}
-                onValuesChange={onValuesChange}
-                clearCacheFormValues={clearCacheFormValues}
-              ></DataForm>
+                setIsGGUF={handleSetIsGGUF}
+              ></ModelCard>
+              {isGGUF && (
+                <HFModelFile
+                  ref={modelFileRef}
+                  selectedModel={selectedModel}
+                  modelSource={props.source}
+                  onSelectFile={handleSelectModelFile}
+                  collapsed={collapsed}
+                ></HFModelFile>
+              )}
             </>
-          </ColumnWrapper>
-        </FormWrapper>
-      </Container>
+          )
+        }
+        configuration={
+          <>
+            {showSourceBrowser && (
+              <TitleWrapper>
+                {intl.formatMessage({ id: 'models.form.configurations' })}
+              </TitleWrapper>
+            )}
+            <DataForm
+              formKey={DeployFormKeyMap.DEPLOYMENT}
+              initialValues={initialValues}
+              source={source}
+              action={action}
+              clusterList={clusterList}
+              onOk={handleOnOk}
+              ref={form}
+              isGGUF={isGGUF}
+              onFinishFailed={onFinishFailed}
+              onBackendChange={handleBackendChange}
+              onValuesChange={onValuesChange}
+              clearCacheFormValues={clearCacheFormValues}
+            ></DataForm>
+          </>
+        }
+        footer={
+          <>
+            <CompatibilityAlert
+              showClose={true}
+              onClose={() => {
+                setWarningStatus({
+                  show: false,
+                  message: ''
+                });
+              }}
+              warningStatus={warningStatus}
+              contentStyle={{ paddingInline: '0 6px' }}
+            ></CompatibilityAlert>
+            <ModalFooter
+              onCancel={handleCancel}
+              onOk={handleSumit}
+              loading={loading}
+              showOkBtn={!showExtraButton}
+              extra={
+                showExtraButton && (
+                  <Button type="primary" onClick={handleSubmitAnyway}>
+                    {intl.formatMessage({
+                      id: 'models.form.submit.anyway'
+                    })}
+                  </Button>
+                )
+              }
+              style={sourceDrawerFooterStyle}
+            ></ModalFooter>
+          </>
+        }
+      />
     </GSDrawer>
   );
 };

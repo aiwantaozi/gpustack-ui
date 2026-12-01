@@ -1,8 +1,10 @@
 import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
-import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import {
   AutoTooltip,
+  DropdownActions,
+  icons,
   NoResult,
   Table,
   ThemeTag,
@@ -17,6 +19,7 @@ import AddJobModal from './components/add-job-modal';
 import DatasetPreview from './components/dataset-preview';
 import JobStatus from './components/job-status';
 import type {
+  DatasetSourceProvider,
   DatasetSplit,
   TrainingDataset,
   TrainingJob,
@@ -35,7 +38,7 @@ type Catalog = {
   datasetsFailed?: boolean;
 };
 type Editor =
-  | { type: 'dataset' }
+  | { type: 'dataset'; provider?: DatasetSourceProvider }
   | { type: 'preview'; dataset: TrainingDataset }
   | { type: 'job'; datasetId?: number };
 
@@ -341,14 +344,55 @@ function TrainingCatalog({
         handleSearch={refresh}
         showPrimaryButton={false}
         right={
-          <Button
-            type="primary"
-            icon={isDatasets ? <UploadOutlined /> : <PlusOutlined />}
-            disabled={!isDatasets && !canCreateJob}
-            onClick={() => begin({ type: isDatasets ? 'dataset' : 'job' })}
-          >
-            {t(isDatasets ? 'dataset.add' : 'job.add')}
-          </Button>
+          isDatasets ? (
+            <DropdownActions
+              menu={{
+                items: [
+                  {
+                    key: 'huggingface',
+                    label: 'Hugging Face',
+                    icon: icons.HF
+                  },
+                  {
+                    key: 'modelscope',
+                    label: 'ModelScope',
+                    icon: icons.ModelScope
+                  },
+                  {
+                    key: 'local',
+                    label: t('dataset.import.local'),
+                    icon: <UploadOutlined />
+                  }
+                ],
+                onClick: ({ key }) =>
+                  begin({
+                    type: 'dataset',
+                    provider:
+                      key === 'local'
+                        ? undefined
+                        : (key as DatasetSourceProvider)
+                  })
+              }}
+              placement="bottomRight"
+            >
+              <Button
+                type="primary"
+                icon={<DownOutlined />}
+                iconPlacement="end"
+              >
+                {t('dataset.add')}
+              </Button>
+            </DropdownActions>
+          ) : (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              disabled={!canCreateJob}
+              onClick={() => begin({ type: 'job' })}
+            >
+              {t('job.add')}
+            </Button>
+          )
         }
       />
       {!isDatasets && catalog.datasets?.length === 0 && (
@@ -419,6 +463,7 @@ function TrainingCatalog({
       )}
       {editor?.type === 'dataset' && (
         <AddDatasetModal
+          provider={editor.provider}
           onClose={close}
           onCreated={(dataset) => {
             setCatalog((previous) => ({

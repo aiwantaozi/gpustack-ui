@@ -2,7 +2,7 @@ import hotkeys from '@/config/hotkeys';
 import { SearchOutlined } from '@ant-design/icons';
 import { IconFont } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Input } from 'antd';
+import { Button, Input } from 'antd';
 import React, { useRef } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import styled from 'styled-components';
@@ -30,8 +30,12 @@ const SearchInput: React.FC<{
   modelSource: string;
   onChange: (e: any) => void;
   onSearch: (e: any) => void;
+  onSearchClick?: () => void;
+  placeholder?: React.ReactNode;
+  ariaLabel?: string;
+  maxLength?: number;
 }> = (props) => {
-  const { onSearch, onChange, modelSource } = props;
+  const { onSearch, onChange, onSearchClick, modelSource, placeholder } = props;
   const intl = useIntl();
   const inputRef = useRef<any>(null);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -47,10 +51,19 @@ const SearchInput: React.FC<{
     onChange(e);
   };
 
+  const searchIcon = (
+    <SearchOutlined
+      className="font-size-16"
+      style={{ color: 'var(--ant-color-text-placeholder)' }}
+    />
+  );
+
   return (
     <SearchInputWrapper>
       <Input
         ref={inputRef}
+        aria-label={props.ariaLabel}
+        maxLength={props.maxLength}
         onPressEnter={onSearch}
         onChange={handleOnChange}
         onFocus={(e) => {
@@ -63,10 +76,18 @@ const SearchInput: React.FC<{
         }}
         allowClear
         suffix={
-          <SearchOutlined
-            className="font-size-16"
-            style={{ color: 'var(--ant-color-text-placeholder)' }}
-          />
+          onSearchClick ? (
+            <Button
+              type="text"
+              size="small"
+              aria-label={intl.formatMessage({ id: 'common.button.search' })}
+              icon={searchIcon}
+              style={{ width: 16, minWidth: 16 }}
+              onClick={onSearchClick}
+            />
+          ) : (
+            searchIcon
+          )
         }
         prefix={
           <IconFont
@@ -79,18 +100,20 @@ const SearchInput: React.FC<{
           ></IconFont>
         }
       ></Input>
-      {!value && !isFocused && (
-        <Holder
-          dangerouslySetInnerHTML={{
-            __html: intl.formatMessage(
-              {
-                id: 'model.deploy.search.placeholder'
-              },
-              { source: modelSourceValueMap[modelSource] }
-            )
-          }}
-        ></Holder>
-      )}
+      {!value &&
+        !isFocused &&
+        (placeholder !== undefined ? (
+          <Holder aria-hidden>{placeholder}</Holder>
+        ) : (
+          <Holder
+            dangerouslySetInnerHTML={{
+              __html: intl.formatMessage(
+                { id: 'model.deploy.search.placeholder' },
+                { source: modelSourceValueMap[modelSource] }
+              )
+            }}
+          />
+        ))}
     </SearchInputWrapper>
   );
 };

@@ -1,4 +1,9 @@
 export default {
+  'postTraining.dataset.explorer.searchPlaceholder':
+    '{shortcut} キーでデータセットを検索',
+  'postTraining.dataset.explorer.searchAriaLabel': 'リポジトリまたは検索語句',
+  'postTraining.dataset.explorer.availableSplits': '利用可能な分割（{count}）',
+  'postTraining.dataset.explorer.useFor': '用途',
   'postTraining.dataset.explorer.title': 'データセットを参照',
   'postTraining.dataset.explorer.searchTitle': 'データセットを検索',
   'postTraining.dataset.explorer.provider': 'データセットの取得元',

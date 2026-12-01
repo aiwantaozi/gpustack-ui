@@ -1,29 +1,26 @@
+import SourceDrawerLayout, {
+  sourceDrawerFooterStyle,
+  sourceDrawerWidth
+} from '@/pages/llmodels/components/source-drawer-layout';
+import TitleWrapper from '@/pages/llmodels/components/title-wrapper';
+import { DownOutlined } from '@ant-design/icons';
 import {
-  AutoTooltip,
-  BaseSelect,
-  ColumnWrapper,
+  Input as CInput,
+  DropdownActions,
   GSDrawer,
   ModalFooter,
-  Table
+  Select
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
+import { Button, Form, Grid } from 'antd';
 import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Collapse,
-  Empty,
-  Flex,
-  Grid,
-  Input,
-  Radio,
-  Row,
-  Spin,
-  Tabs,
-  Typography
-} from 'antd';
-import { useEffect, useRef, useState } from 'react';
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode
+} from 'react';
 import { parseDatasetFile, type DatasetFile } from '../config/dataset-import';
 import type {
   DatasetHubRepository,
@@ -34,66 +31,65 @@ import type {
 } from '../config/types';
 import {
   fetchDatasetSourceFile,
-  inspectDatasetSource,
-  searchDatasetSources
+  inspectDatasetSource
 } from '../services/requests';
+import DatasetBrowserRepository from './dataset-browser-repository';
+import DatasetBrowserSearch from './dataset-browser-search';
 import { formErrorMessage } from './form-error';
 
 const providers = [
   { label: 'Hugging Face', value: 'huggingface' },
   { label: 'ModelScope', value: 'modelscope' }
 ];
+
 const roles: DatasetSplit[] = ['rows', 'validation_rows', 'evaluation_rows'];
-const wrap = { overflowWrap: 'anywhere' } as const;
+
 type BrowserTab = 'splits' | 'files';
-type BrowserRequest = 'search' | 'inspect' | 'preview';
+type BrowserRequest = 'inspect' | 'preview';
 
 interface Props {
   initial?: DatasetHubRepository;
   initialProvider?: DatasetSourceProvider;
   target?: DatasetSplit;
-  assignments: Partial<Record<DatasetSplit, DatasetHubSelection>>;
-  onChooseRepository: (repo: DatasetHubRepository) => void;
+  onChooseRepository: (repo: DatasetHubRepository) => Promise<boolean>;
   onAssign: (split: DatasetSplit, selection: DatasetHubSelection) => void;
   onClose: () => void;
-}
-
-function selectionLabel(value: DatasetHubSelection) {
-  return value.split ? `${value.config} / ${value.split}` : value.paths[0];
-}
-
-function sampleCell(value: unknown) {
-  const text =
-    typeof value === 'string' ? value : (JSON.stringify(value) ?? '—');
-  return text.length > 512 ? `${text.slice(0, 512)}…` : text;
+  configuration: (
+    selected: DatasetHubSelection | undefined,
+    revisionControl: ReactNode
+  ) => ReactNode;
+  importFooter: (inspecting: boolean) => ReactNode;
 }
 
 export default function DatasetSourceBrowser({
   initial,
   initialProvider,
   target,
-  assignments,
   onChooseRepository,
   onAssign,
-  onClose
+  onClose,
+  configuration,
+  importFooter
 }: Props) {
   const intl = useIntl();
-  const t = (id: string, values?: Record<string, string | number>) =>
-    intl.formatMessage({ id: `postTraining.dataset.explorer.${id}` }, values);
+  const t = (id: string) =>
+    intl.formatMessage({ id: `postTraining.dataset.explorer.${id}` });
   const common = (id: string) => intl.formatMessage({ id });
   const { lg } = Grid.useBreakpoint();
   const initialRepo =
     !initialProvider || initial?.provider === initialProvider
       ? initial
       : undefined;
-  const [provider, setProvider] = useState<DatasetSourceProvider>(
+  const [provider, setProvider] = useState(
     initialProvider ?? initialRepo?.provider ?? 'huggingface'
   );
-  const [query, setQuery] = useState(initialRepo?.repository ?? '');
   const [revision, setRevision] = useState('');
-  const [matches, setMatches] = useState<string[]>();
+  const [pendingRepository, setPendingRepository] = useState<string>();
   const [repo, setRepo] = useState(initialRepo);
-  const [config, setConfig] = useState(initialRepo?.catalog.configs[0]?.name);
+  const [config, setConfig] = useState(
+    initialRepo?.catalog.configs.find(({ name }) => name === 'default')?.name ??
+      initialRepo?.catalog.configs[0]?.name
+  );
   const [tab, setTab] = useState<BrowserTab>(
     initialRepo?.catalog.configs.length ? 'splits' : 'files'
   );
@@ -113,6 +109,14 @@ export default function DatasetSourceBrowser({
     setSample(undefined);
   };
 
+  const resetPreview = () => {
+    if (busy === 'inspect') return;
+    request.current?.abort();
+    setBusy(undefined);
+    setError(undefined);
+    clearSelection();
+  };
+
   const startRequest = (phase: BrowserRequest) => {
     request.current?.abort();
     const controller = new AbortController();
@@ -122,49 +126,28 @@ export default function DatasetSourceBrowser({
     return controller;
   };
 
-  const search = async (term: string) => {
-    if (!term.trim()) return;
-    const controller = startRequest('search');
-    setMatches(undefined);
-    try {
-      const results: string[] = await searchDatasetSources(
-        provider,
-        term.trim(),
-        controller.signal
-      );
-      if (!controller.signal.aborted) setMatches(results);
-    } catch (cause) {
-      if (!controller.signal.aborted)
-        setError({
-          phase: 'search',
-          message: formErrorMessage(cause, t('searchFailed'))
-        });
-    } finally {
-      if (!controller.signal.aborted) setBusy(undefined);
-    }
-  };
-
-  const inspect = async (id: string) => {
-    const repository = id.trim();
-    if (!repository) return;
+  const inspect = async (repository: string, requestedRevision?: string) => {
     const controller = startRequest('inspect');
-    setQuery(repository);
-    setRepo(undefined);
-    clearSelection();
+    setPendingRepository(repository);
     try {
       const catalog: DatasetSourceCatalog = await inspectDatasetSource(
         provider,
         repository,
-        revision.trim() || undefined,
+        requestedRevision,
         controller.signal
       );
       if (controller.signal.aborted) return;
-      setRepo({ provider, repository, catalog });
+      const next = { provider, repository, catalog };
+      if (!target && !(await onChooseRepository(next))) return;
+      if (controller.signal.aborted) return;
+      setRepo(next);
       setConfig(
-        catalog.configs.find((item) => item.name === 'default')?.name ??
+        catalog.configs.find(({ name }) => name === 'default')?.name ??
           catalog.configs[0]?.name
       );
       setTab(catalog.configs.length ? 'splits' : 'files');
+      clearSelection();
+      if (!requestedRevision) setRevision('');
     } catch (cause) {
       if (!controller.signal.aborted)
         setError({
@@ -172,22 +155,25 @@ export default function DatasetSourceBrowser({
           message: formErrorMessage(cause, t('inspectFailed'))
         });
     } finally {
-      if (!controller.signal.aborted) setBusy(undefined);
+      if (!controller.signal.aborted) {
+        setPendingRepository(undefined);
+        setBusy(undefined);
+      }
     }
   };
 
   const loadSample = async (selection: DatasetHubSelection) => {
     const path = selection.paths[0];
-    if (!path) return;
+    if (!path || busy === 'inspect') return;
     const controller = startRequest('preview');
     setSelected(selection);
     setSample(undefined);
-    const { provider, repository, catalog } = selection.repo;
+    const source = selection.repo;
     try {
       const file = await fetchDatasetSourceFile(
-        provider,
-        repository,
-        catalog.revision,
+        source.provider,
+        source.repository,
+        source.catalog.revision,
         path,
         controller.signal
       );
@@ -204,342 +190,175 @@ export default function DatasetSourceBrowser({
     }
   };
 
-  const currentConfig = repo?.catalog.configs.find(
-    (item) => item.name === config
+  const revisionControl = repo && (
+    <Form.Item>
+      <CInput.Input
+        label={common('postTraining.dataset.import.revision')}
+        placeholder={repo.catalog.revision}
+        value={revision}
+        maxLength={128}
+        disabled={busy === 'inspect'}
+        suffix={
+          <Button
+            type="link"
+            size="small"
+            disabled={busy === 'inspect'}
+            onClick={() =>
+              void inspect(repo.repository, revision.trim() || undefined)
+            }
+          >
+            {t('openRepository')}
+          </Button>
+        }
+        onChange={(event: ChangeEvent<HTMLInputElement>) =>
+          setRevision(event.target.value)
+        }
+        onPressEnter={(event: KeyboardEvent<HTMLInputElement>) => {
+          event.preventDefault();
+          void inspect(repo.repository, revision.trim() || undefined);
+        }}
+      />
+    </Form.Item>
   );
-  const selectedLabel = selected ? selectionLabel(selected) : undefined;
-  const previewColumns = sample?.columns.slice(0, 8) ?? [];
-  const previewRows = sample?.records.slice(0, 5) ?? [];
-  const disableAssignment = !selected || busy === 'inspect';
-  const pick = () => {
-    if (target && selected) onAssign(target, selected);
-    else if (!target && repo) onChooseRepository(repo);
-  };
 
   return (
     <GSDrawer
       open
       onClose={onClose}
-      title={t('title')}
-      zIndex={2000}
+      title={target ? t('title') : common('postTraining.dataset.add')}
       mask={{ closable: false }}
       styles={{
-        wrapper: { width: 'min(1380px, 100vw)' },
-        body: { paddingBlock: 0, overflowY: lg ? 'hidden' : 'auto' }
+        wrapper: { width: lg ? sourceDrawerWidth : '100vw' },
+        body: { overflowY: lg ? 'hidden' : 'auto' }
       }}
-      footer={
-        <ModalFooter
-          onCancel={onClose}
-          onOk={pick}
-          okText={t(target ? 'useSelection' : 'useRepository')}
-          okBtnProps={{ disabled: target ? disableAssignment : !repo }}
-        />
-      }
+      footer={false}
     >
-      <Row style={{ height: lg ? '100%' : undefined }}>
-        <Col xs={24} lg={7}>
-          <ColumnWrapper>
-            <Flex vertical gap="middle">
-              <Typography.Text strong>{t('searchTitle')}</Typography.Text>
-              <Radio.Group
-                optionType="button"
-                value={provider}
-                options={providers}
-                aria-label={t('provider')}
-                onChange={(event) => {
-                  request.current?.abort();
-                  setProvider(event.target.value as DatasetSourceProvider);
-                  setBusy(undefined);
-                  setQuery('');
-                  setRevision('');
-                  setRepo(undefined);
-                  setMatches(undefined);
-                  clearSelection();
-                  setError(undefined);
-                }}
-              />
-              <Input.Search
-                allowClear
-                maxLength={192}
-                value={query}
-                placeholder={common(
-                  'postTraining.dataset.import.repositoryPlaceholder'
-                )}
-                aria-label={common('postTraining.dataset.import.repository')}
-                loading={busy === 'search'}
-                onChange={(event) => setQuery(event.target.value)}
-                onSearch={(term) => void search(term)}
-              />
-              <Input
-                allowClear
-                maxLength={128}
-                value={revision}
-                aria-label={common('postTraining.dataset.import.revision')}
-                placeholder={common(
-                  'postTraining.dataset.import.defaultRevision'
-                )}
-                onChange={(event) => setRevision(event.target.value)}
-              />
-              <Button
-                disabled={!query.trim()}
-                loading={busy === 'inspect'}
-                onClick={() => void inspect(query)}
-              >
-                {t('openRepository')}
-              </Button>
-              {matches?.length === 0 && (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={common(
-                    'postTraining.dataset.import.noRepositories'
-                  )}
-                />
-              )}
-              {!!matches?.length && (
-                <Flex vertical gap="small">
-                  {matches.map((identifier) => (
-                    <Button
-                      key={identifier}
-                      type={
-                        repo?.repository === identifier ? 'primary' : 'default'
-                      }
-                      style={{
-                        textAlign: 'start',
-                        justifyContent: 'flex-start'
-                      }}
-                      onClick={() => void inspect(identifier)}
-                    >
-                      <AutoTooltip>{identifier}</AutoTooltip>
-                    </Button>
-                  ))}
-                </Flex>
-              )}
-              {error?.phase === 'search' && (
-                <Alert type="error" showIcon message={error.message} />
-              )}
-            </Flex>
-          </ColumnWrapper>
-        </Col>
-        <Col
-          xs={24}
-          lg={10}
-          style={{
-            borderInlineStart: lg
-              ? '1px solid var(--ant-color-border-secondary)'
-              : undefined
-          }}
-        >
-          <ColumnWrapper>
-            <Spin spinning={busy === 'inspect'}>
-              {error?.phase === 'inspect' ? (
-                <Alert type="error" showIcon message={error.message} />
-              ) : repo ? (
-                <Flex vertical gap="middle">
-                  <Flex vertical gap="small">
-                    <Typography.Text strong style={wrap}>
-                      {repo.repository}
-                    </Typography.Text>
-                    <Typography.Text type="secondary" style={wrap}>
-                      {common('postTraining.dataset.import.revision')}{' '}
-                      <Typography.Text code copyable>
-                        {repo.catalog.revision}
-                      </Typography.Text>
-                    </Typography.Text>
-                  </Flex>
-                  {repo.catalog.readme && (
-                    <Collapse
-                      size="small"
-                      items={[
-                        {
-                          key: 'readme',
-                          label: 'README.md',
-                          children: (
-                            <Typography.Paragraph
-                              style={{
-                                ...wrap,
-                                whiteSpace: 'pre-wrap',
-                                maxHeight: 240,
-                                overflowY: 'auto',
-                                margin: 0
-                              }}
-                            >
-                              {repo.catalog.readme}
-                            </Typography.Paragraph>
-                          )
-                        }
-                      ]}
-                    />
-                  )}
-                  <Tabs
-                    activeKey={tab}
+      <SourceDrawerLayout
+        search={
+          <DatasetBrowserSearch
+            provider={provider}
+            repository={pendingRepository ?? repo?.repository}
+            opening={busy === 'inspect'}
+            onSelectRepository={(id) => void inspect(id)}
+          />
+        }
+        details={
+          <DatasetBrowserRepository
+            repo={repo}
+            busy={busy}
+            inspectError={
+              error?.phase === 'inspect' ? error.message : undefined
+            }
+            previewError={
+              error?.phase === 'preview' ? error.message : undefined
+            }
+            config={config}
+            onConfigChange={(value) => {
+              resetPreview();
+              setConfig(value);
+            }}
+            tab={tab}
+            onTabChange={(value) => {
+              resetPreview();
+              setTab(value);
+            }}
+            selected={selected}
+            onSelect={(selection) => void loadSample(selection)}
+            sample={sample}
+            sampleAction={
+              !target &&
+              selected &&
+              !busy &&
+              !error && (
+                <DropdownActions
+                  menu={{
+                    items: roles.map((role) => ({
+                      key: role,
+                      label: common(`postTraining.dataset.compact.${role}`)
+                    })),
+                    onClick: ({ key }) =>
+                      onAssign(key as DatasetSplit, selected)
+                  }}
+                  placement="bottomRight"
+                  trigger={['click']}
+                >
+                  <Button
                     size="small"
-                    onChange={(key) => {
+                    icon={<DownOutlined />}
+                    iconPlacement="end"
+                  >
+                    {t('useFor')}
+                  </Button>
+                </DropdownActions>
+              )
+            }
+          />
+        }
+        configuration={
+          <>
+            <TitleWrapper>
+              {target
+                ? common(`postTraining.dataset.compact.${target}`)
+                : common('models.form.configurations')}
+            </TitleWrapper>
+            {target ? (
+              <Form layout="vertical">
+                <Form.Item>
+                  <Select
+                    label={common('models.form.source')}
+                    value={provider}
+                    options={providers}
+                    onChange={(value: DatasetSourceProvider) => {
                       request.current?.abort();
+                      setProvider(value);
+                      setRepo(undefined);
+                      setPendingRepository(undefined);
+                      setRevision('');
                       setBusy(undefined);
                       setError(undefined);
-                      setTab(key as BrowserTab);
                       clearSelection();
                     }}
-                    items={[
-                      {
-                        key: 'splits',
-                        label: t('splits'),
-                        disabled: !repo.catalog.configs.length
-                      },
-                      { key: 'files', label: t('files') }
-                    ]}
                   />
-                  {tab === 'splits' && (
-                    <BaseSelect
-                      aria-label={t('subset')}
-                      value={config}
-                      options={repo.catalog.configs.map(({ name }) => ({
-                        label: name,
-                        value: name
-                      }))}
-                      onChange={(value: string) => {
-                        request.current?.abort();
-                        setBusy(undefined);
-                        setError(undefined);
-                        setConfig(value);
-                        clearSelection();
-                      }}
-                    />
-                  )}
-                  <BaseSelect
-                    aria-label={tab === 'files' ? t('file') : t('split')}
-                    placeholder={tab === 'files' ? t('file') : t('split')}
+                </Form.Item>
+                <Form.Item>
+                  <CInput.Input
+                    label={common('models.form.repoid')}
+                    value={repo?.repository}
+                    disabled
+                  />
+                </Form.Item>
+                <Form.Item>
+                  <CInput.Input
+                    label={t(selected?.split ? 'splits' : 'files')}
                     value={
-                      tab === 'files'
-                        ? selected?.split
-                          ? undefined
-                          : selected?.paths[0]
-                        : selected?.split
+                      selected?.split
+                        ? `${selected.config} / ${selected.split}`
+                        : selected?.paths[0]
                     }
-                    showSearch={{ optionFilterProp: 'label' }}
-                    options={
-                      tab === 'files'
-                        ? repo.catalog.files.map((path) => ({
-                            label: path,
-                            value: path
-                          }))
-                        : (currentConfig?.splits.map((split) => ({
-                            label: split.unavailable
-                              ? t('unavailableSplit', { name: split.name })
-                              : split.name,
-                            value: split.name,
-                            disabled: split.unavailable || !split.files.length
-                          })) ?? [])
-                    }
-                    onChange={(value: string) => {
-                      if (tab === 'files') {
-                        void loadSample({ repo, paths: [value] });
-                        return;
-                      }
-                      const index = currentConfig?.splits.find(
-                        (item) => item.name === value
-                      );
-                      if (index && !index.unavailable) {
-                        void loadSample({
-                          repo,
-                          config,
-                          split: index.name,
-                          paths: index.files
-                        });
-                      }
-                    }}
+                    disabled
                   />
-                  {selected && (
-                    <Flex vertical gap="small">
-                      <Typography.Text strong>{t('samples')}</Typography.Text>
-                      <Typography.Text type="secondary" style={wrap}>
-                        {t('sampleFile', { path: selected.paths[0] })}
-                      </Typography.Text>
-                      {error?.phase === 'preview' ? (
-                        <Alert type="error" showIcon message={error.message} />
-                      ) : (
-                        <Table
-                          rowKey="index"
-                          loading={busy === 'preview'}
-                          loadend={busy !== 'preview'}
-                          dataSource={previewRows}
-                          scroll={{ x: true }}
-                          columns={previewColumns.map((column) => ({
-                            title: column,
-                            dataIndex: column,
-                            minWidth: 120,
-                            render: (_, row) => (
-                              <AutoTooltip>
-                                {sampleCell(row.values[column])}
-                              </AutoTooltip>
-                            )
-                          }))}
-                        />
-                      )}
-                    </Flex>
-                  )}
-                </Flex>
-              ) : (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={t('chooseRepository')}
-                />
-              )}
-            </Spin>
-          </ColumnWrapper>
-        </Col>
-        <Col
-          xs={24}
-          lg={7}
-          style={{
-            borderInlineStart: lg
-              ? '1px solid var(--ant-color-border-secondary)'
-              : undefined
-          }}
-        >
-          <ColumnWrapper>
-            <Flex vertical gap="middle">
-              <Typography.Text strong>{t('assignments')}</Typography.Text>
-              {roles.map((role) => {
-                const current = assignments[role];
-                const willAssign = target === role && selected;
-                return (
-                  <Card key={role} size="small" title={t(`role.${role}`)}>
-                    <Flex vertical gap="small">
-                      {willAssign || current ? (
-                        <Flex vertical gap="small">
-                          <Typography.Text style={wrap}>
-                            {(willAssign || current)?.repo.repository}
-                          </Typography.Text>
-                          <Typography.Text type="secondary" style={wrap}>
-                            {willAssign
-                              ? selectedLabel
-                              : current && selectionLabel(current)}
-                          </Typography.Text>
-                        </Flex>
-                      ) : (
-                        <Typography.Text type="secondary">
-                          {t('unassigned')}
-                        </Typography.Text>
-                      )}
-                      {!target && (
-                        <Button
-                          disabled={disableAssignment}
-                          onClick={() => {
-                            if (selected) onAssign(role, selected);
-                          }}
-                        >
-                          {t('useSelection')}
-                        </Button>
-                      )}
-                    </Flex>
-                  </Card>
-                );
-              })}
-            </Flex>
-          </ColumnWrapper>
-        </Col>
-      </Row>
+                </Form.Item>
+                {revisionControl}
+              </Form>
+            ) : (
+              configuration(selected, revisionControl)
+            )}
+          </>
+        }
+        footer={
+          target ? (
+            <ModalFooter
+              onCancel={onClose}
+              onOk={() => selected && onAssign(target, selected)}
+              okText={t('useSelection')}
+              okBtnProps={{ disabled: !selected || !!busy || !!error }}
+              style={sourceDrawerFooterStyle}
+            />
+          ) : (
+            importFooter(busy === 'inspect')
+          )
+        }
+      />
     </GSDrawer>
   );
 }

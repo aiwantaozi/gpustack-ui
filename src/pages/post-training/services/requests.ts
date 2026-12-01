@@ -5,6 +5,8 @@ import type {
   CandidateBinding,
   CandidateCapabilities,
   CandidateEvaluation,
+  DatasetBrowseItem,
+  DatasetBrowseSort,
   DatasetInput,
   DatasetPreview,
   DatasetSourceCatalog,
@@ -66,14 +68,15 @@ export const fetchDatasetPreview = (
     skipErrorHandler: true
   });
 
-export const searchDatasetSources = (
+export const browseDatasetSources = (
   provider: DatasetSourceProvider,
   query: string,
+  sort: DatasetBrowseSort,
   signal?: AbortSignal
 ) =>
-  request<string[]>(`${api}/datasets/sources/search`, {
+  request<DatasetBrowseItem[]>(`${api}/datasets/sources/browse`, {
     method: 'POST',
-    data: { provider, query },
+    data: { provider, query, sort },
     signal,
     skipErrorHandler: true
   });

@@ -1,4 +1,10 @@
 export default {
+  'postTraining.dataset.explorer.searchPlaceholder':
+    'Veri kümelerini aramak için {shortcut} tuşuna basın',
+  'postTraining.dataset.explorer.searchAriaLabel': 'Depo veya arama terimi',
+  'postTraining.dataset.explorer.availableSplits':
+    'Kullanılabilir bölümler ({count})',
+  'postTraining.dataset.explorer.useFor': 'Kullanım amacı',
   'postTraining.dataset.explorer.title': 'Veri kümelerine göz at',
   'postTraining.dataset.explorer.searchTitle': 'Veri kümelerini bul',
   'postTraining.dataset.explorer.provider': 'Veri kümesi kaynağı',

@@ -1,4 +1,9 @@
 export default {
+  'postTraining.dataset.explorer.searchPlaceholder':
+    'Type {shortcut} to search datasets',
+  'postTraining.dataset.explorer.searchAriaLabel': 'Repository or search term',
+  'postTraining.dataset.explorer.availableSplits': 'Available splits ({count})',
+  'postTraining.dataset.explorer.useFor': 'Use for',
   'postTraining.dataset.explorer.title': 'Browse datasets',
   'postTraining.dataset.explorer.searchTitle': 'Find datasets',
   'postTraining.dataset.explorer.provider': 'Dataset source',

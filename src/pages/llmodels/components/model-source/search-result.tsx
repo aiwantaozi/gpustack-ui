@@ -20,6 +20,9 @@ interface SearchResultProps {
   loading?: boolean;
   networkError?: boolean;
   isEvaluating?: boolean;
+  emptyDescription?: React.ReactNode;
+  networkErrorDescription?: React.ReactNode;
+  keyboardSelectable?: boolean;
 }
 
 const ItemFileWrapper = styled.div`
@@ -42,7 +45,16 @@ const SpinWrapper = styled.div`
 `;
 
 const SearchResult: React.FC<SearchResultProps> = (props) => {
-  const { resultList, onSelect, isEvaluating, source, networkError } = props;
+  const {
+    resultList,
+    onSelect,
+    isEvaluating,
+    source,
+    networkError,
+    emptyDescription,
+    networkErrorDescription,
+    keyboardSelectable
+  } = props;
   const intl = useIntl();
 
   const handleSelect = (e: any, item: any) => {
@@ -51,7 +63,8 @@ const SearchResult: React.FC<SearchResultProps> = (props) => {
   };
   const handleOnEnter = (e: any, item: any) => {
     e.stopPropagation();
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' || (keyboardSelectable && e.key === ' ')) {
+      if (keyboardSelectable) e.preventDefault();
       onSelect?.(item);
     }
   };
@@ -78,7 +91,8 @@ const SearchResult: React.FC<SearchResultProps> = (props) => {
           description={
             <div className="flex-column gap-4">
               <span>
-                {intl.formatMessage({ id: 'models.search.networkerror' })}
+                {networkErrorDescription ??
+                  intl.formatMessage({ id: 'models.search.networkerror' })}
               </span>
               <span>
                 <span>
@@ -123,10 +137,13 @@ const SearchResult: React.FC<SearchResultProps> = (props) => {
             style={{ color: 'var(--ant-color-text-tertiary)' }}
           ></SearchOutlined>
         }
-        description={intl.formatMessage({ id: 'models.search.noresult' })}
+        description={
+          emptyDescription ??
+          intl.formatMessage({ id: 'models.search.noresult' })
+        }
       />
     );
-  }, [networkError, source, intl]);
+  }, [networkError, networkErrorDescription, emptyDescription, source, intl]);
 
   return (
     <>
@@ -138,6 +155,12 @@ const SearchResult: React.FC<SearchResultProps> = (props) => {
                 {resultList.map((item, index) => (
                   <div
                     key={item.name}
+                    role={keyboardSelectable ? 'button' : undefined}
+                    tabIndex={keyboardSelectable ? 0 : undefined}
+                    aria-label={keyboardSelectable ? item.name : undefined}
+                    aria-pressed={
+                      keyboardSelectable ? item.id === props.current : undefined
+                    }
                     onClick={(e) => handleSelect(e, item)}
                     onKeyDown={(e) => handleOnEnter(e, item)}
                   >

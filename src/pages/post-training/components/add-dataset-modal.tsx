@@ -1,27 +1,27 @@
+import { sourceDrawerFooterStyle } from '@/pages/llmodels/components/source-drawer-layout';
 import {
   BaseSelect,
+  Input as CInput,
   FormDrawer,
   ModalFooter,
   SectionTitle,
+  Select,
   useSubmitLock
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import {
   Alert,
   Button,
-  Card,
   Col,
   Collapse,
   Flex,
   Form,
-  Input,
   Modal,
   Row,
-  Segmented,
   Typography
 } from 'antd';
 import type { RcFile } from 'antd/es/upload';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DatasetFormatError } from '../config/dataset';
 import {
   DatasetHubImportError,
@@ -54,7 +54,6 @@ const providerLabels = {
   huggingface: 'Hugging Face',
   modelscope: 'ModelScope'
 };
-type SourceKind = 'local' | DatasetSourceProvider;
 type SplitMap<T> = Partial<Record<DatasetSplit, T>>;
 
 interface MainSource {
@@ -62,12 +61,8 @@ interface MainSource {
   config?: string;
 }
 
-interface BrowserState {
-  target?: DatasetSplit;
-  provider?: DatasetSourceProvider;
-}
-
 interface Props {
+  provider?: DatasetSourceProvider;
   onClose: () => void;
   onCreated: (dataset: TrainingDataset) => void;
 }
@@ -122,7 +117,11 @@ function selectionLabel(selection: DatasetHubSelection) {
     : (selection.split ?? selection.paths[0]);
 }
 
-export default function AddDatasetModal({ onClose, onCreated }: Props) {
+export default function AddDatasetModal({
+  provider,
+  onClose,
+  onCreated
+}: Props) {
   const intl = useIntl();
   const [modal, modalContext] = Modal.useModal();
   const t = (key: string, values?: Record<string, string>) =>
@@ -134,7 +133,7 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
   );
   const [localOverrides, setLocalOverrides] = useState<SplitMap<boolean>>({});
   const [files, setFiles] = useState<SplitMap<ImportedSplit>>({});
-  const [browser, setBrowser] = useState<BrowserState>();
+  const [overrideRole, setOverrideRole] = useState<DatasetSplit>();
   const [error, setError] = useState('');
   const [missingTrainingFile, setMissingTrainingFile] = useState(false);
   const requests = useRef<SplitMap<AbortController>>({});
@@ -299,7 +298,7 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
     update(role);
   };
 
-  const resetSource = (next?: MainSource) => {
+  const resetSource = (next: MainSource) => {
     for (const controller of Object.values(requests.current))
       controller.abort();
     setMain(next);
@@ -308,7 +307,6 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
     setFiles({});
     setError('');
     setMissingTrainingFile(false);
-    if (!next) return;
     const initial = choicesFor(next).filter((choice) => !choice.disabled);
     const train = initial.find((choice) => choice.selection.split === 'train');
     const validation = initial.find(
@@ -318,40 +316,61 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
     if (validation) void assignHub('validation_rows', validation.selection);
   };
 
-  const switchSource = (next?: MainSource) => {
+  const switchSource = async (next: MainSource) => {
     const hasAssignments =
       Object.values(assignments).some(Boolean) ||
       Object.values(files).some((item) => item?.localFile);
-    if (!hasAssignments) {
-      resetSource(next);
-      return;
+    if (
+      hasAssignments &&
+      !(await modal.confirm({
+        title: t('compact.resetTitle'),
+        content: t('compact.resetBody')
+      }))
+    ) {
+      return false;
     }
-    modal.confirm({
-      title: t('compact.resetTitle'),
-      content: t('compact.resetBody'),
-      onOk: () => resetSource(next)
-    });
+    resetSource(next);
+    return true;
   };
 
-  const chooseRepository = (repository: DatasetHubRepository) => {
-    setBrowser(undefined);
-    if (sameRepository(main?.repo, repository)) return;
-    const cfgs = repository.catalog.configs;
-    switchSource({
-      repo: repository,
-      config: (cfgs.find(({ name }) => name === 'default') ?? cfgs[0])?.name
+  const chooseRepository = async (repo: DatasetHubRepository) => {
+    if (sameRepository(main?.repo, repo)) return true;
+    const configs = repo.catalog.configs;
+    const changed = await switchSource({
+      repo,
+      config: (configs.find(({ name }) => name === 'default') ?? configs[0])
+        ?.name
     });
+    if (changed && !form.getFieldValue('name')?.trim()) {
+      form.setFieldValue(
+        'name',
+        repo.repository.split('/').at(-1)?.slice(0, 120)
+      );
+    }
+    return changed;
   };
 
-  const renderRole = (role: DatasetSplit) => {
+  const renderRole = (
+    role: DatasetSplit,
+    previewSelection?: DatasetHubSelection
+  ) => {
     const selection = assignments[role];
-    const local = !!localOverrides[role] || (!main && !selection);
+    const local = !!localOverrides[role] || (!provider && !selection);
     const selected =
       selection &&
       options.find((item) => sameSelection(item.selection, selection));
     const override = selection && !selected;
+    const preview =
+      previewSelection &&
+      sameRepository(previewSelection.repo, main?.repo) &&
+      !options.some(({ selection: choice }) =>
+        sameSelection(choice, previewSelection)
+      ) &&
+      (!selection || !sameSelection(selection, previewSelection))
+        ? previewSelection
+        : undefined;
     return (
-      <Col key={role} xs={24} sm={8}>
+      <Col key={role} xs={24} sm={provider ? 24 : 8}>
         <DatasetSplitImport
           label={roleLabel(role)}
           split={role}
@@ -380,10 +399,13 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
               )}
               value={selected?.value ?? (override ? 'override' : undefined)}
               allowClear
-              disabled={loading}
+              disabled={loading || (!main && !selection)}
               showSearch={{ optionFilterProp: 'label' }}
               options={[
                 ...options,
+                ...(preview
+                  ? [{ value: 'preview', label: selectionLabel(preview) }]
+                  : []),
                 ...(override
                   ? [
                       {
@@ -398,7 +420,10 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
               onChange={(value) => {
                 if (value === 'override') return;
                 const next = options.find((item) => item.value === value);
-                void assignHub(role, next?.selection);
+                void assignHub(
+                  role,
+                  value === 'preview' ? preview : next?.selection
+                );
               }}
             />
           )}
@@ -451,186 +476,194 @@ export default function AddDatasetModal({ onClose, onCreated }: Props) {
   const cancel = () => {
     if (!loading) onClose();
   };
-  return (
-    <>
-      {modalContext}
-      <FormDrawer
-        open
-        title={t('add')}
-        width="min(820px, 100vw)"
-        onCancel={cancel}
-        footer={
-          <ModalFooter
-            onCancel={cancel}
-            onOk={() => guard(() => form.submit())}
-            loading={loading}
-            okBtnProps={{ disabled: hasFileErrors }}
-            okText={intl.formatMessage({ id: 'common.button.import' })}
-          />
-        }
+  const footer = (inspecting = false) => (
+    <ModalFooter
+      onCancel={cancel}
+      onOk={() => guard(() => form.submit())}
+      loading={loading}
+      okBtnProps={{
+        disabled: hasFileErrors || inspecting || (!!provider && !main)
+      }}
+      okText={intl.formatMessage({ id: 'common.button.import' })}
+      style={provider ? sourceDrawerFooterStyle : undefined}
+    />
+  );
+
+  const renderForm = (
+    previewSelection?: DatasetHubSelection,
+    revisionControl?: ReactNode
+  ) => (
+    <Form
+      form={form}
+      layout="vertical"
+      disabled={loading}
+      onValuesChange={() => setError('')}
+      onFinish={submit}
+      onFinishFailed={release}
+    >
+      <Form.Item
+        name="name"
+        rules={[{ required: true, whitespace: true, max: 120 }]}
       >
-        <Form
-          form={form}
-          layout="vertical"
-          disabled={loading}
-          onValuesChange={() => setError('')}
-          onFinish={submit}
-          onFinishFailed={release}
-        >
-          <Form.Item
-            name="name"
-            label={intl.formatMessage({ id: 'common.table.name' })}
-            rules={[{ required: true, whitespace: true, max: 120 }]}
-          >
-            <Input maxLength={120} />
-          </Form.Item>
-          <SectionTitle className="m-b-8" extra={<DatasetFormatHelp />}>
-            {t('compact.mainSource')}
-          </SectionTitle>
-          <Flex vertical gap="small" className="m-b-16">
-            <Segmented<SourceKind>
-              aria-label={t('compact.mainSource')}
-              value={main?.repo.provider ?? 'local'}
-              disabled={loading}
-              options={[
-                { value: 'local', label: t('catalogLocal') },
-                { value: 'huggingface', label: providerLabels.huggingface },
-                { value: 'modelscope', label: providerLabels.modelscope }
-              ]}
-              onChange={(kind) => {
-                if (kind === 'local') switchSource();
-                else setBrowser({ provider: kind });
-              }}
+        <CInput.Input
+          label={intl.formatMessage({ id: 'common.table.name' })}
+          maxLength={120}
+          required
+        />
+      </Form.Item>
+      {provider ? (
+        <>
+          <Form.Item>
+            <Select
+              label={intl.formatMessage({ id: 'models.form.source' })}
+              value={provider}
+              options={[{ value: provider, label: providerLabels[provider] }]}
+              required
+              disabled
             />
-            {main ? (
-              <Card size="small">
-                <Flex align="center" justify="space-between" wrap gap="small">
-                  <Flex vertical>
-                    <Typography.Text
-                      strong
-                      style={{ overflowWrap: 'anywhere' }}
-                    >
-                      {main.repo.repository}
-                    </Typography.Text>
-                    <Typography.Text
-                      type="secondary"
-                      title={main.repo.catalog.revision}
-                    >
-                      {providerLabels[main.repo.provider]} ·{' '}
-                      {main.repo.catalog.revision.slice(0, 8)}
-                    </Typography.Text>
-                  </Flex>
-                  <Button
-                    size="small"
-                    disabled={loading}
-                    onClick={() => setBrowser({})}
-                  >
-                    {t('compact.browse')}
-                  </Button>
-                </Flex>
-              </Card>
-            ) : (
-              <Typography.Text type="secondary">
-                {t('inputFormats')}
-              </Typography.Text>
-            )}
-          </Flex>
+          </Form.Item>
+          <Form.Item>
+            <CInput.Input
+              label={intl.formatMessage({ id: 'models.form.repoid' })}
+              value={main?.repo.repository}
+              required
+              disabled
+            />
+          </Form.Item>
           {!!main?.repo.catalog.configs.length && (
-            <Form.Item
-              label={t('compact.subset')}
-              htmlFor="dataset-shared-subset"
-            >
-              <BaseSelect
-                id="dataset-shared-subset"
+            <Form.Item>
+              <Select
+                label={t('compact.subset')}
                 value={main.config}
-                disabled={loading}
                 options={main.repo.catalog.configs.map(({ name }) => ({
                   value: name,
                   label: name
                 }))}
-                onChange={(config) => switchSource({ repo: main.repo, config })}
+                onChange={(config: string) => {
+                  if (config !== main.config)
+                    void switchSource({ repo: main.repo, config });
+                }}
               />
             </Form.Item>
           )}
-          <Row gutter={[12, 0]}>{splits.map(renderRole)}</Row>
-          <Collapse
-            size="small"
-            className="m-b-16"
-            items={[
-              {
-                key: 'sources',
-                label: t('compact.advanced'),
-                children: (
-                  <Row gutter={[12, 12]}>
-                    {splits.map((role) => (
-                      <Col key={role} xs={24} sm={8}>
-                        <Flex vertical gap="small">
-                          <Typography.Text strong>
-                            {roleLabel(role)}
-                          </Typography.Text>
-                          <Flex wrap gap="small">
+        </>
+      ) : (
+        <>
+          <SectionTitle className="m-b-8" extra={<DatasetFormatHelp />}>
+            {t('catalogLocal')}
+          </SectionTitle>
+          <Typography.Paragraph type="secondary">
+            {t('inputFormats')}
+          </Typography.Paragraph>
+        </>
+      )}
+      <Row gutter={[12, 0]}>
+        {splits.map((role) => renderRole(role, previewSelection))}
+      </Row>
+      <Collapse
+        size="small"
+        className="m-b-16"
+        items={[
+          {
+            key: 'sources',
+            label: t('compact.advanced'),
+            children: (
+              <>
+                {revisionControl}
+                <Row gutter={[12, 12]}>
+                  {splits.map((role) => (
+                    <Col key={role} xs={24} sm={provider ? 24 : 8}>
+                      <Flex vertical gap="small">
+                        <Typography.Text strong>
+                          {roleLabel(role)}
+                        </Typography.Text>
+                        <Flex wrap gap="small">
+                          <Button
+                            size="small"
+                            disabled={loading}
+                            onClick={() => setOverrideRole(role)}
+                          >
+                            {t('compact.browseOverride')}
+                          </Button>
+                          {((main && !localOverrides[role]) ||
+                            assignments[role]) && (
                             <Button
                               size="small"
                               disabled={loading}
-                              onClick={() => setBrowser({ target: role })}
+                              onClick={() => assignLocal(role)}
                             >
-                              {t('compact.browseOverride')}
+                              {t('catalogLocal')}
                             </Button>
-                            {((main && !localOverrides[role]) ||
-                              assignments[role]) && (
-                              <Button
-                                size="small"
-                                disabled={loading}
-                                onClick={() => assignLocal(role)}
-                              >
-                                {t('catalogLocal')}
-                              </Button>
-                            )}
-                            {main && localOverrides[role] && (
-                              <Button
-                                size="small"
-                                disabled={loading}
-                                onClick={() => void assignHub(role)}
-                              >
-                                {t('compact.useMainSource')}
-                              </Button>
-                            )}
-                          </Flex>
+                          )}
+                          {main && localOverrides[role] && (
+                            <Button
+                              size="small"
+                              disabled={loading}
+                              onClick={() => void assignHub(role)}
+                            >
+                              {t('compact.useMainSource')}
+                            </Button>
+                          )}
                         </Flex>
-                      </Col>
-                    ))}
-                  </Row>
-                )
-              }
-            ]}
-          />
-          {overlap && (
-            <Alert
-              type="error"
-              showIcon
-              message={t('compact.overlap', {
-                first: roleLabel(overlap[0]),
-                second: roleLabel(overlap[1])
-              })}
-            />
-          )}
-          {error && <Alert type="error" showIcon message={error} />}
-        </Form>
-      </FormDrawer>
-      {browser && (
-        <DatasetSourceBrowser
-          initial={
-            (browser.target && assignments[browser.target]?.repo) || main?.repo
+                      </Flex>
+                    </Col>
+                  ))}
+                </Row>
+              </>
+            )
           }
-          initialProvider={browser.provider}
-          target={browser.target}
-          assignments={assignments}
+        ]}
+      />
+      {overlap && (
+        <Alert
+          type="error"
+          showIcon
+          message={t('compact.overlap', {
+            first: roleLabel(overlap[0]),
+            second: roleLabel(overlap[1])
+          })}
+        />
+      )}
+      {error && <Alert type="error" showIcon message={error} />}
+    </Form>
+  );
+
+  return (
+    <>
+      {modalContext}
+      {provider ? (
+        <DatasetSourceBrowser
+          initial={main?.repo}
+          initialProvider={provider}
+          onChooseRepository={chooseRepository}
+          onAssign={assignHub}
+          onClose={cancel}
+          configuration={renderForm}
+          importFooter={footer}
+        />
+      ) : (
+        <FormDrawer
+          open
+          title={t('add')}
+          width="min(820px, 100vw)"
+          onCancel={cancel}
+          footer={footer()}
+        >
+          {renderForm()}
+        </FormDrawer>
+      )}
+      {overrideRole && (
+        <DatasetSourceBrowser
+          initial={assignments[overrideRole]?.repo ?? main?.repo}
+          target={overrideRole}
           onChooseRepository={chooseRepository}
           onAssign={(role, selection) => {
-            setBrowser(undefined);
+            setOverrideRole(undefined);
             void assignHub(role, selection);
           }}
-          onClose={() => setBrowser(undefined)}
+          onClose={() => setOverrideRole(undefined)}
+          configuration={renderForm}
+          importFooter={footer}
         />
       )}
     </>

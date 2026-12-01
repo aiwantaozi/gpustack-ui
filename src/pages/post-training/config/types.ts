@@ -24,6 +24,13 @@ export interface TrainingRow {
 
 export type DatasetSplit = 'rows' | 'validation_rows' | 'evaluation_rows';
 export type DatasetSourceProvider = 'huggingface' | 'modelscope';
+export type DatasetBrowseSort = 'trending' | 'likes' | 'downloads' | 'updated';
+export interface DatasetBrowseItem {
+  repository: string;
+  likes?: number | null;
+  downloads?: number | null;
+  updated_at?: string | null;
+}
 export interface DatasetSourcePart {
   path: string;
   sha256: string;
@@ -56,6 +63,7 @@ export interface DatasetCatalogConfig {
 }
 export interface DatasetSourceCatalog extends DatasetSourceFiles {
   configs: DatasetCatalogConfig[];
+  file_sizes?: Record<string, number>;
   readme?: string | null;
 }
 export interface DatasetHubRepository {

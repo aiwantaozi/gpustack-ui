@@ -1,4 +1,9 @@
 export default {
+  'postTraining.dataset.explorer.searchPlaceholder':
+    '按 {shortcut} 聚焦数据集搜索',
+  'postTraining.dataset.explorer.searchAriaLabel': '数据集仓库或搜索关键词',
+  'postTraining.dataset.explorer.availableSplits': '可用划分（{count}）',
+  'postTraining.dataset.explorer.useFor': '用作',
   'postTraining.dataset.explorer.title': '浏览数据集',
   'postTraining.dataset.explorer.searchTitle': '查找数据集',
   'postTraining.dataset.explorer.provider': '数据集来源',

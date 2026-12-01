@@ -1,4 +1,10 @@
 export default {
+  'postTraining.dataset.explorer.searchPlaceholder':
+    'Нажмите {shortcut}, чтобы найти набор данных',
+  'postTraining.dataset.explorer.searchAriaLabel': 'Репозиторий или запрос',
+  'postTraining.dataset.explorer.availableSplits':
+    'Доступные разбиения ({count})',
+  'postTraining.dataset.explorer.useFor': 'Использовать для',
   'postTraining.dataset.explorer.title': 'Обзор наборов данных',
   'postTraining.dataset.explorer.searchTitle': 'Поиск наборов данных',
   'postTraining.dataset.explorer.provider': 'Источник наборов данных',

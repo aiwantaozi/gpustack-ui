@@ -1,4 +1,19 @@
 export default {
+  'postTraining.deployment.action': '成果物からデプロイ',
+  'postTraining.deployment.created': 'デプロイメントを作成しました',
+  'postTraining.deployment.route': 'LoRA 推論ルート',
+  'postTraining.deployment.routeUnavailable':
+    'LoRA 推論ルートを利用できません。',
+  'postTraining.deployment.checkFailed':
+    'デプロイの準備状況を確認できませんでした。',
+  'postTraining.deployment.unavailable': 'この学習成果物はデプロイできません。',
+  'postTraining.deployment.createFailed':
+    'デプロイメントを作成できませんでした。',
+  'postTraining.deployment.memory': 'GPU メモリ使用率',
+  'postTraining.deployment.memoryRange':
+    '0.05 から 0.95 までの数値を入力してください。',
+  'postTraining.job.resumeConfirm':
+    '保存済みのチェックポイントからこのジョブを再開しますか？',
   'postTraining.metrics.labels.training': '学習',
   'postTraining.metrics.labels.validation': '検証',
   'postTraining.metrics.labels.loss': '損失',

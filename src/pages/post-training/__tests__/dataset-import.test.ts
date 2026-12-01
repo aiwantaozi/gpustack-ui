@@ -40,6 +40,28 @@ test('loads canonical JSON arrays without requiring column mapping', () => {
   assert.deepEqual(trainingRowsFromFile(file, true), rows);
 });
 
+test('imports held-out evaluation exports without mapping columns', () => {
+  const rows = [
+    {
+      messages: [
+        { role: 'system', content: 'Evaluate the response.' },
+        { role: 'user', content: '问题\nSecond line' }
+      ],
+      answer: 'Saved reference\nSecond line',
+      group: 'arithmetic',
+      critical: true
+    },
+    {
+      messages: [{ role: 'user', content: 'Other prompt' }],
+      answer: 'Other saved reference'
+    }
+  ];
+  const content = rows.map((row) => JSON.stringify(row)).join('\n') + '\n';
+  const file = parseDatasetFile(content, 'evaluation-1-held-out.jsonl');
+  assert.equal(defaultColumnMapping(file), undefined);
+  assert.deepEqual(trainingRowsFromFile(file, true), rows);
+});
+
 test('maps a dataset with custom DPO field names and preserves held-out validation', () => {
   const file = parseDatasetFile(
     '{"request":"Ask a question","good":"Answer","bad":"Refuse"}',

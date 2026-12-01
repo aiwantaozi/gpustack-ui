@@ -1,4 +1,19 @@
 export default {
+  'postTraining.deployment.action': 'Eğitim çıktısından dağıt',
+  'postTraining.deployment.created': 'Dağıtım oluşturuldu',
+  'postTraining.deployment.route': 'LoRA çıkarım rotası',
+  'postTraining.deployment.routeUnavailable':
+    'LoRA çıkarım rotası kullanılamıyor.',
+  'postTraining.deployment.checkFailed':
+    'Dağıtımın hazır olup olmadığı kontrol edilemedi.',
+  'postTraining.deployment.unavailable':
+    'Bu eğitim çıktısı dağıtıma uygun değil.',
+  'postTraining.deployment.createFailed': 'Dağıtım oluşturulamadı.',
+  'postTraining.deployment.memory': 'GPU bellek kullanım oranı',
+  'postTraining.deployment.memoryRange':
+    '0.05 ile 0.95 arasında bir sayı girin.',
+  'postTraining.job.resumeConfirm':
+    'Bu görev kayıtlı kontrol noktasından devam etsin mi?',
   'postTraining.metrics.labels.training': 'Eğitim',
   'postTraining.metrics.labels.validation': 'Doğrulama',
   'postTraining.metrics.labels.loss': 'Kayıp',

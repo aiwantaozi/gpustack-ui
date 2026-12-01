@@ -1,4 +1,18 @@
 export default {
+  'postTraining.deployment.action': 'Deploy from artifact',
+  'postTraining.deployment.created': 'Deployment created',
+  'postTraining.deployment.route': 'LoRA inference route',
+  'postTraining.deployment.routeUnavailable':
+    'LoRA inference route unavailable.',
+  'postTraining.deployment.checkFailed':
+    'Could not check deployment readiness.',
+  'postTraining.deployment.unavailable':
+    'This training artifact is unavailable for deployment.',
+  'postTraining.deployment.createFailed': 'Could not create the deployment.',
+  'postTraining.deployment.memory': 'GPU memory utilization',
+  'postTraining.deployment.memoryRange': 'Enter a number from 0.05 to 0.95.',
+  'postTraining.job.resumeConfirm':
+    'Resume this job from its saved checkpoint?',
   'postTraining.metrics.labels.training': 'Training',
   'postTraining.metrics.labels.validation': 'Validation',
   'postTraining.metrics.labels.loss': 'Loss',

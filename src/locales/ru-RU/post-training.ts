@@ -1,4 +1,18 @@
 export default {
+  'postTraining.deployment.action': 'Развернуть из артефакта',
+  'postTraining.deployment.created': 'Развёртывание создано',
+  'postTraining.deployment.route': 'Маршрут инференса LoRA',
+  'postTraining.deployment.routeUnavailable':
+    'Маршрут инференса LoRA недоступен.',
+  'postTraining.deployment.checkFailed':
+    'Не удалось проверить готовность к развёртыванию.',
+  'postTraining.deployment.unavailable':
+    'Этот артефакт обучения недоступен для развёртывания.',
+  'postTraining.deployment.createFailed': 'Не удалось создать развёртывание.',
+  'postTraining.deployment.memory': 'Доля используемой памяти GPU',
+  'postTraining.deployment.memoryRange': 'Введите число от 0.05 до 0.95.',
+  'postTraining.job.resumeConfirm':
+    'Возобновить задание с сохранённой контрольной точки?',
   'postTraining.metrics.labels.training': 'Обучение',
   'postTraining.metrics.labels.validation': 'Валидация',
   'postTraining.metrics.labels.loss': 'Потери',

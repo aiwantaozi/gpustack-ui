@@ -18,6 +18,9 @@ import type {
   EvaluationOutcome,
   TrainingCandidate,
   TrainingDataset,
+  TrainingDeployment,
+  TrainingDeploymentInput,
+  TrainingDeploymentReadiness,
   TrainingJob,
   TrainingJobInput,
   TrainingMetric,
@@ -172,6 +175,36 @@ export const fetchJob = (id: number, signal?: AbortSignal) =>
     signal,
     skipErrorHandler: true
   });
+
+export const fetchTrainingDeploymentReadiness = (
+  id: number,
+  signal?: AbortSignal
+) =>
+  request<TrainingDeploymentReadiness>(`${api}/jobs/${id}/deployment`, {
+    method: 'GET',
+    signal,
+    skipErrorHandler: true
+  });
+
+export function createTrainingDeployment(
+  id: number,
+  input: TrainingDeploymentInput
+) {
+  const version = input.backend_version?.trim();
+  return request<TrainingDeployment>(`${api}/jobs/${id}/deployment`, {
+    method: 'POST',
+    data: {
+      name: input.name.trim(),
+      ...(version ? { backend_version: version } : {}),
+      ...(input.gpu_memory_utilization == null
+        ? {}
+        : {
+            gpu_memory_utilization: input.gpu_memory_utilization
+          })
+    },
+    skipErrorHandler: true
+  });
+}
 
 export const fetchMetrics = (id: number, signal?: AbortSignal) =>
   request<TrainingMetric[]>(`${api}/jobs/${id}/metrics`, {

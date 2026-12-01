@@ -187,6 +187,28 @@ export interface TrainingJob extends TrainingJobInput {
   updated_at: string;
 }
 
+export interface TrainingDeploymentReadiness {
+  deployable: boolean;
+  reason: string | null;
+  default_name: string;
+  cluster_id: number | null;
+  cluster_name: string | null;
+  base_model: string;
+  backend: 'vLLM';
+}
+
+export interface TrainingDeploymentInput {
+  name: string;
+  backend_version?: string;
+  gpu_memory_utilization?: number;
+}
+
+export interface TrainingDeployment {
+  model_id: number;
+  model_name: string;
+  route_name: string | null;
+}
+
 export interface TrainingMetric {
   seq: number;
   attempt: number;

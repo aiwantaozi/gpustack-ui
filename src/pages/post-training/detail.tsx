@@ -1,11 +1,10 @@
-import { GPUSTACK_API_BASE_URL } from '@/config/settings';
 import PageBox from '@/pages/_components/page-box';
-import { createEvaluationPath } from '@/pages/evaluations/config';
 import {
   ArrowLeftOutlined,
   CopyOutlined,
   DownloadOutlined,
-  ReloadOutlined
+  ReloadOutlined,
+  RocketOutlined
 } from '@ant-design/icons';
 import { ThemeTag } from '@gpustack/core-ui';
 import { Link, useIntl, useLocation, useNavigate, useParams } from '@umijs/max';
@@ -25,10 +24,19 @@ import {
 import { useRef, useState } from 'react';
 import AddJobModal from './components/add-job-modal';
 import Candidate from './components/candidate';
+import DeployArtifactModal from './components/deploy-artifact-modal';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
 import TrainingLogs from './components/training-logs';
 import Trajectories from './components/trajectories';
+import {
+  hasTrainingArtifact,
+  jobLifecycleAction,
+  trainingArtifactPath,
+  trainingJobEvaluationPath,
+  trainingJobPath,
+  type JobLifecycleAction
+} from './config/job-actions';
 import {
   trainingOptionGroups,
   trainingOptionMessage
@@ -68,7 +76,8 @@ export default function PostTrainingDetail() {
     trajectoriesFailed: boolean;
   }>();
   const [failedId, setFailedId] = useState<number>();
-  const [pending, setPending] = useState<'cancel' | 'resume'>();
+  const [pending, setPending] = useState<JobLifecycleAction>();
+  const [deployJobId, setDeployJobId] = useState<number>();
   const [copySource, setCopySource] = useState<TrainingJob>();
   const copyCatalog = useRequest(
     async () => {
@@ -143,9 +152,9 @@ export default function PostTrainingDetail() {
     : '/models/post-training';
   const selectedTab = tabQuery.get('tab');
   const availableTabs = ['overview', 'metrics', 'logs'];
+  const hasArtifact = job && hasTrainingArtifact(job);
   if (job?.recipe === 'agentic-grpo') availableTabs.push('trajectories');
-  if (job?.state === 'succeeded' && job.artifact)
-    availableTabs.push('candidate');
+  if (hasArtifact) availableTabs.push('candidate');
   const activeTab =
     selectedTab && availableTabs.includes(selectedTab)
       ? selectedTab
@@ -159,26 +168,15 @@ export default function PostTrainingDetail() {
   const copyRecipeAvailable = copyCatalog.data?.recipes.some(
     (recipe) => recipe.id === sourceInView?.recipe
   );
-  const evaluationParams = new URLSearchParams();
-  if (job?.state === 'succeeded' && job.artifact)
-    evaluationParams.set('job_id', String(job.id));
-  if (job?.evaluation_row_count)
-    evaluationParams.set('dataset_id', String(job.dataset_id));
-  const evaluationQuery = evaluationParams.toString();
   const optionsRecipe =
     job?.recipe === 'opd' || job?.recipe === 'dpo' ? job.recipe : undefined;
   const options:
     | Partial<OpdTrainingOptions & DpoTrainingOptions>
     | null
     | undefined = optionsRecipe ? job?.[`${optionsRecipe}_options`] : undefined;
-  const canCancel =
-    job?.state === 'queued' ||
-    job?.state === 'claimed' ||
-    job?.state === 'running';
-  const canResume =
-    (job?.state === 'cancelled' || job?.state === 'failed') && !!job.checkpoint;
+  const lifecycleAction = job && jobLifecycleAction(job);
 
-  const update = async (action: 'cancel' | 'resume') => {
+  const update = async (action: JobLifecycleAction) => {
     if (changing.current) return;
     changing.current = true;
     setPending(action);
@@ -272,9 +270,9 @@ export default function PostTrainingDetail() {
               >
                 {intl.formatMessage({ id: 'common.button.refresh' })}
               </Button>
-              {job?.state === 'succeeded' && job.artifact && (
+              {hasArtifact && (
                 <Button
-                  href={`/${GPUSTACK_API_BASE_URL}/post-training/jobs/${job.id}/artifact`}
+                  href={trainingArtifactPath(job.id)}
                   download
                   icon={<DownloadOutlined />}
                 >
@@ -295,34 +293,34 @@ export default function PostTrainingDetail() {
               )}
               {job && (
                 <Button
-                  onClick={() =>
-                    navigate(
-                      evaluationQuery
-                        ? `${createEvaluationPath}?${evaluationQuery}`
-                        : createEvaluationPath
-                    )
-                  }
+                  onClick={() => navigate(trainingJobEvaluationPath(job))}
                 >
                   {intl.formatMessage({ id: 'evaluations.create' })}
                 </Button>
               )}
-              {canCancel && (
+              {lifecycleAction && (
                 <Popconfirm
-                  title={t('job.cancelConfirm')}
-                  onConfirm={() => update('cancel')}
+                  title={t(`job.${lifecycleAction}Confirm`)}
+                  okText={t(`job.${lifecycleAction}`)}
+                  okButtonProps={{ danger: lifecycleAction === 'cancel' }}
+                  onConfirm={() => update(lifecycleAction)}
                 >
-                  <Button danger loading={pending === 'cancel'}>
-                    {t('job.cancel')}
+                  <Button
+                    type={lifecycleAction === 'resume' ? 'primary' : 'default'}
+                    danger={lifecycleAction === 'cancel'}
+                    loading={pending === lifecycleAction}
+                  >
+                    {t(`job.${lifecycleAction}`)}
                   </Button>
                 </Popconfirm>
               )}
-              {canResume && (
+              {hasArtifact && (
                 <Button
                   type="primary"
-                  loading={pending === 'resume'}
-                  onClick={() => void update('resume')}
+                  icon={<RocketOutlined />}
+                  onClick={() => setDeployJobId(job.id)}
                 >
-                  {t('job.resume')}
+                  {t('deployment.action')}
                 </Button>
               )}
             </Flex>
@@ -332,6 +330,13 @@ export default function PostTrainingDetail() {
           <Alert showIcon type="error" message={t('job.loadFailed')} />
         )}
         {validId && failedId !== jobId && !job && <Skeleton active />}
+        {deployJobId === jobId && (
+          <DeployArtifactModal
+            key={jobId}
+            jobId={jobId}
+            onClose={() => setDeployJobId(undefined)}
+          />
+        )}
         {sourceInView && copyCatalog.error && (
           <Alert showIcon type="error" message={t('job.copyLoadFailed')} />
         )}
@@ -351,12 +356,7 @@ export default function PostTrainingDetail() {
             onClose={() => setCopySource(undefined)}
             onCreated={(created) => {
               setCopySource(undefined);
-              navigate({
-                pathname: `/models/post-training/${created.id}`,
-                search: backSearch
-                  ? new URLSearchParams({ backSearch }).toString()
-                  : ''
-              });
+              navigate(trainingJobPath(created.id, backSearch ?? ''));
             }}
           />
         )}
@@ -557,7 +557,7 @@ export default function PostTrainingDetail() {
                       }
                     ]
                   : []),
-                ...(job.state === 'succeeded' && job.artifact
+                ...(hasArtifact
                   ? [
                       {
                         key: 'candidate',

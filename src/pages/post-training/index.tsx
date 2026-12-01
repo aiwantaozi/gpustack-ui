@@ -16,8 +16,8 @@ import {
   useBodyScroll
 } from '@gpustack/core-ui';
 import { Link, useIntl, useLocation, useNavigate } from '@umijs/max';
-import { useDebounce } from 'ahooks';
-import { Alert, Button, Flex, Typography } from 'antd';
+import { useDebounce, useUnmountedRef } from 'ahooks';
+import { Alert, App, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import AddDatasetModal from './components/add-dataset-modal';
 import AddJobModal from './components/add-job-modal';
@@ -25,7 +25,15 @@ import DatasetLifecycleModal, {
   type DatasetAction
 } from './components/dataset-lifecycle-modal';
 import DatasetPreview from './components/dataset-preview';
+import DeployArtifactModal from './components/deploy-artifact-modal';
+import JobActions from './components/job-actions';
 import JobStatus from './components/job-status';
+import {
+  trainingJobEvaluationPath,
+  trainingJobPath,
+  type JobAction,
+  type JobLifecycleAction
+} from './config/job-actions';
 import type {
   DatasetSourceProvider,
   DatasetSplit,
@@ -34,16 +42,15 @@ import type {
   TrainingJob,
   TrainingRecipe
 } from './config/types';
-import { fetchDatasets, fetchJobs, fetchRecipes } from './services/requests';
+import {
+  changeJob,
+  fetchDatasets,
+  fetchJobs,
+  fetchRecipes
+} from './services/requests';
 import useVisibleRefresh from './services/use-visible-refresh';
 
 const jobPageSize = 20;
-const jobRoute = (id: number, search: string) => {
-  const path = `/models/post-training/${id}`;
-  return search
-    ? `${path}?${new URLSearchParams({ backSearch: search })}`
-    : path;
-};
 type JobPage = { key: string; rows: TrainingJob[]; failed?: boolean };
 type Catalog = {
   recipes?: TrainingRecipe[];
@@ -55,7 +62,8 @@ type Editor =
   | { type: 'dataset'; provider?: DatasetSourceProvider }
   | { type: 'preview'; dataset: TrainingDataset }
   | { type: 'lifecycle'; action: DatasetAction; dataset: TrainingDataset }
-  | { type: 'job'; datasetId?: number };
+  | { type: 'job'; datasetId?: number; sourceJob?: TrainingJob }
+  | { type: 'deploy'; jobId: number };
 
 function datasetSourceLabel(dataset: TrainingDataset) {
   const splits: { split: DatasetSplit; count: number }[] = [
@@ -102,6 +110,8 @@ function TrainingCatalog({
 }) {
   const intl = useIntl();
   const navigate = useNavigate();
+  const { message, modal } = App.useApp();
+  const unmounted = useUnmountedRef();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const lifecycle = (id: string) => t(`dataset.lifecycle.${id}`);
   const label = (id: string) => intl.formatMessage({ id });
@@ -159,7 +169,7 @@ function TrainingCatalog({
     return () => catalogRequest.current?.abort();
   }, []);
 
-  const { reload: reloadJobs } = useVisibleRefresh(
+  const { reload: reloadJobs, cancel: cancelJobsRefresh } = useVisibleRefresh(
     isDatasets ? 'datasets' : jobKey,
     async (signal) => {
       if (isDatasets) return;
@@ -222,6 +232,69 @@ function TrainingCatalog({
   };
   const date = (value: string) =>
     intl.formatDate(value, { dateStyle: 'short', timeStyle: 'short' });
+
+  const confirmJobChange = (job: TrainingJob, action: JobLifecycleAction) => {
+    modal.confirm({
+      title: t(`job.${action}Confirm`),
+      content: job.name,
+      okText: t(`job.${action}`),
+      okButtonProps: { danger: action === 'cancel' },
+      onOk: async () => {
+        try {
+          const updated = await changeJob(job.id, action);
+          if (unmounted.current) return;
+          cancelJobsRefresh();
+          setJobPage(
+            (previous) =>
+              previous && {
+                ...previous,
+                rows: previous.rows.map((row) =>
+                  row.id === job.id ? updated : row
+                )
+              }
+          );
+        } catch {
+          // The shared request handler displays the backend error.
+        } finally {
+          if (!unmounted.current) void reloadJobs();
+        }
+      }
+    });
+  };
+
+  const handleJobAction = (
+    action: Exclude<JobAction, 'download'>,
+    job: TrainingJob
+  ) => {
+    switch (action) {
+      case 'deploy':
+        begin({ type: 'deploy', jobId: job.id });
+        break;
+      case 'logs':
+        navigate(trainingJobPath(job.id, jobSearch, 'logs'));
+        break;
+      case 'evaluate':
+        navigate(trainingJobEvaluationPath(job));
+        break;
+      case 'copy':
+        if (!activeDatasets || !catalog.recipes) {
+          void message.error(t('job.copyLoadFailed'));
+          loadCatalog();
+        } else if (
+          !catalog.recipes.some((recipe) => recipe.id === job.recipe)
+        ) {
+          void message.warning(t('job.copyRecipeUnavailable'));
+        } else {
+          begin({ type: 'job', sourceJob: job });
+        }
+        break;
+      case 'cancel':
+      case 'resume':
+        confirmJobChange(job, action);
+        break;
+    }
+  };
+
   const jobColumns = [
     {
       title: label('common.table.name'),
@@ -229,7 +302,7 @@ function TrainingCatalog({
       minWidth: 190,
       render: (name: string, job: TrainingJob) => (
         <AutoTooltip ghost title={name}>
-          <Link to={jobRoute(job.id, jobSearch)}>{name}</Link>
+          <Link to={trainingJobPath(job.id, jobSearch)}>{name}</Link>
         </AutoTooltip>
       )
     },
@@ -261,6 +334,16 @@ function TrainingCatalog({
       dataIndex: 'created_at',
       minWidth: 150,
       render: date
+    },
+    {
+      title: t('action'),
+      dataIndex: 'action',
+      align: 'right' as const,
+      minWidth: 104,
+      width: 104,
+      render: (_: unknown, job: TrainingJob) => (
+        <JobActions job={job} onAction={handleJobAction} />
+      )
     }
   ];
 
@@ -576,12 +659,16 @@ function TrainingCatalog({
           datasets={activeDatasets}
           recipes={catalog.recipes}
           datasetId={editor.datasetId}
+          sourceJob={editor.sourceJob}
           onClose={close}
           onCreated={(job) => {
             close();
-            navigate(jobRoute(job.id, isDatasets ? '' : query.trim()));
+            navigate(trainingJobPath(job.id, isDatasets ? '' : query.trim()));
           }}
         />
+      )}
+      {editor?.type === 'deploy' && (
+        <DeployArtifactModal jobId={editor.jobId} onClose={close} />
       )}
     </PageBox>
   );

@@ -182,6 +182,25 @@ export default {
     'GRPO eğitim ve doğrulama satırları için referans yanıt gerekir.',
   'postTraining.job.sftHelp':
     'SFT eğitim ve doğrulama konuşmaları bir assistant mesajıyla bitmelidir.',
+  'postTraining.opd.advanced': 'Gelişmiş parametreler',
+  'postTraining.opd.optimizer': 'Optimizasyon',
+  'postTraining.opd.lora': 'LoRA',
+  'postTraining.opd.sampling': 'Örnekleme',
+  'postTraining.opd.loss': 'Damıtma kaybı',
+  'postTraining.opd.memoryHelp':
+    'Daha büyük gruplar ve daha uzun yanıtlar daha fazla GPU belleği kullanır.',
+  'postTraining.opd.range': 'Aralık {min}–{max}',
+  'postTraining.opd.learning_rate': 'Öğrenme hızı',
+  'postTraining.opd.per_device_train_batch_size': 'GPU başına grup boyutu',
+  'postTraining.opd.gradient_accumulation_steps': 'Gradyan biriktirme adımları',
+  'postTraining.opd.lora_rank': 'LoRA derecesi',
+  'postTraining.opd.lora_alpha': 'LoRA Alfa',
+  'postTraining.opd.max_completion_length': 'En fazla yanıt tokeni',
+  'postTraining.opd.temperature': 'Sıcaklık',
+  'postTraining.opd.top_p': 'Top-p',
+  'postTraining.opd.beta': 'Kayıp katsayısı β',
+  'postTraining.opd.betaHelp':
+    '0 ileri KL, 0.5 Jensen–Shannon sapması ve 1 ters KL kullanır.',
   'postTraining.job.opdHelp':
     'Eğitim ve doğrulama için istemler kullanın. Her konuşma bir kullanıcı mesajıyla bitmelidir.',
   'postTraining.job.clustersFailed':

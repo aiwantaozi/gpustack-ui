@@ -107,12 +107,25 @@ export interface TrainingDataset {
   sources?: Partial<Record<DatasetSplit, DatasetSource>> | null;
 }
 
+export interface OpdTrainingOptions {
+  learning_rate: number;
+  per_device_train_batch_size: number;
+  gradient_accumulation_steps: number;
+  lora_rank: number;
+  lora_alpha: number;
+  max_completion_length: number;
+  temperature: number;
+  top_p: number;
+  beta: number;
+}
+
 export interface TrainingRecipe {
   id: string;
   name: string;
   model_id: string;
   model_ids?: string[];
   teacher_model_id?: string | null;
+  opd_options?: OpdTrainingOptions | null;
 }
 
 export type TrainingState =
@@ -131,6 +144,7 @@ export interface TrainingJobInput {
   model_id?: string;
   max_steps: number;
   cluster_id?: number;
+  opd_options?: OpdTrainingOptions | null;
 }
 
 export interface TrainingJob extends TrainingJobInput {

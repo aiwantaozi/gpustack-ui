@@ -178,6 +178,25 @@ export default {
     'GRPO training and validation rows need a reference answer.',
   'postTraining.job.sftHelp':
     'SFT training and validation conversations must end with an assistant message.',
+  'postTraining.opd.advanced': 'Advanced parameters',
+  'postTraining.opd.optimizer': 'Optimization',
+  'postTraining.opd.lora': 'LoRA',
+  'postTraining.opd.sampling': 'Sampling',
+  'postTraining.opd.loss': 'Distillation loss',
+  'postTraining.opd.memoryHelp':
+    'Larger batches and longer generations use more GPU memory.',
+  'postTraining.opd.range': 'Range {min}–{max}',
+  'postTraining.opd.learning_rate': 'Learning rate',
+  'postTraining.opd.per_device_train_batch_size': 'Batch size per GPU',
+  'postTraining.opd.gradient_accumulation_steps': 'Gradient accumulation steps',
+  'postTraining.opd.lora_rank': 'LoRA rank',
+  'postTraining.opd.lora_alpha': 'LoRA alpha',
+  'postTraining.opd.max_completion_length': 'Maximum completion tokens',
+  'postTraining.opd.temperature': 'Temperature',
+  'postTraining.opd.top_p': 'Top-p',
+  'postTraining.opd.beta': 'Loss coefficient β',
+  'postTraining.opd.betaHelp':
+    '0 uses forward KL, 0.5 uses Jensen–Shannon divergence, and 1 uses reverse KL.',
   'postTraining.job.opdHelp':
     'Use prompts for training and validation. Each conversation must end with a user message.',
   'postTraining.job.clustersFailed':

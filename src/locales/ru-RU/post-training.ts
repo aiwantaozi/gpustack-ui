@@ -185,6 +185,25 @@ export default {
     'Для строк обучения и валидации GRPO нужны эталонные ответы.',
   'postTraining.job.sftHelp':
     'Диалоги обучения и валидации SFT должны завершаться сообщением assistant.',
+  'postTraining.opd.advanced': 'Расширенные параметры',
+  'postTraining.opd.optimizer': 'Оптимизация',
+  'postTraining.opd.lora': 'LoRA',
+  'postTraining.opd.sampling': 'Сэмплирование',
+  'postTraining.opd.loss': 'Потери дистилляции',
+  'postTraining.opd.memoryHelp':
+    'Большие пакеты и длинные ответы требуют больше памяти GPU.',
+  'postTraining.opd.range': 'Диапазон {min}–{max}',
+  'postTraining.opd.learning_rate': 'Скорость обучения',
+  'postTraining.opd.per_device_train_batch_size': 'Размер пакета на GPU',
+  'postTraining.opd.gradient_accumulation_steps': 'Шаги накопления градиента',
+  'postTraining.opd.lora_rank': 'Ранг LoRA',
+  'postTraining.opd.lora_alpha': 'LoRA Alpha',
+  'postTraining.opd.max_completion_length': 'Максимум токенов ответа',
+  'postTraining.opd.temperature': 'Температура',
+  'postTraining.opd.top_p': 'Top-p',
+  'postTraining.opd.beta': 'Коэффициент потерь β',
+  'postTraining.opd.betaHelp':
+    '0 — прямая дивергенция KL, 0.5 — дивергенция Дженсена — Шеннона, 1 — обратная дивергенция KL.',
   'postTraining.job.opdHelp':
     'Используйте запросы для обучения и валидации. Каждый диалог должен заканчиваться сообщением пользователя.',
   'postTraining.job.clustersFailed':

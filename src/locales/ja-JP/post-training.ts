@@ -180,6 +180,25 @@ export default {
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',
   'postTraining.job.sftHelp':
     'SFT の学習・検証会話は assistant メッセージで終わる必要があります。',
+  'postTraining.opd.advanced': '詳細パラメータ',
+  'postTraining.opd.optimizer': '最適化',
+  'postTraining.opd.lora': 'LoRA',
+  'postTraining.opd.sampling': 'サンプリング',
+  'postTraining.opd.loss': '蒸留損失',
+  'postTraining.opd.memoryHelp':
+    'バッチサイズや生成長を増やすと、GPU メモリの使用量が増加します。',
+  'postTraining.opd.range': '設定範囲 {min}～{max}',
+  'postTraining.opd.learning_rate': '学習率',
+  'postTraining.opd.per_device_train_batch_size': 'GPU あたりのバッチサイズ',
+  'postTraining.opd.gradient_accumulation_steps': '勾配累積ステップ数',
+  'postTraining.opd.lora_rank': 'LoRA ランク',
+  'postTraining.opd.lora_alpha': 'LoRA Alpha',
+  'postTraining.opd.max_completion_length': '最大生成トークン数',
+  'postTraining.opd.temperature': '温度',
+  'postTraining.opd.top_p': 'Top-p',
+  'postTraining.opd.beta': '損失係数 β',
+  'postTraining.opd.betaHelp':
+    '0 は順方向 KL、0.5 は Jensen–Shannon ダイバージェンス、1 は逆方向 KL を使用します。',
   'postTraining.job.opdHelp':
     '学習と検証にはプロンプトを使用します。各会話はユーザーメッセージで終わる必要があります。',
   'postTraining.job.clustersFailed':

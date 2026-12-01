@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Descriptions,
+  Divider,
   Flex,
   Popconfirm,
   Skeleton,
@@ -23,6 +24,7 @@ import Candidate from './components/candidate';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
 import Trajectories from './components/trajectories';
+import { opdOptionGroups } from './config/opd-options';
 import type {
   TrainingJob,
   TrainingMetric,
@@ -109,6 +111,7 @@ export default function PostTrainingDetail() {
 
   const current = view?.job.id === jobId ? view : undefined;
   const job = current?.job;
+  const opdOptions = job?.recipe === 'opd' ? job.opd_options : undefined;
   const canCancel =
     job?.state === 'queued' ||
     job?.state === 'claimed' ||
@@ -313,6 +316,32 @@ export default function PostTrainingDetail() {
                           }
                         ]}
                       />
+                      {opdOptions && (
+                        <>
+                          <Divider />
+                          <Typography.Title level={5} className="m-t-0">
+                            {t('opd.advanced')}
+                          </Typography.Title>
+                          <Flex vertical gap="middle">
+                            {opdOptionGroups.map(({ title, fields }) => (
+                              <Descriptions
+                                key={title}
+                                title={t(`opd.${title}`)}
+                                size="small"
+                                column={{ xs: 1, sm: 2, lg: 3 }}
+                                items={fields.map(({ key }) => ({
+                                  key,
+                                  label: t(`opd.${key}`),
+                                  children: intl.formatNumber(opdOptions[key], {
+                                    maximumSignificantDigits: 15,
+                                    useGrouping: false
+                                  })
+                                }))}
+                              />
+                            ))}
+                          </Flex>
+                        </>
+                      )}
                     </Card>
                   )
                 },

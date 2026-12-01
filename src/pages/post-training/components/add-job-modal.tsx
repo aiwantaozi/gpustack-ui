@@ -21,6 +21,7 @@ import type {
 } from '../config/types';
 import { createJob } from '../services/requests';
 import { formErrorMessage } from './form-error';
+import OpdOptionsFields from './opd-options-fields';
 
 const datasetHints: Record<string, string> = {
   'sft-lora': 'job.sftHelp',
@@ -69,6 +70,7 @@ export default function AddJobModal({
   const initialRecipe = recipes[0];
   const [recipeId, setRecipeId] = useState(initialRecipe?.id);
   const [error, setError] = useState('');
+  const [opdOptionsOpen, setOpdOptionsOpen] = useState(false);
   const { loading, guard, release, run } = useSubmitLock();
   const {
     data: clusters,
@@ -77,6 +79,7 @@ export default function AddJobModal({
   } = useRequest(fetchTrainingClusters);
   const recipe = recipes.find((item) => item.id === recipeId);
   const isOpd = recipe?.id === 'opd';
+  const opdDefaults = isOpd ? recipe.opd_options : undefined;
   const modelOptions = recipe
     ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])].map(
         (modelId) => ({ label: modelId, value: modelId })
@@ -88,7 +91,14 @@ export default function AddJobModal({
     run(async () => {
       setError('');
       try {
-        onCreated(await createJob({ ...data, name: data.name.trim() }));
+        const { opd_options, ...jobInput } = data;
+        onCreated(
+          await createJob({
+            ...jobInput,
+            name: data.name.trim(),
+            ...(data.recipe === 'opd' && opdDefaults ? { opd_options } : {})
+          })
+        );
       } catch (cause) {
         const message = formErrorMessage(cause, t('job.createFailed'));
         if (
@@ -130,10 +140,16 @@ export default function AddJobModal({
           recipe: initialRecipe?.id,
           model_id: initialRecipe?.model_id,
           dataset_id: datasetId,
-          max_steps: 5
+          max_steps: 5,
+          opd_options: initialRecipe?.opd_options
         }}
         onFinish={submit}
-        onFinishFailed={release}
+        onFinishFailed={({ errorFields }) => {
+          release();
+          if (errorFields.some(({ name }) => name[0] === 'opd_options')) {
+            setOpdOptionsOpen(true);
+          }
+        }}
         onValuesChange={() => setError('')}
       >
         <Form.Item
@@ -156,9 +172,15 @@ export default function AddJobModal({
             onChange={(value: string) => {
               const nextRecipe = recipes.find((item) => item.id === value);
               setRecipeId(value);
+              setOpdOptionsOpen(false);
               form.setFields([
                 { name: 'dataset_id', errors: [] },
-                { name: 'model_id', value: nextRecipe?.model_id, errors: [] }
+                { name: 'model_id', value: nextRecipe?.model_id, errors: [] },
+                {
+                  name: 'opd_options',
+                  value: nextRecipe?.opd_options,
+                  errors: []
+                }
               ]);
             }}
           />
@@ -234,6 +256,13 @@ export default function AddJobModal({
         >
           <InputNumber min={1} max={200} precision={0} />
         </Form.Item>
+        {opdDefaults && (
+          <OpdOptionsFields
+            open={opdOptionsOpen}
+            onOpenChange={setOpdOptionsOpen}
+            onReset={() => form.setFieldsValue({ opd_options: opdDefaults })}
+          />
+        )}
         {error && <Alert type="error" showIcon message={error} />}
       </Form>
     </FormDrawer>

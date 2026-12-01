@@ -22,11 +22,34 @@ export interface TrainingRow {
   critical?: boolean;
 }
 
+export type DatasetSplit = 'rows' | 'validation_rows' | 'evaluation_rows';
+export type DatasetSourceProvider = 'huggingface' | 'modelscope';
+export interface DatasetSource {
+  provider: DatasetSourceProvider;
+  repository: string;
+  revision: string;
+  path: string;
+  sha256: string;
+}
+export interface DatasetPreview {
+  total: number;
+  rows: TrainingRow[];
+  source: DatasetSource | null;
+}
+export interface DatasetSourceFiles {
+  revision: string;
+  files: string[];
+}
+export type DatasetSourceFile = Pick<DatasetSource, 'revision' | 'sha256'> & {
+  content: string;
+};
+
 export interface DatasetInput {
   name: string;
   rows: TrainingRow[];
   validation_rows?: TrainingRow[];
   evaluation_rows?: TrainingRow[];
+  sources?: Partial<Record<DatasetSplit, DatasetSource>>;
 }
 
 export interface TrainingDataset {
@@ -36,6 +59,7 @@ export interface TrainingDataset {
   validation_row_count: number;
   evaluation_row_count: number;
   created_at: string;
+  sources?: Partial<Record<DatasetSplit, DatasetSource>> | null;
 }
 
 export interface TrainingRecipe {

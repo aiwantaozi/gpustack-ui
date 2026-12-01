@@ -6,6 +6,11 @@ import type {
   CandidateCapabilities,
   CandidateEvaluation,
   DatasetInput,
+  DatasetPreview,
+  DatasetSourceFile,
+  DatasetSourceFiles,
+  DatasetSourceProvider,
+  DatasetSplit,
   EvaluationOutcome,
   TrainingCandidate,
   TrainingDataset,
@@ -44,6 +49,59 @@ export const createDataset = (data: DatasetInput) =>
   request<TrainingDataset>(`${api}/datasets`, {
     method: 'POST',
     data,
+    skipErrorHandler: true
+  });
+
+export const fetchDatasetPreview = (
+  id: number,
+  split: DatasetSplit,
+  offset: number,
+  limit: number,
+  signal?: AbortSignal
+) =>
+  request<DatasetPreview>(`${api}/datasets/${id}/preview`, {
+    method: 'GET',
+    params: { split, offset, limit },
+    signal,
+    skipErrorHandler: true
+  });
+
+export const searchDatasetSources = (
+  provider: DatasetSourceProvider,
+  query: string,
+  signal?: AbortSignal
+) =>
+  request<string[]>(`${api}/datasets/sources/search`, {
+    method: 'POST',
+    data: { provider, query },
+    signal,
+    skipErrorHandler: true
+  });
+
+export const fetchDatasetSourceFiles = (
+  provider: DatasetSourceProvider,
+  repository: string,
+  revision?: string,
+  signal?: AbortSignal
+) =>
+  request<DatasetSourceFiles>(`${api}/datasets/sources/files`, {
+    method: 'POST',
+    data: { provider, repository, revision },
+    signal,
+    skipErrorHandler: true
+  });
+
+export const fetchDatasetSourceFile = (
+  provider: DatasetSourceProvider,
+  repository: string,
+  revision: string,
+  path: string,
+  signal?: AbortSignal
+) =>
+  request<DatasetSourceFile>(`${api}/datasets/sources/read`, {
+    method: 'POST',
+    data: { provider, repository, revision, path },
+    signal,
     skipErrorHandler: true
   });
 

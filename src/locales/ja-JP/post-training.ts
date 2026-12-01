@@ -1,6 +1,62 @@
 export default {
+  'postTraining.dataset.import.local': 'コンピューターからアップロード',
+  'postTraining.dataset.import.repository': 'リポジトリまたは検索語',
+  'postTraining.dataset.import.repositoryPlaceholder':
+    '所有者/データセットまたはキーワード',
+  'postTraining.dataset.import.revision': 'リビジョン',
+  'postTraining.dataset.import.defaultRevision': '既定のリビジョン',
+  'postTraining.dataset.import.searchRepositories': 'リポジトリを検索',
+  'postTraining.dataset.import.listFiles': 'ファイルを取得',
+  'postTraining.dataset.import.sourceFile': 'データファイル',
+  'postTraining.dataset.import.loadPreview': 'プレビューを表示',
+  'postTraining.dataset.import.resolvedRevision':
+    '解決済みリビジョン {revision}',
+  'postTraining.dataset.import.noRepositories':
+    '一致するリポジトリがありません。',
+  'postTraining.dataset.import.noFiles':
+    'このリビジョンには対応ファイルがありません。',
+  'postTraining.dataset.import.hubFailed':
+    'ハブからデータを取得できませんでした。',
+  'postTraining.dataset.import.mapColumns': '列の割り当て',
+  'postTraining.dataset.import.selectColumn': '列を選択',
+  'postTraining.dataset.import.mapping.prompt': 'ユーザー指示',
+  'postTraining.dataset.import.mapping.context': '追加コンテキスト',
+  'postTraining.dataset.import.mapping.response': 'アシスタントの応答',
+  'postTraining.dataset.import.mapping.answer': '評価用の参照回答',
+  'postTraining.dataset.import.mapping.chosen': '好ましい応答',
+  'postTraining.dataset.import.mapping.rejected': '拒否された応答',
+  'postTraining.dataset.import.originalPreview': '元のデータ',
+  'postTraining.dataset.import.mappedPreview': '変換後の例',
+  'postTraining.dataset.import.previewCount':
+    '全 {total} 行のうち {count} 行を表示。',
+  'postTraining.dataset.import.previewColumns': 'プレビューは最大 12 列です。',
+  'postTraining.dataset.import.mappedSample': '変換後の先頭行',
+  'postTraining.dataset.import.noMappedPreview':
+    '列のエラーを修正すると変換後の行が表示されます。',
+  'postTraining.dataset.import.promptRequired':
+    'ユーザー指示の列を選択してください。',
+  'postTraining.dataset.preview.title': '{name} のプレビュー',
+  'postTraining.dataset.preview.tab': '{split}（{count}）',
+  'postTraining.dataset.preview.rows': '学習',
+  'postTraining.dataset.preview.validation_rows': '検証',
+  'postTraining.dataset.preview.evaluation_rows': '評価',
+  'postTraining.dataset.preview.source': 'ソース',
+  'postTraining.dataset.preview.local': 'ローカルファイル',
+  'postTraining.dataset.preview.repository': 'リポジトリ',
+  'postTraining.dataset.preview.revision': 'リビジョン',
+  'postTraining.dataset.preview.path': 'ファイル',
+  'postTraining.dataset.preview.sha256': 'SHA-256',
+  'postTraining.dataset.preview.row': 'サンプル',
+  'postTraining.dataset.preview.prompt': 'ユーザープロンプト',
+  'postTraining.dataset.preview.response': '応答または参照回答',
+  'postTraining.dataset.preview.rowNumber': 'サンプル #{number}',
+  'postTraining.dataset.preview.messages': 'メッセージ',
+  'postTraining.dataset.preview.facts': '事実',
+  'postTraining.dataset.preview.failed':
+    'データセットのプレビューを読み込めませんでした。',
+  'postTraining.dataset.preview.empty': 'この分割にデータ行はありません。',
   'postTraining.dataset.selectFile': 'ファイルを選択',
-  'postTraining.dataset.inputFormats': 'JSONL、NDJSON、ToolUseGame JSON',
+  'postTraining.dataset.inputFormats': 'JSONL、NDJSON、JSON または CSV',
   'postTraining.dataset.format': '形式とサンプル',
   'postTraining.dataset.evaluationFormatHelp':
     'evaluation_method で採点方法を選択します。group で分類し、critical を設定したケースが悪化すると公開をブロックします。',
@@ -17,6 +73,9 @@ export default {
   'postTraining.jobsFailed': '学習ジョブを読み込めませんでした。',
   'postTraining.noRecipes': 'このサーバーに学習レシピが設定されていません。',
   'postTraining.dataset.add': 'データセットを取り込む',
+  'postTraining.dataset.catalogSource': 'ソース',
+  'postTraining.dataset.catalogLocal': 'ローカルファイル',
+  'postTraining.dataset.catalogMixed': '混合ソース',
   'postTraining.dataset.empty': 'データセットがありません',
   'postTraining.dataset.help':
     '各行に messages 配列を含む JSONL をアップロードしてください。ルールベースの報酬には answer を追加します。検証ファイルと評価ファイルは任意です。 DPO では chosen・rejected 応答や Together の選好データにも対応します。',
@@ -37,7 +96,7 @@ export default {
   'postTraining.dataset.fileTooLarge':
     '各ソースファイルは 1 MiB 以下にしてください。',
   'postTraining.dataset.unsupportedFile':
-    '.jsonl、.ndjson、または ToolUseGame の .json ファイルを選択してください。',
+    '.jsonl、.ndjson、.json、.csv のファイルを選択してください。',
   'postTraining.dataset.badEvaluationRow':
     '{line} 行目にはユーザープロンプトと評価方法に合う参照回答が必要です。',
   'postTraining.dataset.evaluationCount':

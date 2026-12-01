@@ -1,15 +1,23 @@
 import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
 import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
-import { AutoTooltip, NoResult, Table, useBodyScroll } from '@gpustack/core-ui';
+import {
+  AutoTooltip,
+  NoResult,
+  Table,
+  ThemeTag,
+  useBodyScroll
+} from '@gpustack/core-ui';
 import { Link, useIntl, useLocation, useNavigate } from '@umijs/max';
 import { useDebounce } from 'ahooks';
 import { Alert, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import AddDatasetModal from './components/add-dataset-modal';
 import AddJobModal from './components/add-job-modal';
+import DatasetPreview from './components/dataset-preview';
 import JobStatus from './components/job-status';
 import type {
+  DatasetSplit,
   TrainingDataset,
   TrainingJob,
   TrainingRecipe
@@ -26,7 +34,27 @@ type Catalog = {
   recipesFailed?: boolean;
   datasetsFailed?: boolean;
 };
-type Editor = { type: 'dataset' } | { type: 'job'; datasetId?: number };
+type Editor =
+  | { type: 'dataset' }
+  | { type: 'preview'; dataset: TrainingDataset }
+  | { type: 'job'; datasetId?: number };
+
+function datasetSourceLabel(dataset: TrainingDataset) {
+  const splits: { split: DatasetSplit; count: number }[] = [
+    { split: 'rows', count: dataset.row_count },
+    { split: 'validation_rows', count: dataset.validation_row_count },
+    { split: 'evaluation_rows', count: dataset.evaluation_row_count }
+  ];
+  const providers = new Set(
+    splits
+      .filter(({ count }) => count > 0)
+      .map(({ split }) => dataset.sources?.[split]?.provider ?? 'local')
+  );
+  if (providers.size > 1) return 'dataset.catalogMixed';
+  if (providers.has('huggingface')) return 'Hugging Face';
+  if (providers.has('modelscope')) return 'ModelScope';
+  return 'dataset.catalogLocal';
+}
 
 export default function PostTraining() {
   const { pathname, search } = useLocation();
@@ -211,11 +239,30 @@ function TrainingCatalog({
       title: label('common.table.name'),
       dataIndex: 'name',
       minWidth: 175,
-      render: (name: string) => (
+      render: (name: string, dataset: TrainingDataset) => (
         <AutoTooltip ghost title={name}>
-          {name}
+          <Button
+            type="link"
+            style={{ paddingInline: 0 }}
+            onClick={() => begin({ type: 'preview', dataset })}
+          >
+            {name}
+          </Button>
         </AutoTooltip>
       )
+    },
+    {
+      title: t('dataset.catalogSource'),
+      dataIndex: 'sources',
+      minWidth: 128,
+      render: (_: unknown, dataset: TrainingDataset) => {
+        const source = datasetSourceLabel(dataset);
+        return (
+          <ThemeTag>
+            {source.startsWith('dataset.') ? t(source) : source}
+          </ThemeTag>
+        );
+      }
     },
     { title: t('dataset.rows'), dataIndex: 'row_count', minWidth: 105 },
     {
@@ -383,6 +430,9 @@ function TrainingCatalog({
             loadCatalog();
           }}
         />
+      )}
+      {editor?.type === 'preview' && (
+        <DatasetPreview dataset={editor.dataset} onClose={close} />
       )}
       {editor?.type === 'job' && catalog.datasets && catalog.recipes && (
         <AddJobModal

@@ -69,7 +69,7 @@ function evaluationFields(
   };
 }
 
-function normalizeRow(value: unknown): TrainingRow | undefined {
+export function normalizeRow(value: unknown): TrainingRow | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return;
   const row = value as Record<string, unknown>;
   const evaluation = evaluationFields(row);
@@ -142,7 +142,7 @@ const decimal =
   /^[+-]?(?:[0-9]{1,256}(?:\.[0-9]{0,256})?|\.[0-9]{1,256})(?:[eE][+-]?[0-9]{1,3})?$/;
 const finalBox = /\\boxed\s*\{([^{}]*)\}\s*(?:\\[)\]]|\${1,2})?\s*\.?$/;
 
-function isEvaluationRow(row: TrainingRow): boolean {
+export function isEvaluationRow(row: TrainingRow): boolean {
   const last = row.messages.at(-1);
   const prompt = last?.role === 'assistant' ? row.messages.at(-2) : last;
   if (prompt?.role !== 'user') return false;

@@ -1,6 +1,62 @@
 export default {
+  'postTraining.dataset.import.local': 'Загрузить с компьютера',
+  'postTraining.dataset.import.repository': 'Репозиторий или запрос',
+  'postTraining.dataset.import.repositoryPlaceholder':
+    'владелец/набор или ключевое слово',
+  'postTraining.dataset.import.revision': 'Ревизия',
+  'postTraining.dataset.import.defaultRevision': 'Ревизия по умолчанию',
+  'postTraining.dataset.import.searchRepositories': 'Найти репозитории',
+  'postTraining.dataset.import.listFiles': 'Показать файлы',
+  'postTraining.dataset.import.sourceFile': 'Файл набора',
+  'postTraining.dataset.import.loadPreview': 'Загрузить предпросмотр',
+  'postTraining.dataset.import.resolvedRevision':
+    'Выбранная ревизия {revision}',
+  'postTraining.dataset.import.noRepositories': 'Репозитории не найдены.',
+  'postTraining.dataset.import.noFiles':
+    'В этой ревизии нет поддерживаемых файлов.',
+  'postTraining.dataset.import.hubFailed':
+    'Не удалось загрузить данные из хаба.',
+  'postTraining.dataset.import.mapColumns': 'Сопоставить столбцы',
+  'postTraining.dataset.import.selectColumn': 'Выберите столбец',
+  'postTraining.dataset.import.mapping.prompt': 'Инструкция пользователя',
+  'postTraining.dataset.import.mapping.context': 'Дополнительный контекст',
+  'postTraining.dataset.import.mapping.response': 'Ответ ассистента',
+  'postTraining.dataset.import.mapping.answer': 'Эталонный ответ',
+  'postTraining.dataset.import.mapping.chosen': 'Предпочтительный ответ',
+  'postTraining.dataset.import.mapping.rejected': 'Отклонённый ответ',
+  'postTraining.dataset.import.originalPreview': 'Исходные строки',
+  'postTraining.dataset.import.mappedPreview': 'Пример после преобразования',
+  'postTraining.dataset.import.previewCount':
+    'Показано {count} из {total} строк.',
+  'postTraining.dataset.import.previewColumns':
+    'В предпросмотре отображается до 12 столбцов.',
+  'postTraining.dataset.import.mappedSample': 'Первая преобразованная строка',
+  'postTraining.dataset.import.noMappedPreview':
+    'Исправьте ошибки в полях для предпросмотра.',
+  'postTraining.dataset.import.promptRequired':
+    'Выберите столбец с инструкцией пользователя.',
+  'postTraining.dataset.preview.title': 'Просмотр {name}',
+  'postTraining.dataset.preview.tab': '{split} ({count})',
+  'postTraining.dataset.preview.rows': 'Обучение',
+  'postTraining.dataset.preview.validation_rows': 'Валидация',
+  'postTraining.dataset.preview.evaluation_rows': 'Оценка',
+  'postTraining.dataset.preview.source': 'Источник',
+  'postTraining.dataset.preview.local': 'Локальный файл',
+  'postTraining.dataset.preview.repository': 'Репозиторий',
+  'postTraining.dataset.preview.revision': 'Ревизия',
+  'postTraining.dataset.preview.path': 'Файл',
+  'postTraining.dataset.preview.sha256': 'SHA-256',
+  'postTraining.dataset.preview.row': 'Пример',
+  'postTraining.dataset.preview.prompt': 'Запрос пользователя',
+  'postTraining.dataset.preview.response': 'Ответ или эталон',
+  'postTraining.dataset.preview.rowNumber': 'Пример № {number}',
+  'postTraining.dataset.preview.messages': 'Сообщения',
+  'postTraining.dataset.preview.facts': 'Факты',
+  'postTraining.dataset.preview.failed':
+    'Не удалось загрузить предпросмотр набора данных.',
+  'postTraining.dataset.preview.empty': 'В этом разделе нет строк.',
   'postTraining.dataset.selectFile': 'Выбрать файл',
-  'postTraining.dataset.inputFormats': 'JSONL, NDJSON или ToolUseGame JSON',
+  'postTraining.dataset.inputFormats': 'JSONL, NDJSON, JSON или CSV',
   'postTraining.dataset.format': 'Формат и примеры',
   'postTraining.dataset.evaluationFormatHelp':
     'evaluation_method выбирает способ оценки. group задаёт группу, а critical блокирует публикацию при ухудшении на примере.',
@@ -17,6 +73,9 @@ export default {
   'postTraining.jobsFailed': 'Не удалось загрузить задания обучения.',
   'postTraining.noRecipes': 'На сервере не настроены рецепты обучения.',
   'postTraining.dataset.add': 'Импорт набора данных',
+  'postTraining.dataset.catalogSource': 'Источник',
+  'postTraining.dataset.catalogLocal': 'Локальный файл',
+  'postTraining.dataset.catalogMixed': 'Смешанные источники',
   'postTraining.dataset.empty': 'Нет наборов данных',
   'postTraining.dataset.help':
     'Загрузите JSONL с массивом messages в каждой строке. Для вознаграждения по правилам добавьте answer. Файлы валидации и оценки необязательны. Для DPO также подходят ответы chosen и rejected или данные предпочтений Together.',
@@ -37,7 +96,7 @@ export default {
   'postTraining.dataset.fileTooLarge':
     'Размер каждого исходного файла не должен превышать 1 МиБ.',
   'postTraining.dataset.unsupportedFile':
-    'Выберите файл .jsonl, .ndjson или файл ToolUseGame .json.',
+    'Выберите файл .jsonl, .ndjson, .json или .csv.',
   'postTraining.dataset.badEvaluationRow':
     'В строке {line} должны быть запрос пользователя и эталонный ответ, соответствующий методу оценки.',
   'postTraining.dataset.evaluationCount':

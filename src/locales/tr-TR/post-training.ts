@@ -1,6 +1,60 @@
 export default {
+  'postTraining.dataset.import.local': 'Bilgisayardan yükle',
+  'postTraining.dataset.import.repository': 'Depo veya arama terimi',
+  'postTraining.dataset.import.repositoryPlaceholder':
+    'sahip/veri-kümesi veya anahtar sözcük',
+  'postTraining.dataset.import.revision': 'Revizyon',
+  'postTraining.dataset.import.defaultRevision': 'Varsayılan revizyon',
+  'postTraining.dataset.import.searchRepositories': 'Depoları ara',
+  'postTraining.dataset.import.listFiles': 'Dosyaları yükle',
+  'postTraining.dataset.import.sourceFile': 'Veri dosyası',
+  'postTraining.dataset.import.loadPreview': 'Önizlemeyi yükle',
+  'postTraining.dataset.import.resolvedRevision':
+    'Çözümlenen revizyon {revision}',
+  'postTraining.dataset.import.noRepositories': 'Eşleşen depo bulunamadı.',
+  'postTraining.dataset.import.noFiles':
+    'Bu revizyonda desteklenen veri dosyası yok.',
+  'postTraining.dataset.import.hubFailed': 'Hub verileri yüklenemedi.',
+  'postTraining.dataset.import.mapColumns': 'Sütunları eşleştir',
+  'postTraining.dataset.import.selectColumn': 'Bir sütun seçin',
+  'postTraining.dataset.import.mapping.prompt': 'Kullanıcı talimatı',
+  'postTraining.dataset.import.mapping.context': 'Ek bağlam',
+  'postTraining.dataset.import.mapping.response': 'Asistan yanıtı',
+  'postTraining.dataset.import.mapping.answer': 'Değerlendirme yanıtı',
+  'postTraining.dataset.import.mapping.chosen': 'Tercih edilen yanıt',
+  'postTraining.dataset.import.mapping.rejected': 'Reddedilen yanıt',
+  'postTraining.dataset.import.originalPreview': 'Kaynak satırlar',
+  'postTraining.dataset.import.mappedPreview': 'Eşlenen örnek',
+  'postTraining.dataset.import.previewCount':
+    '{total} satırdan {count} tanesi gösteriliyor.',
+  'postTraining.dataset.import.previewColumns':
+    'Önizlemede en fazla 12 sütun gösterilir.',
+  'postTraining.dataset.import.mappedSample': 'İlk dönüştürülmüş satır',
+  'postTraining.dataset.import.noMappedPreview':
+    'Dönüştürülen satırı görmek için alan hatalarını düzeltin.',
+  'postTraining.dataset.import.promptRequired':
+    'Kullanıcı talimatı için bir sütun seçin.',
+  'postTraining.dataset.preview.title': '{name} önizlemesi',
+  'postTraining.dataset.preview.tab': '{split} ({count})',
+  'postTraining.dataset.preview.rows': 'Eğitim',
+  'postTraining.dataset.preview.validation_rows': 'Doğrulama',
+  'postTraining.dataset.preview.evaluation_rows': 'Değerlendirme',
+  'postTraining.dataset.preview.source': 'Kaynak',
+  'postTraining.dataset.preview.local': 'Yerel dosya',
+  'postTraining.dataset.preview.repository': 'Depo',
+  'postTraining.dataset.preview.revision': 'Revizyon',
+  'postTraining.dataset.preview.path': 'Dosya',
+  'postTraining.dataset.preview.sha256': 'SHA-256',
+  'postTraining.dataset.preview.row': 'Örnek',
+  'postTraining.dataset.preview.prompt': 'Kullanıcı istemi',
+  'postTraining.dataset.preview.response': 'Yanıt veya referans',
+  'postTraining.dataset.preview.rowNumber': 'Örnek #{number}',
+  'postTraining.dataset.preview.messages': 'Mesajlar',
+  'postTraining.dataset.preview.facts': 'Olgular',
+  'postTraining.dataset.preview.failed': 'Veri kümesi önizlemesi yüklenemedi.',
+  'postTraining.dataset.preview.empty': 'Bu bölümde satır yok.',
   'postTraining.dataset.selectFile': 'Dosya seç',
-  'postTraining.dataset.inputFormats': 'JSONL, NDJSON veya ToolUseGame JSON',
+  'postTraining.dataset.inputFormats': 'JSONL, NDJSON, JSON veya CSV',
   'postTraining.dataset.format': 'Biçim ve örnekler',
   'postTraining.dataset.evaluationFormatHelp':
     'evaluation_method ile puanlama yöntemini seçin. group örnekleri gruplar. critical olarak işaretli bir örnek gerilerse yayın engellenir.',
@@ -17,6 +71,9 @@ export default {
   'postTraining.jobsFailed': 'Eğitim işleri yüklenemedi.',
   'postTraining.noRecipes': 'Bu sunucuda eğitim tarifi yapılandırılmamış.',
   'postTraining.dataset.add': 'Veri kümesini içe aktar',
+  'postTraining.dataset.catalogSource': 'Kaynak',
+  'postTraining.dataset.catalogLocal': 'Yerel dosya',
+  'postTraining.dataset.catalogMixed': 'Karma kaynaklar',
   'postTraining.dataset.empty': 'Veri kümesi yok',
   'postTraining.dataset.help':
     'Her satırda bir messages dizisi olan JSONL yükleyin. Kurala dayalı ödüller için answer ekleyin. Doğrulama ve değerlendirme dosyaları isteğe bağlıdır. DPO, chosen ve rejected yanıtlarını veya Together tercih kayıtlarını da kabul eder.',
@@ -38,7 +95,7 @@ export default {
   'postTraining.dataset.fileTooLarge':
     'Her kaynak dosya en fazla 1 MiB olmalıdır.',
   'postTraining.dataset.unsupportedFile':
-    '.jsonl, .ndjson veya ToolUseGame .json dosyası seçin.',
+    '.jsonl, .ndjson, .json veya .csv dosyası seçin.',
   'postTraining.dataset.badEvaluationRow':
     '{line}. satırda bir kullanıcı istemi ve değerlendirme yöntemine uygun bir referans yanıtı olmalıdır.',
   'postTraining.dataset.evaluationCount':

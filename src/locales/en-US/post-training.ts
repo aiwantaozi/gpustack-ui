@@ -1,6 +1,60 @@
 export default {
+  'postTraining.dataset.import.local': 'Upload from computer',
+  'postTraining.dataset.import.repository': 'Repository or search term',
+  'postTraining.dataset.import.repositoryPlaceholder':
+    'owner/dataset or keyword',
+  'postTraining.dataset.import.revision': 'Revision',
+  'postTraining.dataset.import.defaultRevision': 'Default revision',
+  'postTraining.dataset.import.searchRepositories': 'Search repositories',
+  'postTraining.dataset.import.listFiles': 'Load files',
+  'postTraining.dataset.import.sourceFile': 'Dataset file',
+  'postTraining.dataset.import.loadPreview': 'Load preview',
+  'postTraining.dataset.import.resolvedRevision':
+    'Resolved revision: {revision}',
+  'postTraining.dataset.import.noRepositories': 'No repositories matched.',
+  'postTraining.dataset.import.noFiles':
+    'This revision has no supported dataset files.',
+  'postTraining.dataset.import.hubFailed': 'Could not load data from this hub.',
+  'postTraining.dataset.import.mapColumns': 'Map columns',
+  'postTraining.dataset.import.selectColumn': 'Select a column',
+  'postTraining.dataset.import.mapping.prompt': 'User instruction',
+  'postTraining.dataset.import.mapping.context': 'Additional context',
+  'postTraining.dataset.import.mapping.response': 'Assistant response',
+  'postTraining.dataset.import.mapping.answer': 'Evaluation answer',
+  'postTraining.dataset.import.mapping.chosen': 'Preferred response',
+  'postTraining.dataset.import.mapping.rejected': 'Rejected response',
+  'postTraining.dataset.import.originalPreview': 'Source rows',
+  'postTraining.dataset.import.mappedPreview': 'Mapped sample',
+  'postTraining.dataset.import.previewCount':
+    'Showing {count} of {total} rows.',
+  'postTraining.dataset.import.previewColumns':
+    'The preview shows up to 12 columns.',
+  'postTraining.dataset.import.mappedSample': 'First normalized row',
+  'postTraining.dataset.import.noMappedPreview':
+    'Resolve the field errors to preview the normalized row.',
+  'postTraining.dataset.import.promptRequired':
+    'Select a column for the user instruction.',
+  'postTraining.dataset.preview.title': 'Preview {name}',
+  'postTraining.dataset.preview.tab': '{split} ({count})',
+  'postTraining.dataset.preview.rows': 'Training',
+  'postTraining.dataset.preview.validation_rows': 'Validation',
+  'postTraining.dataset.preview.evaluation_rows': 'Evaluation',
+  'postTraining.dataset.preview.source': 'Source',
+  'postTraining.dataset.preview.local': 'Local file',
+  'postTraining.dataset.preview.repository': 'Repository',
+  'postTraining.dataset.preview.revision': 'Revision',
+  'postTraining.dataset.preview.path': 'File',
+  'postTraining.dataset.preview.sha256': 'SHA-256',
+  'postTraining.dataset.preview.row': 'Sample',
+  'postTraining.dataset.preview.prompt': 'User prompt',
+  'postTraining.dataset.preview.response': 'Response or reference',
+  'postTraining.dataset.preview.rowNumber': 'Sample #{number}',
+  'postTraining.dataset.preview.messages': 'Messages',
+  'postTraining.dataset.preview.facts': 'Facts',
+  'postTraining.dataset.preview.failed': 'Could not load the dataset preview.',
+  'postTraining.dataset.preview.empty': 'There are no rows in this split.',
   'postTraining.dataset.selectFile': 'Select file',
-  'postTraining.dataset.inputFormats': 'JSONL, NDJSON or ToolUseGame JSON',
+  'postTraining.dataset.inputFormats': 'JSONL, NDJSON, JSON or CSV',
   'postTraining.dataset.format': 'Format and examples',
   'postTraining.dataset.evaluationFormatHelp':
     'Use evaluation_method to choose a grader. Set group to compare a topic and critical to block release if the candidate regresses on that case.',
@@ -16,6 +70,9 @@ export default {
   'postTraining.jobsFailed': 'Could not load training jobs.',
   'postTraining.noRecipes': 'This server has no training recipes configured.',
   'postTraining.dataset.add': 'Import dataset',
+  'postTraining.dataset.catalogSource': 'Source',
+  'postTraining.dataset.catalogLocal': 'Local file',
+  'postTraining.dataset.catalogMixed': 'Mixed sources',
   'postTraining.dataset.empty': 'No datasets',
   'postTraining.dataset.help':
     'Upload JSONL with a messages array on each line. Add an answer for rule-based rewards. Validation and evaluation files are optional. DPO also accepts chosen and rejected replies or Together preference rows.',
@@ -36,7 +93,7 @@ export default {
   'postTraining.dataset.fileTooLarge':
     'Each source file must be at most 1 MiB.',
   'postTraining.dataset.unsupportedFile':
-    'Choose a .jsonl or .ndjson file, or a ToolUseGame .json file.',
+    'Select a .jsonl, .ndjson, .json or .csv file.',
   'postTraining.dataset.badEvaluationRow':
     'Line {line} needs a user prompt and a reference that matches the evaluation method.',
   'postTraining.dataset.evaluationCount':

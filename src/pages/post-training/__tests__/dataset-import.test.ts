@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DatasetFormatError } from '../config/dataset';
 import {
+  DatasetHubImportError,
   defaultColumnMapping,
+  findDatasetSourceOverlap,
   parseDatasetFile,
+  readDatasetHubSelection,
   trainingRowsFromFile
 } from '../config/dataset-import';
 
@@ -91,4 +94,122 @@ test('reports source line numbers and keeps ToolUseGame compatibility', () => {
       facts: { key: 'A' }
     }
   ]);
+});
+
+const pinnedRevision = 'a'.repeat(40);
+const groupedSelection = {
+  repo: {
+    provider: 'huggingface' as const,
+    repository: 'demo/support',
+    catalog: {
+      revision: pinnedRevision,
+      files: ['train/jsonl-a.jsonl', 'train/json-b.json'],
+      configs: []
+    }
+  },
+  paths: ['train/jsonl-a.jsonl', 'train/json-b.json'],
+  config: 'default',
+  split: 'train'
+};
+
+test('reads a repository split at its pinned revision and keeps every shard', async () => {
+  const { dataset, source } = await readDatasetHubSelection(
+    groupedSelection,
+    async (provider, repository, revision, path) => {
+      assert.equal(provider, 'huggingface');
+      assert.equal(repository, 'demo/support');
+      assert.equal(revision, pinnedRevision);
+      const first = path.endsWith('.jsonl');
+      const row = {
+        messages: [{ role: 'user', content: first ? 'one' : 'two' }]
+      };
+      return {
+        revision,
+        sha256: (first ? 'a' : 'b').repeat(64),
+        content: JSON.stringify(first ? row : [row])
+      };
+    },
+    new AbortController().signal
+  );
+  assert.deepEqual(
+    trainingRowsFromFile(dataset, false).map((row) => row.messages[0].content),
+    ['one', 'two']
+  );
+  assert.deepEqual(
+    dataset.records.map((row) => row.index),
+    [1, 2]
+  );
+  assert.deepEqual(source.files, [
+    { path: groupedSelection.paths[0], sha256: 'a'.repeat(64) },
+    { path: groupedSelection.paths[1], sha256: 'b'.repeat(64) }
+  ]);
+  assert.equal(source.config, 'default');
+  assert.equal(source.split, 'train');
+});
+
+test('reports a bad part instead of keeping only readable shards', async () => {
+  await assert.rejects(
+    readDatasetHubSelection(
+      groupedSelection,
+      async (_, __, revision, path) => ({
+        revision,
+        sha256: 'a'.repeat(64),
+        content: path.endsWith('.jsonl')
+          ? '{"messages":[{"role":"user","content":"ok"}]}'
+          : '[broken'
+      }),
+      new AbortController().signal
+    ),
+    (reason) =>
+      reason instanceof DatasetHubImportError &&
+      reason.path === groupedSelection.paths[1] &&
+      reason.reason instanceof DatasetFormatError
+  );
+});
+
+test('does not fetch another shard after cancellation', async () => {
+  const controller = new AbortController();
+  let requests = 0;
+  await assert.rejects(
+    readDatasetHubSelection(
+      groupedSelection,
+      async (_, __, revision) => {
+        requests++;
+        controller.abort();
+        return {
+          revision,
+          sha256: 'a'.repeat(64),
+          content: '{"messages":[{"role":"user","content":"cancel"}]}'
+        };
+      },
+      controller.signal
+    ),
+    { name: 'AbortError' }
+  );
+  assert.equal(requests, 1);
+});
+
+test('detects overlapping shards even when another repository has the same content', () => {
+  const base = {
+    provider: 'huggingface' as const,
+    repository: 'demo/support',
+    path: 'train-a.jsonl',
+    revision: pinnedRevision,
+    sha256: 'a'.repeat(64)
+  };
+  assert.deepEqual(
+    findDatasetSourceOverlap({
+      rows: {
+        ...base,
+        files: [base, { path: 'train-b.jsonl', sha256: 'b'.repeat(64) }]
+      },
+      evaluation_rows: {
+        ...base,
+        repository: 'demo/holdout',
+        path: 'holdout.jsonl',
+        sha256: 'b'.repeat(64)
+      }
+    }),
+    ['rows', 'evaluation_rows']
+  );
 });

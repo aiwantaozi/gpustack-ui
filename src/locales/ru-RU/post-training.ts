@@ -1,4 +1,56 @@
 export default {
+  'postTraining.dataset.explorer.title': 'Обзор наборов данных',
+  'postTraining.dataset.explorer.searchTitle': 'Поиск наборов данных',
+  'postTraining.dataset.explorer.provider': 'Источник наборов данных',
+  'postTraining.dataset.explorer.openRepository': 'Открыть репозиторий',
+  'postTraining.dataset.explorer.searchFailed':
+    'Не удалось выполнить поиск в каталоге данных.',
+  'postTraining.dataset.explorer.inspectFailed':
+    'Не удалось открыть репозиторий.',
+  'postTraining.dataset.explorer.previewFailed':
+    'Не удалось просмотреть выбранный файл.',
+  'postTraining.dataset.explorer.chooseRepository':
+    'Выберите репозиторий, чтобы увидеть разбиения и файлы.',
+  'postTraining.dataset.explorer.assignments': 'Назначение данных',
+  'postTraining.dataset.explorer.splits': 'Подмножества и разбиения',
+  'postTraining.dataset.explorer.files': 'Файлы',
+  'postTraining.dataset.explorer.subset': 'Подмножество',
+  'postTraining.dataset.explorer.file': 'Выберите файл',
+  'postTraining.dataset.explorer.split': 'Выберите разбиение',
+  'postTraining.dataset.explorer.unavailableSplit': '{name} (недоступно)',
+  'postTraining.dataset.explorer.samples': 'Примеры строк',
+  'postTraining.dataset.explorer.sampleFile': 'Предпросмотр файла {path}',
+  'postTraining.dataset.explorer.unassigned': 'Не назначено',
+  'postTraining.dataset.explorer.role.rows': 'Обучение',
+  'postTraining.dataset.explorer.role.validation_rows': 'Валидация',
+  'postTraining.dataset.explorer.role.evaluation_rows': 'Отложенная оценка',
+  'postTraining.dataset.explorer.useSelection': 'Использовать выбранное',
+  'postTraining.dataset.explorer.useRepository': 'Использовать репозиторий',
+  'postTraining.dataset.compact.mainSource': 'Основной источник',
+  'postTraining.dataset.compact.browse': 'Просмотр репозиториев',
+  'postTraining.dataset.compact.subset': 'Подмножество по умолчанию',
+  'postTraining.dataset.compact.rows': 'Данные обучения',
+  'postTraining.dataset.compact.validation_rows': 'Проверка при обучении',
+  'postTraining.dataset.compact.evaluation_rows': 'Отложенная оценка',
+  'postTraining.dataset.compact.chooseSplit': 'Выберите часть или файл',
+  'postTraining.dataset.compact.noAssignment': 'Не назначено',
+  'postTraining.dataset.compact.advanced':
+    'Назначить файлы или переопределить источники',
+  'postTraining.dataset.compact.browseOverride': 'Выбрать файлы или источники',
+  'postTraining.dataset.compact.useMainSource':
+    'Использовать основной источник',
+  'postTraining.dataset.compact.preview':
+    'Предпросмотр и сопоставление столбцов',
+  'postTraining.dataset.compact.retry': 'Повторить',
+  'postTraining.dataset.compact.tooManyFiles':
+    'Выберите не более 64 файлов на часть.',
+  'postTraining.dataset.compact.changedRevision':
+    'Версия источника изменилась. Откройте репозиторий снова.',
+  'postTraining.dataset.compact.overlap':
+    'В «{first}» и «{second}» используется один и тот же исходный файл.',
+  'postTraining.dataset.compact.resetTitle': 'Заменить текущие назначения?',
+  'postTraining.dataset.compact.resetBody':
+    'При изменении основного источника или подмножества текущие назначения и загруженные файлы будут сброшены.',
   'postTraining.dataset.import.local': 'Загрузить с компьютера',
   'postTraining.dataset.import.repository': 'Репозиторий или запрос',
   'postTraining.dataset.import.repositoryPlaceholder':
@@ -44,6 +96,10 @@ export default {
   'postTraining.dataset.preview.local': 'Локальный файл',
   'postTraining.dataset.preview.repository': 'Репозиторий',
   'postTraining.dataset.preview.revision': 'Ревизия',
+  'postTraining.dataset.preview.subset': 'Подмножество',
+  'postTraining.dataset.preview.hubSplit': 'Раздел Hub',
+  'postTraining.dataset.preview.files': 'Файлы',
+  'postTraining.dataset.preview.fileCount': 'Файлов: {count}',
   'postTraining.dataset.preview.path': 'Файл',
   'postTraining.dataset.preview.sha256': 'SHA-256',
   'postTraining.dataset.preview.row': 'Пример',

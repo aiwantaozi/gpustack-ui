@@ -4,16 +4,160 @@ import {
   normalizeRow,
   parseToolUseGame
 } from './dataset';
-import type { TrainingRow } from './types';
+import type {
+  DatasetHubSelection,
+  DatasetSource,
+  DatasetSourceFile,
+  DatasetSourceProvider,
+  DatasetSplit,
+  TrainingRow
+} from './types';
 
 type RawRow = Record<string, unknown>;
-type IndexedRow = { index: number; values: RawRow };
+type IndexedRow = {
+  index: number;
+  values: RawRow;
+  origin?: { path: string; line: number };
+};
+
+export const maxDatasetBytes = 1024 * 1024;
+export const maxDatasetRows = 1000;
+const maxHubParts = 64;
 
 export interface DatasetFile {
   records: IndexedRow[];
   columns: string[];
   skippedTasks: number;
   toolUseGame?: true;
+}
+
+export class DatasetHubImportError extends Error {
+  constructor(
+    public readonly kind:
+      | 'tooManyFiles'
+      | 'payloadTooLarge'
+      | 'tooManyRows'
+      | 'emptyFile'
+      | 'changedRevision'
+      | 'partFailed',
+    public readonly path?: string,
+    public readonly reason?: unknown
+  ) {
+    super(kind);
+  }
+}
+
+type ReadDatasetSourceFile = (
+  provider: DatasetSourceProvider,
+  repository: string,
+  revision: string,
+  path: string,
+  signal?: AbortSignal
+) => Promise<DatasetSourceFile>;
+
+export async function readDatasetHubSelection(
+  { repo, paths, config, split }: DatasetHubSelection,
+  read: ReadDatasetSourceFile,
+  signal: AbortSignal
+): Promise<{ dataset: DatasetFile; source: DatasetSource }> {
+  if (!paths.length) throw new DatasetHubImportError('emptyFile');
+  if (paths.length > maxHubParts)
+    throw new DatasetHubImportError('tooManyFiles');
+
+  const {
+    provider,
+    repository,
+    catalog: { revision }
+  } = repo;
+  const encoder = new TextEncoder();
+  const records: IndexedRow[] = [];
+  const columns = new Set<string>();
+  const parts: { path: string; sha256: string }[] = [];
+  let bytes = 0;
+  let skippedTasks = 0;
+  let toolUseGame = true;
+
+  for (const path of paths) {
+    signal.throwIfAborted();
+    let payload: DatasetSourceFile;
+    let file: DatasetFile;
+    try {
+      payload = await read(provider, repository, revision, path, signal);
+      signal.throwIfAborted();
+      if (payload.revision !== revision) {
+        throw new DatasetHubImportError('changedRevision', path);
+      }
+      bytes += encoder.encode(payload.content).length;
+      if (bytes > maxDatasetBytes) {
+        throw new DatasetHubImportError('payloadTooLarge', path);
+      }
+      file = parseDatasetFile(payload.content, path);
+    } catch (reason) {
+      signal.throwIfAborted();
+      if (reason instanceof DatasetHubImportError) throw reason;
+      throw new DatasetHubImportError('partFailed', path, reason);
+    }
+    if (!file.records.length) {
+      throw new DatasetHubImportError('emptyFile', path);
+    }
+    if (records.length + file.records.length > maxDatasetRows) {
+      throw new DatasetHubImportError('tooManyRows', path);
+    }
+    for (const record of file.records) {
+      records.push({
+        values: record.values,
+        index: records.length + 1,
+        origin: { path, line: record.index }
+      });
+    }
+    for (const name of file.columns) columns.add(name);
+    skippedTasks += file.skippedTasks;
+    toolUseGame &&= !!file.toolUseGame;
+    parts.push({ path, sha256: payload.sha256 });
+  }
+
+  return {
+    dataset: {
+      records,
+      columns: [...columns],
+      skippedTasks,
+      ...(toolUseGame ? { toolUseGame } : {})
+    },
+    source: {
+      provider,
+      repository,
+      revision,
+      ...parts[0],
+      ...(config ? { config } : {}),
+      ...(split ? { split } : {}),
+      ...(parts.length > 1 ? { files: parts } : {})
+    }
+  };
+}
+
+export function findDatasetSourceOverlap(
+  sources: Partial<Record<DatasetSplit, DatasetSource>>
+): [DatasetSplit, DatasetSplit] | undefined {
+  const seen = new Map<string, DatasetSplit>();
+  const roles = Object.keys(sources) as DatasetSplit[];
+  for (const role of roles) {
+    const source = sources[role];
+    if (!source) continue;
+    for (const { path, sha256 } of source.files ?? [source]) {
+      const identity = [
+        source.provider,
+        source.repository,
+        source.revision,
+        path
+      ];
+      for (const key of [JSON.stringify(identity), sha256]) {
+        const previous = seen.get(key);
+        if (previous && previous !== role) return [previous, role];
+        seen.set(key, role);
+      }
+    }
+  }
+  return undefined;
 }
 
 export const mappedFields = [
@@ -254,15 +398,21 @@ export function trainingRowsFromFile(
   evaluation: boolean,
   mapping?: ColumnMapping
 ): TrainingRow[] {
-  return file.records.map(({ index, values }) => {
-    const raw = mapping
-      ? mappedValues(values, mapping, index)
-      : canonicalValues(values);
-    const row = normalizeRow(raw);
-    if (!row) throw new DatasetFormatError(index);
-    if (evaluation && !isEvaluationRow(row)) {
-      throw new DatasetFormatError(index, 'evaluation');
+  return file.records.map(({ index, values, origin }) => {
+    const line = origin?.line ?? index;
+    try {
+      const raw = mapping
+        ? mappedValues(values, mapping, line)
+        : canonicalValues(values);
+      const row = normalizeRow(raw);
+      if (!row) throw new DatasetFormatError(line);
+      if (evaluation && !isEvaluationRow(row)) {
+        throw new DatasetFormatError(line, 'evaluation');
+      }
+      return row;
+    } catch (reason) {
+      if (!origin || !(reason instanceof DatasetFormatError)) throw reason;
+      throw new DatasetHubImportError('partFailed', origin.path, reason);
     }
-    return row;
   });
 }

@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   Card,
+  Collapse,
   Descriptions,
   Empty,
   Flex,
@@ -105,12 +106,20 @@ function SourceDetails({ source }: { source: DatasetSource | null }) {
   const intl = useIntl();
   const t = (key: string) =>
     intl.formatMessage({ id: `postTraining.dataset.preview.${key}` });
+  const groupedFiles =
+    source?.files && source.files.length > 1 ? source.files : undefined;
   const provenance = source
     ? [
         { key: 'repository', value: source.repository },
         { key: 'revision', value: source.revision },
-        { key: 'path', value: source.path },
-        { key: 'sha256', value: source.sha256 }
+        ...(source.config ? [{ key: 'subset', value: source.config }] : []),
+        ...(source.split ? [{ key: 'hubSplit', value: source.split }] : []),
+        ...(groupedFiles
+          ? []
+          : [
+              { key: 'path', value: source.path },
+              { key: 'sha256', value: source.sha256 }
+            ])
       ]
     : [];
   return (
@@ -136,7 +145,49 @@ function SourceDetails({ source }: { source: DatasetSource | null }) {
               {value}
             </Typography.Text>
           )
-        }))
+        })),
+        ...(groupedFiles
+          ? [
+              {
+                key: 'files',
+                label: t('files'),
+                span: 'filled' as const,
+                children: (
+                  <Collapse
+                    ghost
+                    size="small"
+                    items={[
+                      {
+                        key: 'manifest',
+                        label: intl.formatMessage(
+                          { id: 'postTraining.dataset.preview.fileCount' },
+                          { count: groupedFiles.length }
+                        ),
+                        children: (
+                          <Flex vertical gap="small">
+                            {groupedFiles.map(({ path, sha256 }) => (
+                              <Flex key={path} vertical>
+                                <Typography.Text copyable style={wrap}>
+                                  {path}
+                                </Typography.Text>
+                                <Typography.Text
+                                  type="secondary"
+                                  copyable
+                                  style={wrap}
+                                >
+                                  {sha256}
+                                </Typography.Text>
+                              </Flex>
+                            ))}
+                          </Flex>
+                        )
+                      }
+                    ]}
+                  />
+                )
+              }
+            ]
+          : [])
       ]}
     />
   );

@@ -24,12 +24,17 @@ export interface TrainingRow {
 
 export type DatasetSplit = 'rows' | 'validation_rows' | 'evaluation_rows';
 export type DatasetSourceProvider = 'huggingface' | 'modelscope';
-export interface DatasetSource {
+export interface DatasetSourcePart {
+  path: string;
+  sha256: string;
+}
+export interface DatasetSource extends DatasetSourcePart {
   provider: DatasetSourceProvider;
   repository: string;
   revision: string;
-  path: string;
-  sha256: string;
+  config?: string | null;
+  split?: string | null;
+  files?: DatasetSourcePart[] | null;
 }
 export interface DatasetPreview {
   total: number;
@@ -39,6 +44,30 @@ export interface DatasetPreview {
 export interface DatasetSourceFiles {
   revision: string;
   files: string[];
+}
+export interface DatasetCatalogSplit {
+  name: string;
+  files: string[];
+  unavailable: boolean;
+}
+export interface DatasetCatalogConfig {
+  name: string;
+  splits: DatasetCatalogSplit[];
+}
+export interface DatasetSourceCatalog extends DatasetSourceFiles {
+  configs: DatasetCatalogConfig[];
+  readme?: string | null;
+}
+export interface DatasetHubRepository {
+  provider: DatasetSourceProvider;
+  repository: string;
+  catalog: DatasetSourceCatalog;
+}
+export interface DatasetHubSelection {
+  repo: DatasetHubRepository;
+  paths: string[];
+  config?: string;
+  split?: string;
 }
 export type DatasetSourceFile = Pick<DatasetSource, 'revision' | 'sha256'> & {
   content: string;

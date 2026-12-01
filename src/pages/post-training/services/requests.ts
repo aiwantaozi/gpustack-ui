@@ -7,8 +7,8 @@ import type {
   CandidateEvaluation,
   DatasetInput,
   DatasetPreview,
+  DatasetSourceCatalog,
   DatasetSourceFile,
-  DatasetSourceFiles,
   DatasetSourceProvider,
   DatasetSplit,
   EvaluationOutcome,
@@ -78,13 +78,13 @@ export const searchDatasetSources = (
     skipErrorHandler: true
   });
 
-export const fetchDatasetSourceFiles = (
+export const inspectDatasetSource = (
   provider: DatasetSourceProvider,
   repository: string,
   revision?: string,
   signal?: AbortSignal
 ) =>
-  request<DatasetSourceFiles>(`${api}/datasets/sources/files`, {
+  request<DatasetSourceCatalog>(`${api}/datasets/sources/catalog`, {
     method: 'POST',
     data: { provider, repository, revision },
     signal,

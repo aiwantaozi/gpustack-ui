@@ -1,185 +1,82 @@
 import { UploadOutlined } from '@ant-design/icons';
 import { useIntl } from '@umijs/max';
-import { Button, Flex, Form, Segmented, Upload } from 'antd';
+import { Button, Flex, Form, Modal, Typography, Upload } from 'antd';
 import type { RcFile } from 'antd/es/upload';
-import { useRef, useState } from 'react';
-import { DatasetFormatError } from '../config/dataset';
-import {
-  defaultColumnMapping,
-  parseDatasetFile,
-  trainingRowsFromFile,
-  type ColumnMapping,
-  type DatasetFile
-} from '../config/dataset-import';
-import type {
-  DatasetSource,
-  DatasetSourceProvider,
-  DatasetSplit,
-  TrainingRow
-} from '../config/types';
-import DatasetHubFilePicker from './dataset-hub-file-picker';
+import { type ReactNode, useState } from 'react';
+import type { ColumnMapping, DatasetFile } from '../config/dataset-import';
+import type { DatasetSource, DatasetSplit, TrainingRow } from '../config/types';
 import DatasetImportPreview from './dataset-import-preview';
-
-const maxBytes = 1024 * 1024;
-const maxRows = 1000;
-
-type SourceKind = 'local' | DatasetSourceProvider;
 
 export interface ImportedSplit {
   rows?: TrainingRow[];
   source?: DatasetSource;
+  localFile?: RcFile;
   reading?: boolean;
   error?: string;
+  dataset?: DatasetFile;
+  mapping?: ColumnMapping;
 }
 
 interface Props {
+  label: string;
   split: DatasetSplit;
   disabled?: boolean;
   missingTrainingFile?: boolean;
-  onChange: (state: ImportedSplit) => void;
+  view?: ImportedSplit;
+  children?: ReactNode;
+  onFileChange?: (file?: RcFile) => void;
+  onMappingChange: (mapping?: ColumnMapping) => void;
 }
 
 export default function DatasetSplitImport({
+  label,
   split,
   disabled,
   missingTrainingFile,
-  onChange
+  view,
+  children,
+  onFileChange,
+  onMappingChange
 }: Props) {
   const intl = useIntl();
   const t = (key: string) =>
     intl.formatMessage({ id: `postTraining.dataset.${key}` });
-  const [kind, setKind] = useState<SourceKind>('local');
-  const [file, setFile] = useState<RcFile>();
-  const [view, setView] = useState<
-    ImportedSplit & {
-      dataset?: DatasetFile;
-      mapping?: ColumnMapping;
-    }
-  >({});
-  const selected = useRef<RcFile>();
-
-  const update = (state: typeof view) => {
-    setView(state);
-    const { rows, source, reading, error } = state;
-    onChange({ rows, source, reading, error });
-  };
-
-  const formatError = (reason: unknown) =>
-    reason instanceof DatasetFormatError
-      ? intl.formatMessage(
-          {
-            id:
-              reason.source === 'evaluation'
-                ? 'postTraining.dataset.badEvaluationRow'
-                : reason.source === 'task'
-                  ? 'postTraining.dataset.badTask'
-                  : 'postTraining.dataset.badRow'
-          },
-          { line: reason.line }
-        )
-      : t(reason instanceof SyntaxError ? 'badTasksFile' : 'readFailed');
-
-  const prepare = (
-    dataset: DatasetFile,
-    mapping: ColumnMapping | undefined,
-    source?: DatasetSource
-  ) => {
-    if (mapping && !mapping.prompt) {
-      update({ dataset, mapping, source, error: t('import.promptRequired') });
-      return;
-    }
-    try {
-      update({
-        dataset,
-        mapping,
-        source,
-        rows: trainingRowsFromFile(
-          dataset,
-          split === 'evaluation_rows',
-          mapping
-        )
-      });
-    } catch (reason) {
-      update({ dataset, mapping, source, error: formatError(reason) });
-    }
-  };
-
-  const load = (content: string, name: string, source?: DatasetSource) => {
-    if (!/\.(?:jsonl|ndjson|json|csv)$/i.test(name)) {
-      update({ error: t('unsupportedFile') });
-      return;
-    }
-    try {
-      const dataset = parseDatasetFile(content, name);
-      if (!dataset.records.length) {
-        update({
-          error: t(dataset.toolUseGame ? 'noLookupTasks' : 'emptyFile')
-        });
-      } else if (dataset.records.length > maxRows) {
-        update({ error: t('tooManyRows') });
-      } else {
-        prepare(dataset, defaultColumnMapping(dataset), source);
-      }
-    } catch (reason) {
-      update({ error: formatError(reason) });
-    }
-  };
-
-  const readFile = async (chosen?: RcFile) => {
-    selected.current = chosen;
-    setFile(chosen);
-    update({ reading: !!chosen });
-    if (!chosen) return;
-    if (chosen.size > maxBytes) {
-      update({ error: t('fileTooLarge') });
-      return;
-    }
-    try {
-      const content = await chosen.text();
-      if (selected.current === chosen) load(content, chosen.name);
-    } catch (reason) {
-      if (selected.current === chosen) update({ error: formatError(reason) });
-    }
-  };
-
+  const [previewOpen, setPreviewOpen] = useState(false);
   const error =
-    view.error ??
-    (missingTrainingFile && !view.rows?.length
-      ? t('trainRequired')
-      : undefined);
-  const evaluationCount =
-    split === 'evaluation_rows' ? view.rows?.length : undefined;
+    view?.error ?? (missingTrainingFile ? t('trainRequired') : undefined);
+  const count = view?.rows?.length;
   const evaluationCountWarning =
-    evaluationCount !== undefined &&
-    (evaluationCount < 20 || evaluationCount > 200);
-  const sourceLabelId = `dataset-source-label-${split}`;
+    split === 'evaluation_rows' &&
+    count !== undefined &&
+    (count < 20 || count > 200);
+  const skipped = view?.dataset?.skippedTasks;
 
   return (
     <Form.Item
-      label={<span id={sourceLabelId}>{t(split)}</span>}
+      label={label}
       required={split === 'rows'}
       validateStatus={
         error ? 'error' : evaluationCountWarning ? 'warning' : undefined
       }
       help={
         error ??
-        (view.reading
+        (view?.reading
           ? t('reading')
-          : view.rows?.length
+          : count
             ? intl.formatMessage(
                 { id: 'postTraining.dataset.rowsLoaded' },
-                { count: view.rows.length }
+                { count }
               )
             : undefined)
       }
       extra={
-        !!view.dataset?.skippedTasks || evaluationCountWarning ? (
+        !!skipped || evaluationCountWarning ? (
           <>
-            {!!view.dataset?.skippedTasks && (
+            {!!skipped && (
               <div>
                 {intl.formatMessage(
                   { id: 'postTraining.dataset.tasksSkipped' },
-                  { count: view.dataset.skippedTasks }
+                  { count: skipped }
                 )}
               </div>
             )}
@@ -189,62 +86,63 @@ export default function DatasetSplitImport({
       }
     >
       <Flex vertical gap="small">
-        <Segmented<SourceKind>
-          aria-labelledby={sourceLabelId}
-          block
-          value={kind}
-          disabled={disabled}
-          options={[
-            { value: 'local', label: t('catalogLocal') },
-            { value: 'huggingface', label: 'Hugging Face' },
-            { value: 'modelscope', label: 'ModelScope' }
-          ]}
-          onChange={(value) => {
-            selected.current = undefined;
-            setFile(undefined);
-            setKind(value);
-            update({});
-          }}
-        />
-        {kind === 'local' ? (
+        {children}
+        {onFileChange && (
           <Upload
             id={`dataset-${split}`}
             accept=".jsonl,.ndjson,.json,.csv"
             maxCount={1}
             disabled={disabled}
-            fileList={file ? [file] : []}
-            beforeUpload={(chosen) => {
-              void readFile(chosen);
+            fileList={view?.localFile ? [view.localFile] : []}
+            beforeUpload={(file) => {
+              onFileChange(file);
               return false;
             }}
-            onRemove={() => {
-              void readFile();
-            }}
+            onRemove={() => onFileChange()}
           >
-            <Button icon={<UploadOutlined />} aria-label={t(split)}>
+            <Button icon={<UploadOutlined />} aria-label={label}>
               {t('selectFile')}
             </Button>
           </Upload>
-        ) : (
-          <DatasetHubFilePicker
-            key={kind}
-            provider={kind}
-            disabled={disabled}
-            onClear={() => update({})}
-            onBusy={() => update({ reading: true })}
-            onLoad={(content, source) => load(content, source.path, source)}
-          />
         )}
-        {view.dataset && (
-          <DatasetImportPreview
-            dataset={view.dataset}
-            mapping={view.mapping}
-            rows={view.rows}
-            disabled={disabled}
-            onMappingChange={(mapping) => {
-              if (view.dataset) prepare(view.dataset, mapping, view.source);
-            }}
-          />
+        {view?.dataset && (
+          <>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => setPreviewOpen(true)}
+              style={{ alignSelf: 'flex-start', paddingInline: 0 }}
+              disabled={disabled}
+            >
+              {t('compact.preview')}
+            </Button>
+            <Modal
+              open={previewOpen}
+              width={740}
+              title={label}
+              centered
+              destroyOnHidden
+              onCancel={() => setPreviewOpen(false)}
+              footer={
+                <Button onClick={() => setPreviewOpen(false)}>
+                  {intl.formatMessage({ id: 'common.button.close' })}
+                </Button>
+              }
+            >
+              <Flex vertical gap="small">
+                {error && (
+                  <Typography.Text type="danger">{error}</Typography.Text>
+                )}
+                <DatasetImportPreview
+                  dataset={view.dataset}
+                  mapping={view.mapping}
+                  rows={view.rows}
+                  disabled={disabled}
+                  onMappingChange={onMappingChange}
+                />
+              </Flex>
+            </Modal>
+          </>
         )}
       </Flex>
     </Form.Item>

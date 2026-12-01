@@ -1,4 +1,55 @@
 export default {
+  'postTraining.dataset.explorer.title': 'Veri kümelerine göz at',
+  'postTraining.dataset.explorer.searchTitle': 'Veri kümelerini bul',
+  'postTraining.dataset.explorer.provider': 'Veri kümesi kaynağı',
+  'postTraining.dataset.explorer.openRepository': 'Depoyu aç',
+  'postTraining.dataset.explorer.searchFailed':
+    'Veri kümeleri kataloğunda arama yapılamadı.',
+  'postTraining.dataset.explorer.inspectFailed': 'Depo açılamadı.',
+  'postTraining.dataset.explorer.previewFailed': 'Seçilen dosya önizlenemedi.',
+  'postTraining.dataset.explorer.chooseRepository':
+    'Bölümleri ve dosyaları görmek için bir depo seçin.',
+  'postTraining.dataset.explorer.assignments': 'Veri atamaları',
+  'postTraining.dataset.explorer.splits': 'Alt kümeler ve bölümler',
+  'postTraining.dataset.explorer.files': 'Dosyalar',
+  'postTraining.dataset.explorer.subset': 'Alt küme',
+  'postTraining.dataset.explorer.file': 'Dosya seç',
+  'postTraining.dataset.explorer.split': 'Bölüm seç',
+  'postTraining.dataset.explorer.unavailableSplit': '{name} (kullanılamıyor)',
+  'postTraining.dataset.explorer.samples': 'Örnek satırlar',
+  'postTraining.dataset.explorer.sampleFile': '{path} dosyasından önizleme',
+  'postTraining.dataset.explorer.unassigned': 'Atanmamış',
+  'postTraining.dataset.explorer.role.rows': 'Eğitim',
+  'postTraining.dataset.explorer.role.validation_rows': 'Doğrulama',
+  'postTraining.dataset.explorer.role.evaluation_rows':
+    'Ayrılmış değerlendirme',
+  'postTraining.dataset.explorer.useSelection': 'Seçimi kullan',
+  'postTraining.dataset.explorer.useRepository': 'Depoyu kullan',
+  'postTraining.dataset.compact.mainSource': 'Ana veri kaynağı',
+  'postTraining.dataset.compact.browse': 'Depolara göz at',
+  'postTraining.dataset.compact.subset': 'Varsayılan alt küme',
+  'postTraining.dataset.compact.rows': 'Eğitim verisi',
+  'postTraining.dataset.compact.validation_rows': 'Eğitim sırasında doğrulama',
+  'postTraining.dataset.compact.evaluation_rows': 'Ayrılmış değerlendirme',
+  'postTraining.dataset.compact.chooseSplit': 'Bölüm veya dosya seçin',
+  'postTraining.dataset.compact.noAssignment': 'Atanmadı',
+  'postTraining.dataset.compact.advanced':
+    'Dosya atayın veya kaynakları değiştirin',
+  'postTraining.dataset.compact.browseOverride':
+    'Dosyalara veya kaynaklara göz at',
+  'postTraining.dataset.compact.useMainSource': 'Ana kaynağı kullan',
+  'postTraining.dataset.compact.preview': 'Önizleme ve sütun eşleştirme',
+  'postTraining.dataset.compact.retry': 'Yeniden dene',
+  'postTraining.dataset.compact.tooManyFiles':
+    'Bölüm başına en fazla 64 dosya seçin.',
+  'postTraining.dataset.compact.changedRevision':
+    'Kaynak sürümü değişti. Depoya yeniden göz atın.',
+  'postTraining.dataset.compact.overlap':
+    '{first} ve {second} aynı kaynak dosyayı içeriyor.',
+  'postTraining.dataset.compact.resetTitle':
+    'Geçerli atamalar değiştirilsin mi?',
+  'postTraining.dataset.compact.resetBody':
+    'Ana kaynak veya alt küme değiştirilirse geçerli atamalar ve yüklemeler temizlenir.',
   'postTraining.dataset.import.local': 'Bilgisayardan yükle',
   'postTraining.dataset.import.repository': 'Depo veya arama terimi',
   'postTraining.dataset.import.repositoryPlaceholder':
@@ -43,6 +94,10 @@ export default {
   'postTraining.dataset.preview.local': 'Yerel dosya',
   'postTraining.dataset.preview.repository': 'Depo',
   'postTraining.dataset.preview.revision': 'Revizyon',
+  'postTraining.dataset.preview.subset': 'Alt küme',
+  'postTraining.dataset.preview.hubSplit': 'Hub bölümü',
+  'postTraining.dataset.preview.files': 'Dosyalar',
+  'postTraining.dataset.preview.fileCount': '{count} dosya',
   'postTraining.dataset.preview.path': 'Dosya',
   'postTraining.dataset.preview.sha256': 'SHA-256',
   'postTraining.dataset.preview.row': 'Örnek',

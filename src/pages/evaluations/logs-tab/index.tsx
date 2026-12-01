@@ -22,6 +22,7 @@ const eventNames = new Set([
   'loading_benchmarks',
   'cases_prepared',
   'inference_started',
+  'scoring_started',
   'judging_started',
   'batch_completed',
   'failed',

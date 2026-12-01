@@ -103,7 +103,11 @@ export default function Trajectories({
               />
             </Flex>
             {rolloutIds.length > 0 && (
-              <Flex gap="small" vertical>
+              <Flex
+                gap="small"
+                vertical
+                style={{ maxWidth: '100%', minWidth: 0 }}
+              >
                 <label htmlFor="trace-rollout">{t('trace.rollout')}</label>
                 <Select
                   id="trace-rollout"
@@ -118,6 +122,7 @@ export default function Trajectories({
         )}
         {entries.length ? (
           <Timeline
+            styles={{ itemContent: { maxWidth: 'none' } }}
             items={entries.map(({ sequence, event, step, detail }) => ({
               key: sequence,
               color: detail.ok === false ? 'red' : 'blue',

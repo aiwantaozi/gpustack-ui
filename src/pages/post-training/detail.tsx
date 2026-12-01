@@ -257,7 +257,9 @@ export default function PostTrainingDetail() {
                           },
                           {
                             key: 'model',
-                            label: t('job.model'),
+                            label: t(
+                              job.recipe === 'opd' ? 'job.student' : 'job.model'
+                            ),
                             children: copy(job.model_id),
                             span: 'filled'
                           },

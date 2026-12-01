@@ -112,6 +112,7 @@ export interface TrainingRecipe {
   name: string;
   model_id: string;
   model_ids?: string[];
+  teacher_model_id?: string | null;
 }
 
 export type TrainingState =

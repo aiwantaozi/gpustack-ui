@@ -171,8 +171,9 @@ export default {
   'postTraining.job.add': 'İş oluştur',
   'postTraining.job.recipe': 'Eğitim tarifi',
   'postTraining.job.model': 'Temel model',
-  'postTraining.job.singleBaseModel':
-    'Sunucuda bu tarif için bir temel model yapılandırılmış.',
+  'postTraining.job.student': 'Öğrenci model',
+  'postTraining.job.singleModel':
+    'Sunucuda bu tarif için bir model yapılandırılmış.',
   'postTraining.job.dataset': 'Veri kümesi',
   'postTraining.job.maxSteps': 'Maksimum adım',
   'postTraining.job.dpoHelp':
@@ -182,7 +183,7 @@ export default {
   'postTraining.job.sftHelp':
     'SFT eğitim ve doğrulama konuşmaları bir assistant mesajıyla bitmelidir.',
   'postTraining.job.opdHelp':
-    'OPD eğitim ve doğrulama kayıtları kullanıcı mesajıyla bitmelidir.',
+    'Eğitim ve doğrulama için istemler kullanın. Her konuşma bir kullanıcı mesajıyla bitmelidir.',
   'postTraining.job.clustersFailed':
     'Eğitim çalışanları olan kümeler yüklenemedi.',
   'postTraining.job.createFailed': 'Eğitim işi gönderilemedi.',
@@ -217,6 +218,9 @@ export default {
   'postTraining.page': 'Sayfa {page}',
   'postTraining.job.downloadArtifact': 'Çıktıyı indir',
   'postTraining.job.teacher': 'Öğretmen model',
+  'postTraining.job.teacherHelp':
+    'Öğretmen model sunucuda yapılandırılır. Ağırlıkları sabit kalırken öğrencinin ürettiği belirteçleri puanlar.',
+  'postTraining.job.teacherServerConfigured': 'Sunucuda yapılandırıldı',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO veri biçimi',
   'postTraining.dataset.agenticHelp':
     'Her JSONL satırında iletiler, bir referans yanıtı ve arama aracının kullanacağı facts bulunur. Son ileti kullanıcıya ait olmalıdır. ToolUseGame tasks JSON dosyasından doğrudan arama görevleri alınır.',

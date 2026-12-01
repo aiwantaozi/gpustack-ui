@@ -170,8 +170,9 @@ export default {
   'postTraining.job.add': 'ジョブを作成',
   'postTraining.job.recipe': '学習レシピ',
   'postTraining.job.model': 'ベースモデル',
-  'postTraining.job.singleBaseModel':
-    'このレシピにはサーバーで 1 つのベースモデルが設定されています。',
+  'postTraining.job.student': '生徒モデル',
+  'postTraining.job.singleModel':
+    'このレシピにはサーバーで 1 つのモデルが設定されています。',
   'postTraining.job.dataset': 'データセット',
   'postTraining.job.maxSteps': '最大ステップ数',
   'postTraining.job.dpoHelp':
@@ -180,7 +181,7 @@ export default {
   'postTraining.job.sftHelp':
     'SFT の学習・検証会話は assistant メッセージで終わる必要があります。',
   'postTraining.job.opdHelp':
-    'OPD の学習と検証のレコードは、ユーザーメッセージで終わる必要があります。',
+    '学習と検証にはプロンプトを使用します。各会話はユーザーメッセージで終わる必要があります。',
   'postTraining.job.clustersFailed':
     '学習ワーカーのあるクラスターを読み込めませんでした。',
   'postTraining.job.createFailed': '学習ジョブを送信できませんでした。',
@@ -215,6 +216,9 @@ export default {
   'postTraining.page': 'ページ {page}',
   'postTraining.job.downloadArtifact': '成果物をダウンロード',
   'postTraining.job.teacher': '教師モデル',
+  'postTraining.job.teacherHelp':
+    '教師モデルはサーバーで設定されます。重みを固定したまま、生徒モデルが生成したトークンを評価します。',
+  'postTraining.job.teacherServerConfigured': 'サーバーで設定済み',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO のデータ形式',
   'postTraining.dataset.agenticHelp':
     'JSONL は 1 行に 1 件です。最後のメッセージはユーザーの発言とし、正解と検索可能な facts を指定します。ToolUseGame の tasks JSON からは直接検索できるタスクをインポートします。',

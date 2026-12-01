@@ -167,8 +167,9 @@ export default {
   'postTraining.job.add': 'Create job',
   'postTraining.job.recipe': 'Training recipe',
   'postTraining.job.model': 'Base model',
-  'postTraining.job.singleBaseModel':
-    'The server has configured one base model for this recipe.',
+  'postTraining.job.student': 'Student model',
+  'postTraining.job.singleModel':
+    'The server has configured one model for this recipe.',
   'postTraining.job.dataset': 'Dataset',
   'postTraining.job.maxSteps': 'Maximum steps',
   'postTraining.job.dpoHelp':
@@ -178,7 +179,7 @@ export default {
   'postTraining.job.sftHelp':
     'SFT training and validation conversations must end with an assistant message.',
   'postTraining.job.opdHelp':
-    'OPD training and validation records must end with a user message.',
+    'Use prompts for training and validation. Each conversation must end with a user message.',
   'postTraining.job.clustersFailed':
     'Could not load clusters with training workers.',
   'postTraining.job.createFailed': 'The training job could not be submitted.',
@@ -212,6 +213,9 @@ export default {
   'postTraining.page': 'Page {page}',
   'postTraining.job.downloadArtifact': 'Download artifact',
   'postTraining.job.teacher': 'Teacher model',
+  'postTraining.job.teacherHelp':
+    'The server selects the teacher. Its weights stay frozen while it scores the student’s generated tokens.',
+  'postTraining.job.teacherServerConfigured': 'Configured on the server',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO dataset format',
   'postTraining.dataset.agenticHelp':
     'One JSONL record per line, with a final user message, an answer and the facts available to the lookup tool. A ToolUseGame tasks JSON file is also accepted. Only direct lookup tasks are imported from that file.',

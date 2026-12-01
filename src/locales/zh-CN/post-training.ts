@@ -154,14 +154,16 @@ export default {
   'postTraining.job.add': '创建任务',
   'postTraining.job.recipe': '训练配方',
   'postTraining.job.model': '基座模型',
-  'postTraining.job.singleBaseModel': '服务器为此训练配方配置了一个基座模型。',
+  'postTraining.job.student': '学生模型',
+  'postTraining.job.singleModel': '服务器为此训练配方配置了一个可用模型。',
   'postTraining.job.dataset': '数据集',
   'postTraining.job.maxSteps': '最大步数',
   'postTraining.job.dpoHelp':
     'DPO 的训练与验证样本须以用户消息结尾，并提供不同的 chosen 和 rejected 回答。',
   'postTraining.job.grpoHelp': 'GRPO 的训练与验证样本需要参考答案。',
   'postTraining.job.sftHelp': 'SFT 的训练与验证对话须以 assistant 消息结尾。',
-  'postTraining.job.opdHelp': 'OPD 训练和验证记录必须以用户消息结尾。',
+  'postTraining.job.opdHelp':
+    '训练和验证使用提示数据。每条对话必须以用户消息结尾。',
   'postTraining.job.clustersFailed': '无法加载包含训练节点的集群。',
   'postTraining.job.createFailed': '无法提交训练任务。',
   'postTraining.job.search': '按名称或编号搜索',
@@ -194,6 +196,9 @@ export default {
   'postTraining.page': '第 {page} 页',
   'postTraining.job.downloadArtifact': '下载训练产物',
   'postTraining.job.teacher': '教师模型',
+  'postTraining.job.teacherHelp':
+    '教师模型由服务器配置。它为学生生成的词元评分，训练期间保持权重冻结。',
+  'postTraining.job.teacherServerConfigured': '由服务器配置',
   'postTraining.dataset.agenticFormat': 'Agentic GRPO 数据格式',
   'postTraining.dataset.agenticHelp':
     'JSONL 每行一条样本，最后一条消息须来自用户，并提供参考答案和可供工具查询的 facts。也可上传 ToolUseGame 的 tasks JSON 文件，系统会导入其中的直接查询题。',

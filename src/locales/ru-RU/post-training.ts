@@ -174,8 +174,9 @@ export default {
   'postTraining.job.add': 'Создать задание',
   'postTraining.job.recipe': 'Рецепт обучения',
   'postTraining.job.model': 'Базовая модель',
-  'postTraining.job.singleBaseModel':
-    'Для этого рецепта на сервере настроена одна базовая модель.',
+  'postTraining.job.student': 'Модель-ученик',
+  'postTraining.job.singleModel':
+    'Для этого рецепта на сервере настроена одна модель.',
   'postTraining.job.dataset': 'Набор данных',
   'postTraining.job.maxSteps': 'Максимум шагов',
   'postTraining.job.dpoHelp':
@@ -185,7 +186,7 @@ export default {
   'postTraining.job.sftHelp':
     'Диалоги обучения и валидации SFT должны завершаться сообщением assistant.',
   'postTraining.job.opdHelp':
-    'Записи для обучения и валидации OPD должны заканчиваться сообщением пользователя.',
+    'Используйте запросы для обучения и валидации. Каждый диалог должен заканчиваться сообщением пользователя.',
   'postTraining.job.clustersFailed':
     'Не удалось загрузить кластеры с рабочими узлами для обучения.',
   'postTraining.job.createFailed': 'Не удалось отправить задание обучения.',
@@ -220,6 +221,9 @@ export default {
   'postTraining.page': 'Страница {page}',
   'postTraining.job.downloadArtifact': 'Скачать артефакт',
   'postTraining.job.teacher': 'Модель-учитель',
+  'postTraining.job.teacherHelp':
+    'Модель-учитель настроена на сервере. Она оценивает токены модели-ученика с замороженными весами.',
+  'postTraining.job.teacherServerConfigured': 'Настроена на сервере',
   'postTraining.dataset.agenticFormat': 'Формат данных Agentic GRPO',
   'postTraining.dataset.agenticHelp':
     'В каждой строке JSONL укажите сообщения, эталонный ответ и факты для поиска. Последнее сообщение должно быть от пользователя. Из JSON-файла ToolUseGame импортируются задачи прямого поиска.',

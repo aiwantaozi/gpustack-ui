@@ -76,6 +76,7 @@ export default function AddJobModal({
     run: retryClusters
   } = useRequest(fetchTrainingClusters);
   const recipe = recipes.find((item) => item.id === recipeId);
+  const isOpd = recipe?.id === 'opd';
   const modelOptions = recipe
     ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])].map(
         (modelId) => ({ label: modelId, value: modelId })
@@ -164,15 +165,32 @@ export default function AddJobModal({
         </Form.Item>
         <Form.Item
           name="model_id"
-          label={t('job.model')}
+          label={t(isOpd ? 'job.student' : 'job.model')}
           rules={[{ required: true }]}
-          extra={modelOptions.length === 1 && t('job.singleBaseModel')}
+          extra={modelOptions.length === 1 && t('job.singleModel')}
         >
           <BaseSelect
             showSearch={{ optionFilterProp: 'label' }}
             options={modelOptions}
           />
         </Form.Item>
+        {isOpd && (
+          <Form.Item
+            label={t('job.teacher')}
+            htmlFor="opd-teacher-model"
+            extra={<span id="opd-teacher-help">{t('job.teacherHelp')}</span>}
+          >
+            <Input
+              id="opd-teacher-model"
+              aria-describedby="opd-teacher-help"
+              readOnly
+              value={
+                recipe.teacher_model_id ?? t('job.teacherServerConfigured')
+              }
+              title={recipe.teacher_model_id ?? undefined}
+            />
+          </Form.Item>
+        )}
         {clusters && clusters.length > 1 && (
           <Form.Item
             name="cluster_id"

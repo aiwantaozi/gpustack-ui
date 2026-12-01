@@ -244,6 +244,11 @@ export default function DatasetSourceBrowser({
         }
         details={
           <DatasetBrowserRepository
+            key={
+              repo?.catalog.directory
+                ? `${repo.provider}/${repo.repository}@${repo.catalog.revision}`
+                : undefined
+            }
             repo={repo}
             busy={busy}
             inspectError={
@@ -264,6 +269,7 @@ export default function DatasetSourceBrowser({
             }}
             selected={selected}
             onSelect={(selection) => void loadSample(selection)}
+            onDirectoryChange={resetPreview}
             sample={sample}
             sampleAction={
               !target &&

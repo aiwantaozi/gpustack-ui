@@ -4,8 +4,10 @@ import '@/pages/llmodels/style/hf-model-file.less';
 import '@/pages/llmodels/style/model-card.less';
 import { convertFileSize } from '@/utils';
 import {
+  ArrowUpOutlined,
   DownOutlined,
   FileMarkdownOutlined,
+  FolderOutlined,
   RightOutlined
 } from '@ant-design/icons';
 import {
@@ -18,15 +20,27 @@ import {
 } from '@gpustack/core-ui';
 import { MarkdownViewer } from '@gpustack/core-ui/markdown';
 import { useIntl } from '@umijs/max';
-import { Alert, Button, Empty, Flex, Tabs, Tooltip, Typography } from 'antd';
+import {
+  Alert,
+  Button,
+  Empty,
+  Flex,
+  Pagination,
+  Tabs,
+  Tooltip,
+  Typography
+} from 'antd';
 import { createStyles } from 'antd-style';
 import classNames from 'classnames';
-import { type ReactNode, useId, useState } from 'react';
-import type { DatasetFile } from '../config/dataset-import';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { maxDatasetBytes, type DatasetFile } from '../config/dataset-import';
 import type {
   DatasetHubRepository,
-  DatasetHubSelection
+  DatasetHubSelection,
+  DatasetSourceDirectory
 } from '../config/types';
+import { fetchModelScopeDatasetDirectory } from '../services/requests';
+import { formErrorMessage } from './form-error';
 
 type RepositoryTab = 'splits' | 'files';
 type FileSort = 'name' | 'size';
@@ -42,8 +56,16 @@ interface Props {
   onTabChange: (tab: RepositoryTab) => void;
   selected?: DatasetHubSelection;
   onSelect: (selection: DatasetHubSelection) => void;
+  onDirectoryChange: () => void;
   sample?: DatasetFile;
   sampleAction?: ReactNode;
+}
+
+interface DirectoryView {
+  path: string;
+  page: number;
+  listing?: DatasetSourceDirectory;
+  error?: string;
 }
 
 const useStyles = createStyles(({ css }) => ({
@@ -60,6 +82,13 @@ const useStyles = createStyles(({ css }) => ({
 
     .title {
       overflow-wrap: anywhere;
+    }
+  `,
+  folder: css`
+    &.hf-model-file {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
     }
   `,
   readme: css`
@@ -141,15 +170,23 @@ export default function DatasetBrowserRepository({
   onTabChange,
   selected,
   onSelect,
+  onDirectoryChange,
   sample,
   sampleAction
 }: Props) {
   const intl = useIntl();
   const { styles } = useStyles();
   const [sortPreference, setSortPreference] = useState<FileSort>('size');
+  const [directory, setDirectory] = useState<DirectoryView | undefined>(() =>
+    repo?.catalog.directory
+      ? { path: '', page: 1, listing: repo.catalog.directory }
+      : undefined
+  );
+  const directoryRequest = useRef<AbortController>();
   const t = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `postTraining.dataset.explorer.${id}` }, values);
   const common = (id: string) => intl.formatMessage({ id });
+  useEffect(() => () => directoryRequest.current?.abort(), []);
 
   if (busy === 'inspect') {
     return (
@@ -179,6 +216,38 @@ export default function DatasetBrowserRepository({
   }
 
   const { repository, provider, catalog } = repo;
+  const openDirectory = async (path: string, page = 1) => {
+    if (!catalog.directory) return;
+    onDirectoryChange();
+    directoryRequest.current?.abort();
+    if (!path && page === 1) {
+      setDirectory({ path, page, listing: catalog.directory });
+      return;
+    }
+    const controller = new AbortController();
+    directoryRequest.current = controller;
+    setDirectory({ path, page });
+    try {
+      const listing = await fetchModelScopeDatasetDirectory(
+        repository,
+        catalog.revision,
+        path,
+        page,
+        controller.signal
+      );
+      if (!controller.signal.aborted) {
+        setDirectory({ path, page: listing.page, listing });
+      }
+    } catch (reason) {
+      if (!controller.signal.aborted) {
+        setDirectory({
+          path,
+          page,
+          error: formErrorMessage(reason, t('directoryFailed'))
+        });
+      }
+    }
+  };
   const huggingFace = provider === 'huggingface';
   const repositoryPath = repository
     .split('/')
@@ -189,8 +258,15 @@ export default function DatasetBrowserRepository({
     huggingFace ? 'models.viewin.hf' : 'models.viewin.modelscope'
   );
   const currentConfig = catalog.configs.find(({ name }) => name === config);
-  const fileSizes = catalog.file_sizes ?? {};
-  const hasSizes = catalog.files.some((path) => fileSizes[path] != null);
+  const visibleFiles = directory
+    ? (directory.listing?.files ?? [])
+    : catalog.files;
+  const fileSizes =
+    (directory ? directory.listing?.file_sizes : catalog.file_sizes) ?? {};
+  const directoryLoading =
+    !!directory && !directory.listing && !directory.error;
+  const folders = directory?.listing?.directories ?? [];
+  const hasSizes = visibleFiles.some((path) => fileSizes[path] != null);
   const sort = hasSizes ? sortPreference : 'name';
   const sortOptions = [
     { label: common('models.sort.size'), value: 'size', disabled: !hasSizes },
@@ -198,7 +274,7 @@ export default function DatasetBrowserRepository({
   ];
   const items =
     tab === 'files'
-      ? [...catalog.files]
+      ? [...visibleFiles]
           .sort((a, b) => {
             if (sort === 'size') {
               const aSize = fileSizes[a] ?? Infinity;
@@ -212,7 +288,7 @@ export default function DatasetBrowserRepository({
             size: fileSizes[path],
             format: path.match(/\.([a-z0-9]+)$/i)?.[1].toUpperCase(),
             active: !selected?.split && selected?.paths[0] === path,
-            disabled: false,
+            disabled: !!directory && (fileSizes[path] ?? 0) > maxDatasetBytes,
             parts: 0,
             selection: { repo, paths: [path] }
           }))
@@ -283,6 +359,78 @@ export default function DatasetBrowserRepository({
         </div>
       )}
       <div className="files-wrap">
+        {directory && (
+          <Flex
+            align="center"
+            justify="space-between"
+            gap="small"
+            wrap
+            style={inset}
+          >
+            <Flex align="center" gap="small" wrap>
+              <Typography.Text strong style={wrap}>
+                {directory.path ? `/${directory.path}` : t('directoryRoot')}
+              </Typography.Text>
+              {directory.path.includes('/') && (
+                <Button
+                  size="small"
+                  type="text"
+                  onClick={() => void openDirectory('')}
+                >
+                  {t('directoryRoot')}
+                </Button>
+              )}
+              {directory.path && (
+                <Button
+                  size="small"
+                  type="text"
+                  icon={<ArrowUpOutlined />}
+                  onClick={() =>
+                    void openDirectory(
+                      directory.path.split('/').slice(0, -1).join('/')
+                    )
+                  }
+                >
+                  {t('directoryParent')}
+                </Button>
+              )}
+            </Flex>
+            {!!directory.listing && directory.listing.total_pages > 1 && (
+              <Pagination
+                aria-label={t('directoryPagination')}
+                size="small"
+                simple={{ readOnly: true }}
+                current={directory.page}
+                pageSize={1}
+                total={directory.listing.total_pages}
+                showSizeChanger={false}
+                onChange={(page) => void openDirectory(directory.path, page)}
+              />
+            )}
+          </Flex>
+        )}
+        {folders.length > 0 && (
+          <Flex vertical gap={8} style={{ ...inset, paddingBlock: 12 }}>
+            {folders.map((path) => (
+              <button
+                type="button"
+                key={path}
+                className={classNames(
+                  'hf-model-file',
+                  styles.file,
+                  styles.folder
+                )}
+                onClick={() => void openDirectory(path)}
+              >
+                <Flex align="center" gap="small" style={wrap}>
+                  <FolderOutlined />
+                  {path.split('/').at(-1)}
+                </Flex>
+                <RightOutlined />
+              </button>
+            ))}
+          </Flex>
+        )}
         <TitleWrapper style={inset}>
           <span className="title">
             {tab === 'files'
@@ -316,7 +464,27 @@ export default function DatasetBrowserRepository({
           )}
         </TitleWrapper>
         <Flex vertical gap={24} style={{ padding: '16px 24px' }}>
-          {items.length ? (
+          {directoryLoading ? (
+            <div aria-busy="true">
+              <FileSkeleton counts={1} />
+            </div>
+          ) : directory?.error ? (
+            <Alert
+              type="error"
+              showIcon
+              message={directory.error}
+              action={
+                <Button
+                  size="small"
+                  onClick={() =>
+                    void openDirectory(directory.path, directory.page)
+                  }
+                >
+                  {common('common.button.retry')}
+                </Button>
+              }
+            />
+          ) : items.length ? (
             items.map(
               ({ name, size, format, active, disabled, parts, selection }) => (
                 <Flex key={name} vertical gap="middle">
@@ -363,6 +531,11 @@ export default function DatasetBrowserRepository({
                       )}
                     </span>
                   </button>
+                  {tab === 'files' && disabled && (
+                    <Typography.Text type="secondary">
+                      {common('postTraining.dataset.fileTooLarge')}
+                    </Typography.Text>
+                  )}
                   {active && (
                     <Flex vertical gap="small">
                       <Flex align="center" justify="space-between" gap="small">
@@ -402,7 +575,11 @@ export default function DatasetBrowserRepository({
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={
-                tab === 'files' ? common('models.search.nofiles') : false
+                directory
+                  ? t('directoryEmpty')
+                  : tab === 'files'
+                    ? common('models.search.nofiles')
+                    : false
               }
             />
           )}

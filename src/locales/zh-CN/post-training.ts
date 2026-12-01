@@ -1,4 +1,11 @@
 export default {
+  'postTraining.dataset.explorer.directoryRoot': '仓库根目录',
+  'postTraining.dataset.explorer.directoryParent': '上级目录',
+  'postTraining.dataset.explorer.directoryPagination': '目录分页',
+  'postTraining.dataset.explorer.directoryFailed': '无法加载此目录。',
+  'postTraining.dataset.explorer.directoryEmpty':
+    '此页没有受支持的数据集文件。',
+  'postTraining.dataset.explorer.oversizedFile': '{name}（超过 1 MiB）',
   'postTraining.dataset.explorer.searchPlaceholder':
     '按 {shortcut} 聚焦数据集搜索',
   'postTraining.dataset.explorer.searchAriaLabel': '数据集仓库或搜索关键词',

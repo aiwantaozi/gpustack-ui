@@ -10,6 +10,7 @@ import type {
   DatasetInput,
   DatasetPreview,
   DatasetSourceCatalog,
+  DatasetSourceDirectory,
   DatasetSourceFile,
   DatasetSourceProvider,
   DatasetSplit,
@@ -104,6 +105,20 @@ export const fetchDatasetSourceFile = (
   request<DatasetSourceFile>(`${api}/datasets/sources/read`, {
     method: 'POST',
     data: { provider, repository, revision, path },
+    signal,
+    skipErrorHandler: true
+  });
+
+export const fetchModelScopeDatasetDirectory = (
+  repository: string,
+  revision: string,
+  directory: string,
+  page: number,
+  signal?: AbortSignal
+) =>
+  request<DatasetSourceDirectory>(`${api}/datasets/sources/directory`, {
+    method: 'POST',
+    data: { provider: 'modelscope', repository, revision, directory, page },
     signal,
     skipErrorHandler: true
   });

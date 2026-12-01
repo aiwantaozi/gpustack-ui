@@ -1,4 +1,12 @@
 export default {
+  'postTraining.dataset.explorer.directoryRoot': 'Repository root',
+  'postTraining.dataset.explorer.directoryParent': 'Parent folder',
+  'postTraining.dataset.explorer.directoryPagination': 'Folder pages',
+  'postTraining.dataset.explorer.directoryFailed':
+    'Could not load this folder.',
+  'postTraining.dataset.explorer.directoryEmpty':
+    'No supported dataset files on this page.',
+  'postTraining.dataset.explorer.oversizedFile': '{name} (over 1 MiB)',
   'postTraining.dataset.explorer.searchPlaceholder':
     'Type {shortcut} to search datasets',
   'postTraining.dataset.explorer.searchAriaLabel': 'Repository or search term',

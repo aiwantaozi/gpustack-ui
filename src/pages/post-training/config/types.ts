@@ -61,10 +61,18 @@ export interface DatasetCatalogConfig {
   name: string;
   splits: DatasetCatalogSplit[];
 }
+export interface DatasetSourceDirectory {
+  directories: string[];
+  files: string[];
+  file_sizes: Record<string, number>;
+  page: number;
+  total_pages: number;
+}
 export interface DatasetSourceCatalog extends DatasetSourceFiles {
   configs: DatasetCatalogConfig[];
   file_sizes?: Record<string, number>;
   readme?: string | null;
+  directory?: DatasetSourceDirectory | null;
 }
 export interface DatasetHubRepository {
   provider: DatasetSourceProvider;

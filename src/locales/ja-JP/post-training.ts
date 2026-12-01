@@ -1,4 +1,12 @@
 export default {
+  'postTraining.dataset.explorer.directoryRoot': 'リポジトリのルート',
+  'postTraining.dataset.explorer.directoryParent': '親フォルダー',
+  'postTraining.dataset.explorer.directoryPagination': 'フォルダーのページ',
+  'postTraining.dataset.explorer.directoryFailed':
+    'フォルダーを読み込めませんでした。',
+  'postTraining.dataset.explorer.directoryEmpty':
+    'このページに対応するデータセットファイルはありません。',
+  'postTraining.dataset.explorer.oversizedFile': '{name}（1 MiB 超）',
   'postTraining.dataset.explorer.searchPlaceholder':
     '{shortcut} キーでデータセットを検索',
   'postTraining.dataset.explorer.searchAriaLabel': 'リポジトリまたは検索語句',

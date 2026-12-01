@@ -1,4 +1,12 @@
 export default {
+  'postTraining.dataset.explorer.directoryRoot': 'Корень репозитория',
+  'postTraining.dataset.explorer.directoryParent': 'Родительская папка',
+  'postTraining.dataset.explorer.directoryPagination': 'Страницы папки',
+  'postTraining.dataset.explorer.directoryFailed':
+    'Не удалось загрузить папку.',
+  'postTraining.dataset.explorer.directoryEmpty':
+    'На этой странице нет поддерживаемых файлов набора данных.',
+  'postTraining.dataset.explorer.oversizedFile': '{name} (больше 1 МиБ)',
   'postTraining.dataset.explorer.searchPlaceholder':
     'Нажмите {shortcut}, чтобы найти набор данных',
   'postTraining.dataset.explorer.searchAriaLabel': 'Репозиторий или запрос',

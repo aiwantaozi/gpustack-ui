@@ -1,4 +1,11 @@
 export default {
+  'postTraining.dataset.explorer.directoryRoot': 'Depo kökü',
+  'postTraining.dataset.explorer.directoryParent': 'Üst klasör',
+  'postTraining.dataset.explorer.directoryPagination': 'Klasör sayfaları',
+  'postTraining.dataset.explorer.directoryFailed': 'Bu klasör yüklenemedi.',
+  'postTraining.dataset.explorer.directoryEmpty':
+    'Bu sayfada desteklenen veri kümesi dosyası yok.',
+  'postTraining.dataset.explorer.oversizedFile': '{name} (1 MiB üzerinde)',
   'postTraining.dataset.explorer.searchPlaceholder':
     'Veri kümelerini aramak için {shortcut} tuşuna basın',
   'postTraining.dataset.explorer.searchAriaLabel': 'Depo veya arama terimi',

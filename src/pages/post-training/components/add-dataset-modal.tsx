@@ -85,7 +85,9 @@ function choicesFor({ repo, config }: MainSource) {
   return repo.catalog.files.map((path) => ({
     value: `file:${path}`,
     label: path,
-    disabled: false,
+    disabled:
+      !!repo.catalog.directory &&
+      (repo.catalog.file_sizes?.[path] ?? 0) > maxDatasetBytes,
     selection: { repo, paths: [path], config } as DatasetHubSelection
   }));
 }
@@ -402,7 +404,14 @@ export default function AddDatasetModal({
               disabled={loading || (!main && !selection)}
               showSearch={{ optionFilterProp: 'label' }}
               options={[
-                ...options,
+                ...options.map((item) =>
+                  item.disabled && main?.repo.catalog.directory
+                    ? {
+                        ...item,
+                        label: t('explorer.oversizedFile', { name: item.label })
+                      }
+                    : item
+                ),
                 ...(preview
                   ? [{ value: 'preview', label: selectionLabel(preview) }]
                   : []),

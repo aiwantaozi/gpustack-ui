@@ -18,6 +18,16 @@
   }
 }
 
+.tileLink {
+  display: block;
+  border-radius: var(--ant-border-radius-lg);
+
+  &:focus-visible {
+    outline: 2px solid var(--ant-color-primary);
+    outline-offset: 2px;
+  }
+}
+
 // A stat tile's whole job is for the NUMBER to dominate. This was a 14px/600
 // label stacked on a 16px/600 value, both centred — the KPI was two pixels
 // bigger than its own caption and at the same weight, so the tile read as a
@@ -40,8 +50,11 @@
   // second, unrelated change, and 12px is tight for the CJK locales this ships
   // in.
   .label {
+    color: var(--ant-color-link);
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-normal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .value {

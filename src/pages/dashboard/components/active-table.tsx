@@ -2,12 +2,15 @@ import { activeModelsAtom } from '@/atoms/dashboard';
 import { modelCategoriesMap } from '@/pages/llmodels/config';
 import { convertFileSize } from '@/utils';
 import { AutoTooltip, PageTools } from '@gpustack/core-ui';
-import { useIntl } from '@umijs/max';
-import { Col, Row, Table } from 'antd';
+import { Link, useIntl } from '@umijs/max';
+import { Col, Row, Table, type TableColumnsType } from 'antd';
 import { useSetAtom } from 'jotai';
 import { useContext, useEffect } from 'react';
 import { sectionHeadingStyle, sectionTitleStyle } from '../config';
 import { DashboardContext } from '../config/dashboard-context';
+import type { DashboardActiveModel } from '../config/types';
+import styles from './active-table.module.less';
+
 const NACategories = [
   modelCategoriesMap.llm,
   modelCategoriesMap.embedding,
@@ -23,27 +26,33 @@ const ActiveTable = () => {
     setActiveModels(data);
   }, [data, setActiveModels]);
 
-  const modelColumns = [
+  const modelColumns: TableColumnsType<DashboardActiveModel> = [
     {
       title: intl.formatMessage({ id: 'common.table.name' }),
       dataIndex: 'name',
       key: 'name',
       ellipsis: true,
-      render: (text: any, record: any) => {
+      render: (name: string, { id, provider_id, provider_name }) => {
+        const label = provider_name ? `${provider_name}/${name}` : name;
+        const hasDeploymentID =
+          provider_id == null &&
+          !provider_name &&
+          id != null &&
+          Number.isSafeInteger(id) &&
+          id > 0;
+
         return (
-          <AutoTooltip
-            ghost
-            title={
-              <span>
-                {record.provider_name
-                  ? `${record.provider_name}/${text}`
-                  : text}
-              </span>
-            }
-          >
-            <span className="text-primary">
-              {record.provider_name ? `${record.provider_name}/${text}` : text}
-            </span>
+          <AutoTooltip ghost title={label}>
+            {hasDeploymentID ? (
+              <Link
+                className={styles.deploymentLink}
+                to={`/models/deployments/detail?id=${id}`}
+              >
+                {label}
+              </Link>
+            ) : (
+              <span className="text-primary">{label}</span>
+            )}
           </AutoTooltip>
         );
       }
@@ -53,7 +62,7 @@ const ActiveTable = () => {
       dataIndex: 'resource_claim.memory',
       key: 'vram',
       ellipsis: true,
-      render: (text: any, record: any) => {
+      render: (_, record) => {
         return (
           <>
             {record.provider_name ? (
@@ -72,11 +81,11 @@ const ActiveTable = () => {
       title: intl.formatMessage({ id: 'models.form.replicas' }),
       dataIndex: 'instance_count',
       key: 'instance_count',
-      render(text: any, record: any) {
+      render(count: number, record) {
         if (record.provider_name) {
           return <span>N/A</span>;
         }
-        return text;
+        return count;
       }
     },
     {
@@ -84,22 +93,20 @@ const ActiveTable = () => {
       dataIndex: 'token_count',
       key: 'token_count',
       ellipsis: true,
-      render: (text: any, record: any) => {
-        let val = text;
-
-        if (!text) {
-          val = !NACategories.includes(record.categories?.[0]) ? 'N/A' : 0;
-        }
+      render: (count: number, record) => {
+        const value =
+          count ||
+          (NACategories.includes(record.categories?.[0] ?? '') ? 0 : 'N/A');
         return (
           <AutoTooltip ghost>
-            <span>{val}</span>
+            <span>{value}</span>
           </AutoTooltip>
         );
       }
     }
   ];
 
-  const generateRowKey = (record: any) => {
+  const generateRowKey = (record: DashboardActiveModel) => {
     return record.provider_name
       ? `${record.provider_name}/${record.name}`
       : record.name;

@@ -1,5 +1,17 @@
+export interface DashboardActiveModel {
+  id?: number | null;
+  provider_id?: number | null;
+  provider_name?: string | null;
+  name: string;
+  instance_count: number;
+  token_count: number;
+  categories?: string[] | null;
+  resource_claim?: { ram: number; vram: number } | null;
+}
+
 export interface DashboardProps {
   resource_counts: {
+    cluster_count?: number | null;
     worker_count: number;
     gpu_count: number;
     model_count: number;
@@ -42,7 +54,7 @@ export interface DashboardProps {
       completion_token_count: number;
     }[];
   };
-  active_models: any[];
+  active_models: DashboardActiveModel[];
 }
 
 export interface DashboardUsageData {

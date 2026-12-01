@@ -1,7 +1,6 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { BaseSelect } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Button, Flex, Form, Upload } from 'antd';
+import { Button, Flex, Form, Segmented, Upload } from 'antd';
 import type { RcFile } from 'antd/es/upload';
 import { useRef, useState } from 'react';
 import { DatasetFormatError } from '../config/dataset';
@@ -23,6 +22,8 @@ import DatasetImportPreview from './dataset-import-preview';
 
 const maxBytes = 1024 * 1024;
 const maxRows = 1000;
+
+type SourceKind = 'local' | DatasetSourceProvider;
 
 export interface ImportedSplit {
   rows?: TrainingRow[];
@@ -47,7 +48,7 @@ export default function DatasetSplitImport({
   const intl = useIntl();
   const t = (key: string) =>
     intl.formatMessage({ id: `postTraining.dataset.${key}` });
-  const [kind, setKind] = useState<'local' | DatasetSourceProvider>('local');
+  const [kind, setKind] = useState<SourceKind>('local');
   const [file, setFile] = useState<RcFile>();
   const [view, setView] = useState<
     ImportedSplit & {
@@ -151,11 +152,11 @@ export default function DatasetSplitImport({
   const evaluationCountWarning =
     evaluationCount !== undefined &&
     (evaluationCount < 20 || evaluationCount > 200);
+  const sourceLabelId = `dataset-source-label-${split}`;
 
   return (
     <Form.Item
-      label={t(split)}
-      htmlFor={`dataset-source-${split}`}
+      label={<span id={sourceLabelId}>{t(split)}</span>}
       required={split === 'rows'}
       validateStatus={
         error ? 'error' : evaluationCountWarning ? 'warning' : undefined
@@ -188,12 +189,13 @@ export default function DatasetSplitImport({
       }
     >
       <Flex vertical gap="small">
-        <BaseSelect
-          id={`dataset-source-${split}`}
+        <Segmented<SourceKind>
+          aria-labelledby={sourceLabelId}
+          block
           value={kind}
           disabled={disabled}
           options={[
-            { value: 'local', label: t('import.local') },
+            { value: 'local', label: t('catalogLocal') },
             { value: 'huggingface', label: 'Hugging Face' },
             { value: 'modelscope', label: 'ModelScope' }
           ]}

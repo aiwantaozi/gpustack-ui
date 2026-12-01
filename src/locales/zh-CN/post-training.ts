@@ -154,6 +154,7 @@ export default {
   'postTraining.job.add': '创建任务',
   'postTraining.job.recipe': '训练配方',
   'postTraining.job.model': '基座模型',
+  'postTraining.job.singleBaseModel': '服务器为此训练配方配置了一个基座模型。',
   'postTraining.job.dataset': '数据集',
   'postTraining.job.maxSteps': '最大步数',
   'postTraining.job.dpoHelp':

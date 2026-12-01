@@ -171,6 +171,8 @@ export default {
   'postTraining.job.add': 'İş oluştur',
   'postTraining.job.recipe': 'Eğitim tarifi',
   'postTraining.job.model': 'Temel model',
+  'postTraining.job.singleBaseModel':
+    'Sunucuda bu tarif için bir temel model yapılandırılmış.',
   'postTraining.job.dataset': 'Veri kümesi',
   'postTraining.job.maxSteps': 'Maksimum adım',
   'postTraining.job.dpoHelp':

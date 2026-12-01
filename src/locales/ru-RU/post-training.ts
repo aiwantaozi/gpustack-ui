@@ -174,6 +174,8 @@ export default {
   'postTraining.job.add': 'Создать задание',
   'postTraining.job.recipe': 'Рецепт обучения',
   'postTraining.job.model': 'Базовая модель',
+  'postTraining.job.singleBaseModel':
+    'Для этого рецепта на сервере настроена одна базовая модель.',
   'postTraining.job.dataset': 'Набор данных',
   'postTraining.job.maxSteps': 'Максимум шагов',
   'postTraining.job.dpoHelp':

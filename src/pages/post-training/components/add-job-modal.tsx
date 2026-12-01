@@ -10,7 +10,7 @@ import {
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import { useRequest } from 'ahooks';
-import { Alert, Button, Form, Input, InputNumber, Typography } from 'antd';
+import { Alert, Button, Form, Input, InputNumber } from 'antd';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import type {
@@ -66,8 +66,8 @@ export default function AddJobModal({
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const [form] = Form.useForm<TrainingJobInput>();
-  const initialRecipe = recipes[0]?.id;
-  const [recipeId, setRecipeId] = useState(initialRecipe);
+  const initialRecipe = recipes[0];
+  const [recipeId, setRecipeId] = useState(initialRecipe?.id);
   const [error, setError] = useState('');
   const { loading, guard, release, run } = useSubmitLock();
   const {
@@ -76,6 +76,11 @@ export default function AddJobModal({
     run: retryClusters
   } = useRequest(fetchTrainingClusters);
   const recipe = recipes.find((item) => item.id === recipeId);
+  const modelOptions = recipe
+    ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])].map(
+        (modelId) => ({ label: modelId, value: modelId })
+      )
+    : [];
   const datasetHint = recipeId ? datasetHints[recipeId] : undefined;
 
   const submit = (data: TrainingJobInput) =>
@@ -121,7 +126,8 @@ export default function AddJobModal({
         layout="vertical"
         disabled={loading}
         initialValues={{
-          recipe: initialRecipe,
+          recipe: initialRecipe?.id,
+          model_id: initialRecipe?.model_id,
           dataset_id: datasetId,
           max_steps: 5
         }}
@@ -146,19 +152,26 @@ export default function AddJobModal({
               value: id,
               label: name
             }))}
-            onChange={(value) => {
+            onChange={(value: string) => {
+              const nextRecipe = recipes.find((item) => item.id === value);
               setRecipeId(value);
-              form.setFields([{ name: 'dataset_id', errors: [] }]);
+              form.setFields([
+                { name: 'dataset_id', errors: [] },
+                { name: 'model_id', value: nextRecipe?.model_id, errors: [] }
+              ]);
             }}
           />
         </Form.Item>
-        <Form.Item label={t('job.model')}>
-          <Typography.Text
-            type="secondary"
-            style={{ overflowWrap: 'anywhere' }}
-          >
-            {recipe?.model_id ?? '—'}
-          </Typography.Text>
+        <Form.Item
+          name="model_id"
+          label={t('job.model')}
+          rules={[{ required: true }]}
+          extra={modelOptions.length === 1 && t('job.singleBaseModel')}
+        >
+          <BaseSelect
+            showSearch={{ optionFilterProp: 'label' }}
+            options={modelOptions}
+          />
         </Form.Item>
         {clusters && clusters.length > 1 && (
           <Form.Item

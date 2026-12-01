@@ -170,6 +170,8 @@ export default {
   'postTraining.job.add': 'ジョブを作成',
   'postTraining.job.recipe': '学習レシピ',
   'postTraining.job.model': 'ベースモデル',
+  'postTraining.job.singleBaseModel':
+    'このレシピにはサーバーで 1 つのベースモデルが設定されています。',
   'postTraining.job.dataset': 'データセット',
   'postTraining.job.maxSteps': '最大ステップ数',
   'postTraining.job.dpoHelp':

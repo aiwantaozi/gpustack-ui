@@ -167,6 +167,8 @@ export default {
   'postTraining.job.add': 'Create job',
   'postTraining.job.recipe': 'Training recipe',
   'postTraining.job.model': 'Base model',
+  'postTraining.job.singleBaseModel':
+    'The server has configured one base model for this recipe.',
   'postTraining.job.dataset': 'Dataset',
   'postTraining.job.maxSteps': 'Maximum steps',
   'postTraining.job.dpoHelp':

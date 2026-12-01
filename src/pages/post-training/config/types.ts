@@ -111,6 +111,7 @@ export interface TrainingRecipe {
   id: string;
   name: string;
   model_id: string;
+  model_ids?: string[];
 }
 
 export type TrainingState =
@@ -126,6 +127,7 @@ export interface TrainingJobInput {
   name: string;
   dataset_id: number;
   recipe: string;
+  model_id?: string;
   max_steps: number;
   cluster_id?: number;
 }

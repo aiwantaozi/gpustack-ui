@@ -237,7 +237,6 @@ function TrainingCatalog({
   ];
 
   const datasetColumns = [
-    { title: t('id'), dataIndex: 'id', minWidth: 70 },
     {
       title: label('common.table.name'),
       dataIndex: 'name',

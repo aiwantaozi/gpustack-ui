@@ -24,7 +24,7 @@ import {
   Typography
 } from 'antd';
 import { useEffect, useState } from 'react';
-import { evaluationPath, evaluationsPath, scorerTypes } from '../config';
+import { evaluationPath, scorerTypes } from '../config';
 import { buildEvaluationInput, estimateBenchmarkCases } from '../config/run';
 import type { EvaluationMode, FormData, ListItem } from '../config/types';
 import useEvaluationText from '../hooks/use-evaluation-text';
@@ -40,9 +40,15 @@ interface Props {
   jobId?: number;
   datasetId?: number;
   source?: ListItem;
+  returnTo: string;
 }
 
-export default function EvaluationForm({ jobId, datasetId, source }: Props) {
+export default function EvaluationForm({
+  jobId,
+  datasetId,
+  source,
+  returnTo
+}: Props) {
   const intl = useIntl();
   const t = useEvaluationText();
   const { getRuleMessage } = useAppUtils();
@@ -635,12 +641,7 @@ export default function EvaluationForm({ jobId, datasetId, source }: Props) {
         </Row>
         {error && <Alert type="error" showIcon message={error} />}
         <Flex justify="end" gap="small" wrap>
-          <Button
-            disabled={loading}
-            onClick={() =>
-              navigate(source ? evaluationPath(source.id) : evaluationsPath)
-            }
-          >
+          <Button disabled={loading} onClick={() => navigate(returnTo)}>
             {intl.formatMessage({ id: 'common.button.cancel' })}
           </Button>
           <Button

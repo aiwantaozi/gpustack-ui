@@ -1,24 +1,50 @@
 import PageBox from '@/pages/_components/page-box';
+import { formErrorMessage } from '@/pages/post-training/components/form-error';
 import useVisibleRefresh from '@/pages/post-training/services/use-visible-refresh';
+import { readResponseError } from '@/utils/download-stream';
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { NoResult, Table } from '@gpustack/core-ui';
-import { useIntl, useNavigate } from '@umijs/max';
-import { useDebounce } from 'ahooks';
-import { Alert, Button, Flex, Input } from 'antd';
+import { NoResult, Table, useSubmitLock } from '@gpustack/core-ui';
+import { useIntl, useLocation, useNavigate } from '@umijs/max';
+import { useDebounce, useUnmountedRef } from 'ahooks';
+import { Alert, App, Button, Flex, Input } from 'antd';
 import { useState } from 'react';
-import { createEvaluationPath } from './config';
+import {
+  createEvaluationPath,
+  evaluationPath,
+  readEvaluationsListQuery,
+  reuseEvaluationPath,
+  type EvaluationListQuery
+} from './config';
+import type { EvaluationTaskAction } from './config/task-actions';
 import type { ListItem } from './config/types';
 import useEvaluationColumns from './hooks/use-evaluation-columns';
 import useEvaluationText from './hooks/use-evaluation-text';
-import { fetchEvaluationTasks } from './services/requests';
+import {
+  cancelEvaluationTask,
+  downloadEvaluationCases,
+  fetchEvaluationTasks
+} from './services/requests';
 
 const pageSize = 20;
 
 export default function Evaluations() {
+  const { search } = useLocation();
+  const query = readEvaluationsListQuery(new URLSearchParams(search));
+  return <EvaluationList key={search} initialQuery={query} />;
+}
+
+function EvaluationList({
+  initialQuery
+}: {
+  initialQuery: EvaluationListQuery;
+}) {
   const intl = useIntl();
   const t = useEvaluationText();
   const navigate = useNavigate();
-  const [query, setQuery] = useState({ page: 1, search: '' });
+  const { message, modal } = App.useApp();
+  const unmounted = useUnmountedRef();
+  const { loading: downloading, run: runDownload } = useSubmitLock();
+  const [query, setQuery] = useState(initialQuery);
   const search = useDebounce(query.search.trim(), { wait: 250 });
   const key = JSON.stringify([query.page, search]);
   const [list, setList] = useState<{
@@ -29,8 +55,7 @@ export default function Evaluations() {
   }>();
   const current =
     list?.key === key && query.search.trim() === search ? list : undefined;
-  const columns = useEvaluationColumns();
-  const { reload } = useVisibleRefresh(key, async (signal) => {
+  const { reload, cancel } = useVisibleRefresh(key, async (signal) => {
     if (query.search.trim() !== search) return;
     try {
       const { items, pagination } = await fetchEvaluationTasks(
@@ -51,6 +76,58 @@ export default function Evaluations() {
       }
     }
   });
+  const confirmCancellation = (task: ListItem) => {
+    modal.confirm({
+      title: t('cancelConfirm'),
+      content: task.name,
+      okText: t('cancelTask'),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const updated = await cancelEvaluationTask(task.id);
+          if (unmounted.current) return;
+          cancel();
+          setList(
+            (previous) =>
+              previous && {
+                ...previous,
+                items: previous.items.map((item) =>
+                  item.id === task.id ? updated : item
+                )
+              }
+          );
+        } catch (error) {
+          void message.error(formErrorMessage(error, t('cancelFailed')));
+        } finally {
+          if (!unmounted.current) void reload();
+        }
+      }
+    });
+  };
+  const handleAction = (action: EvaluationTaskAction, task: ListItem) => {
+    switch (action) {
+      case 'logs':
+        navigate(evaluationPath(task.id, query, 'logs'));
+        break;
+      case 'reuse':
+        navigate(reuseEvaluationPath(task.id, query));
+        break;
+      case 'download':
+        void runDownload(async () => {
+          try {
+            await downloadEvaluationCases(task.id, {}, 'evidence');
+          } catch (error) {
+            const detail = await readResponseError(error);
+            void message.error(detail || t('downloadCasesFailed'));
+          }
+        });
+        break;
+      case 'cancel':
+        confirmCancellation(task);
+        break;
+    }
+  };
+  const columns = useEvaluationColumns(query, handleAction, downloading);
 
   return (
     <PageBox>

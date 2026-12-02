@@ -1,6 +1,8 @@
 import type { Benchmark, FormData, ListItem } from './types';
 
-export function canReuseResponses(task: ListItem): boolean {
+export function canReuseResponses(
+  task: Pick<ListItem, 'mode' | 'state' | 'case_count' | 'completed_cases'>
+): boolean {
   return (
     task.mode === 'custom' &&
     task.state === 'succeeded' &&

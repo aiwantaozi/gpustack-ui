@@ -3,7 +3,7 @@ import { formErrorMessage } from '@/pages/post-training/components/form-error';
 import useVisibleRefresh from '@/pages/post-training/services/use-visible-refresh';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useSubmitLock } from '@gpustack/core-ui';
-import { useIntl, useNavigate, useParams } from '@umijs/max';
+import { useIntl, useLocation, useNavigate, useParams } from '@umijs/max';
 import { useUnmountedRef } from 'ahooks';
 import {
   Alert,
@@ -16,7 +16,8 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import TaskStatus from './components/task-status';
-import { evaluationsPath } from './config';
+import { evaluationsListPath, readEvaluationsListQuery } from './config';
+import { canCancelEvaluation } from './config/task-actions';
 import type {
   EvaluationCaseFilters,
   EvaluationCasePage,
@@ -45,9 +46,18 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
   const intl = useIntl();
   const t = useEvaluationText();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const activeTab = params.get('tab') === 'logs' ? 'logs' : 'report';
+  const returnTo = evaluationsListPath(readEvaluationsListQuery(params, true));
+  const setActiveTab = (tab: string) => {
+    if (tab === 'logs') params.set('tab', 'logs');
+    else params.delete('tab');
+    const nextSearch = params.toString();
+    navigate({ search: nextSearch ? `?${nextSearch}` : '' }, { replace: true });
+  };
   const unmounted = useUnmountedRef();
   const { loading: cancelling, run } = useSubmitLock();
-  const [activeTab, setActiveTab] = useState('report');
   const [{ page, filters }, setCaseQuery] = useState<{
     page: number;
     filters: EvaluationCaseFilters;
@@ -111,8 +121,7 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
     });
 
   const activePage = casePage?.key === caseKey ? casePage : undefined;
-  const canCancel =
-    task && ['queued', 'running', 'pending', 'claimed'].includes(task.state);
+  const canCancel = task && canCancelEvaluation(task);
 
   return (
     <PageBox>
@@ -123,7 +132,7 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
               type="text"
               icon={<ArrowLeftOutlined />}
               aria-label={t('back')}
-              onClick={() => navigate(evaluationsPath)}
+              onClick={() => navigate(returnTo)}
             />
             {task && (
               <>

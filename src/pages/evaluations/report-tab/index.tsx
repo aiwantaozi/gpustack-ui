@@ -1,11 +1,7 @@
 import { ThemeTag } from '@gpustack/core-ui';
 import { Link, useIntl } from '@umijs/max';
 import { Card, Collapse, Descriptions, Flex, Progress, Typography } from 'antd';
-import {
-  createEvaluationPath,
-  deploymentPath,
-  evaluationPath
-} from '../config';
+import { deploymentPath, evaluationPath, reuseEvaluationPath } from '../config';
 import { canReuseResponses } from '../config/run';
 import useEvaluationText from '../hooks/use-evaluation-text';
 import CaseResults, {
@@ -46,9 +42,7 @@ export default function EvaluationReport({
         title={t('overview')}
         extra={
           canReuseResponses(task) && (
-            <Link to={`${createEvaluationPath}?source_task_id=${task.id}`}>
-              {t('reuse.action')}
-            </Link>
+            <Link to={reuseEvaluationPath(task.id)}>{t('reuse.action')}</Link>
           )
         }
       >

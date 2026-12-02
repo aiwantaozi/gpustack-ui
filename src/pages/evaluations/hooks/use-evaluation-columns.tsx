@@ -4,12 +4,22 @@ import {
   type TableColumnProps
 } from '@gpustack/core-ui';
 import { Link, useIntl } from '@umijs/max';
+import TaskActions from '../components/task-actions';
 import TaskStatus from '../components/task-status';
-import { deploymentPath, evaluationPath } from '../config';
+import {
+  deploymentPath,
+  evaluationPath,
+  type EvaluationListQuery
+} from '../config';
+import type { EvaluationTaskAction } from '../config/task-actions';
 import type { ListItem } from '../config/types';
 import useEvaluationText from './use-evaluation-text';
 
-export default function useEvaluationColumns(): TableColumnProps[] {
+export default function useEvaluationColumns(
+  query: EvaluationListQuery,
+  onAction: (action: EvaluationTaskAction, task: ListItem) => void,
+  downloading: boolean
+): TableColumnProps[] {
   const intl = useIntl();
   const t = useEvaluationText();
   return [
@@ -19,7 +29,7 @@ export default function useEvaluationColumns(): TableColumnProps[] {
       minWidth: 180,
       render: (name: string, task: ListItem) => (
         <AutoTooltip ghost title={name}>
-          <Link to={evaluationPath(task.id)}>{name}</Link>
+          <Link to={evaluationPath(task.id, query)}>{name}</Link>
         </AutoTooltip>
       )
     },
@@ -58,6 +68,20 @@ export default function useEvaluationColumns(): TableColumnProps[] {
       minWidth: 150,
       render: (date: string) =>
         intl.formatDate(date, { dateStyle: 'short', timeStyle: 'short' })
+    },
+    {
+      title: t('action'),
+      dataIndex: 'action',
+      align: 'right',
+      minWidth: 104,
+      width: 104,
+      render: (_: unknown, task: ListItem) => (
+        <TaskActions
+          task={task}
+          onAction={onAction}
+          downloading={downloading}
+        />
+      )
     }
   ];
 }

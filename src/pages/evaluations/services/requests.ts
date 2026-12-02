@@ -1,4 +1,5 @@
 import { queryModelsList } from '@/pages/llmodels/apis';
+import { downloadFile, filenameFromDisposition } from '@/utils/download-stream';
 import { request } from '@umijs/max';
 import type {
   Benchmark,
@@ -67,17 +68,21 @@ export const fetchEvaluationCases = (
     skipErrorHandler: true
   });
 
-export const downloadEvaluationCases = (
+export const downloadEvaluationCases = async (
   id: number,
   filters: EvaluationCaseFilters,
   format: EvaluationCaseDownloadFormat
-) =>
-  request<Blob>(`${api}/${id}/cases/download`, {
+) => {
+  const { data, headers } = await request<Blob>(`${api}/${id}/cases/download`, {
     params: { ...filters, format },
     responseType: 'blob',
     getResponse: true,
     skipErrorHandler: true
   });
+  const name = filenameFromDisposition(headers['content-disposition']);
+  const suffix = format === 'dataset' ? 'held-out' : 'cases';
+  downloadFile(data, name || `evaluation-${id}-${suffix}.jsonl`);
+};
 
 export const fetchEvaluationLogs = (
   id: number,

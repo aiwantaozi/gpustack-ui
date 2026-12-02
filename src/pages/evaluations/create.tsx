@@ -4,7 +4,12 @@ import { useLocation, useNavigate } from '@umijs/max';
 import { useRequest } from 'ahooks';
 import { Alert, Button, Flex, Skeleton, Typography } from 'antd';
 import { useEffect } from 'react';
-import { evaluationPath, evaluationsPath } from './config';
+import {
+  evaluationPath,
+  evaluationsListPath,
+  evaluationsPath,
+  readEvaluationsListQuery
+} from './config';
 import { canReuseResponses } from './config/run';
 import EvaluationForm from './forms';
 import useEvaluationText from './hooks/use-evaluation-text';
@@ -25,6 +30,12 @@ export default function CreateEvaluation() {
   const params = new URLSearchParams(search);
   const sourceId = readID(params, 'source_task_id');
   const reuse = params.has('source_task_id');
+  const returnTo =
+    params.get('from') === 'list'
+      ? evaluationsListPath(readEvaluationsListQuery(params, true))
+      : sourceId
+        ? evaluationPath(sourceId)
+        : evaluationsPath;
   return (
     <PageBox>
       <Flex vertical gap="middle">
@@ -33,21 +44,24 @@ export default function CreateEvaluation() {
             type="text"
             icon={<ArrowLeftOutlined />}
             aria-label={t('back')}
-            onClick={() =>
-              navigate(sourceId ? evaluationPath(sourceId) : evaluationsPath)
-            }
+            onClick={() => navigate(returnTo)}
           />
           <Typography.Title level={3} style={{ margin: 0 }}>
             {t(reuse ? 'reuse.action' : 'create')}
           </Typography.Title>
         </Flex>
         {reuse ? (
-          <ReuseEvaluationForm key={search} sourceId={sourceId} />
+          <ReuseEvaluationForm
+            key={search}
+            sourceId={sourceId}
+            returnTo={returnTo}
+          />
         ) : (
           <EvaluationForm
             key={search}
             jobId={readID(params, 'job_id')}
             datasetId={readID(params, 'dataset_id')}
+            returnTo={returnTo}
           />
         )}
       </Flex>
@@ -55,7 +69,13 @@ export default function CreateEvaluation() {
   );
 }
 
-function ReuseEvaluationForm({ sourceId }: { sourceId?: number }) {
+function ReuseEvaluationForm({
+  sourceId,
+  returnTo
+}: {
+  sourceId?: number;
+  returnTo: string;
+}) {
   const t = useEvaluationText();
   const {
     data: source,
@@ -80,5 +100,9 @@ function ReuseEvaluationForm({ sourceId }: { sourceId?: number }) {
       />
     );
   }
-  return source ? <EvaluationForm source={source} /> : <Skeleton active />;
+  return source ? (
+    <EvaluationForm source={source} returnTo={returnTo} />
+  ) : (
+    <Skeleton active />
+  );
 }

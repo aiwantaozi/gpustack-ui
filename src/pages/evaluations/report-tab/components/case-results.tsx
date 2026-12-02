@@ -1,8 +1,4 @@
-import {
-  downloadFile,
-  filenameFromDisposition,
-  readResponseError
-} from '@/utils/download-stream';
+import { readResponseError } from '@/utils/download-stream';
 import { DownloadOutlined } from '@ant-design/icons';
 import {
   AutoTooltip,
@@ -176,14 +172,7 @@ export default function CaseResults({
     run(async () => {
       setDownloading(format);
       try {
-        const { data, headers } = await downloadEvaluationCases(
-          task.id,
-          filters,
-          format
-        );
-        const name = filenameFromDisposition(headers['content-disposition']);
-        const suffix = format === 'dataset' ? 'held-out' : 'cases';
-        downloadFile(data, name || `evaluation-${task.id}-${suffix}.jsonl`);
+        await downloadEvaluationCases(task.id, filters, format);
       } catch (error) {
         const detail = await readResponseError(error);
         void message.error(

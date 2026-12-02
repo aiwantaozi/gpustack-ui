@@ -1,4 +1,29 @@
 export default {
+  'postTraining.tokenizerPreview.action': 'Preview tokenization',
+  'postTraining.tokenizerPreview.chooseInput':
+    'Select a local model directory and a dataset. Select a cluster if more than one is available.',
+  'postTraining.tokenizerPreview.queued': 'Waiting for a training worker',
+  'postTraining.tokenizerPreview.running': 'Tokenizing sample rows…',
+  'postTraining.tokenizerPreview.createFailed':
+    'Could not start the tokenizer preview.',
+  'postTraining.tokenizerPreview.readFailed':
+    'Could not refresh the tokenizer preview.',
+  'postTraining.tokenizerPreview.failed': 'The tokenizer preview failed.',
+  'postTraining.tokenizerPreview.sample': '{split} #{row}',
+  'postTraining.tokenizerPreview.train': 'Train',
+  'postTraining.tokenizerPreview.validation': 'Validation',
+  'postTraining.tokenizerPreview.completion': 'Completion',
+  'postTraining.tokenizerPreview.chosen': 'Chosen',
+  'postTraining.tokenizerPreview.rejected': 'Rejected',
+  'postTraining.tokenizerPreview.row': 'Sample',
+  'postTraining.tokenizerPreview.prompt': 'Prompt',
+  'postTraining.tokenizerPreview.input': 'Input',
+  'postTraining.tokenizerPreview.retained': 'Retained',
+  'postTraining.tokenizerPreview.target': 'Target',
+  'postTraining.tokenizerPreview.revision': 'Tokenizer revision {revision}',
+  'postTraining.tokenizerPreview.sampleLimit':
+    'Sample token counts · Sequence limit {length}. Target tokens contribute to the training loss.',
+  'postTraining.tokenizerPreview.noRows': 'No token counts available.',
   'postTraining.deployment.action': 'Deploy from artifact',
   'postTraining.deployment.managedAdapter':
     'This deployment mounts the trained LoRA adapter and creates its inference route. The local base model, training cluster, and vLLM backend are fixed.',

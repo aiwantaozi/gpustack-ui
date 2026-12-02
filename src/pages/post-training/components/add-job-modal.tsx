@@ -20,6 +20,10 @@ import {
   modelSelectionPayload,
   type TrainingModelSelection
 } from '../config/model-selection';
+import {
+  buildTokenizerPreviewInput,
+  isPreviewRecipe
+} from '../config/tokenizer-preview';
 import type {
   TrainingDataset,
   TrainingJob,
@@ -27,7 +31,9 @@ import type {
   TrainingRecipe
 } from '../config/types';
 import { createJob } from '../services/requests';
+import { fetchTokenizerPreviewCapabilities } from '../services/tokenizer-preview';
 import { formErrorMessage } from './form-error';
+import TokenizerPreviewPanel from './tokenizer-preview';
 import TrainingModelField from './training-model-field';
 import TrainingOptionsFields from './training-options-fields';
 
@@ -115,6 +121,12 @@ export default function AddJobModal({
     run: retryClusters
   } = useRequest(fetchTrainingClusters);
   const clusterId = Form.useWatch('cluster_id', form);
+  const selectedBaseModel = Form.useWatch('baseModel', form);
+  const selectedDataset = Form.useWatch('dataset_id', form);
+  const selectedDpoOptions = Form.useWatch('dpo_options', form);
+  const { data: previewEnabled } = useRequest(
+    fetchTokenizerPreviewCapabilities
+  );
   const clusterOptions = trainingClusters?.options ?? [];
   const selectedCluster =
     clusterId ??
@@ -134,6 +146,16 @@ export default function AddJobModal({
   const optionDefaults = optionsRecipe
     ? recipe?.[`${optionsRecipe}_options`]
     : undefined;
+  const previewInput =
+    clusterOptions.length > 1 && selectedCluster === undefined
+      ? undefined
+      : buildTokenizerPreviewInput({
+          recipe: recipeId,
+          baseModel: selectedBaseModel,
+          datasetId: selectedDataset,
+          clusterId: selectedCluster,
+          dpoOptions: selectedDpoOptions
+        });
   const configuredIds = recipe
     ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])]
     : [];
@@ -146,6 +168,25 @@ export default function AddJobModal({
   ) => {
     const error = modelSelectionError(selection, teacher);
     if (error) throw new Error(t(`job.modelSelection.${error}`));
+  };
+  const validatePreview = async () => {
+    try {
+      await form.validateFields(
+        [
+          'baseModel',
+          'dataset_id',
+          ...(clusterOptions.length > 1 ? ['cluster_id' as const] : []),
+          ...(optionsRecipe === 'dpo' && optionDefaults
+            ? ['dpo_options' as const]
+            : [])
+        ],
+        { recursive: true }
+      );
+      return true;
+    } catch {
+      if (optionsRecipe === 'dpo') setOptionsOpen(true);
+      return false;
+    }
   };
 
   const submit = (data: JobForm) =>
@@ -372,6 +413,13 @@ export default function AddJobModal({
             onReset={() =>
               form.setFieldValue(`${optionsRecipe}_options`, optionDefaults)
             }
+          />
+        )}
+        {previewEnabled && isPreviewRecipe(recipeId) && (
+          <TokenizerPreviewPanel
+            key={JSON.stringify(previewInput)}
+            input={previewInput}
+            validate={validatePreview}
           />
         )}
         {error && <Alert type="error" showIcon message={error} />}

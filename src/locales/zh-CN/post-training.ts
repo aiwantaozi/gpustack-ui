@@ -1,4 +1,27 @@
 export default {
+  'postTraining.tokenizerPreview.action': '预览分词',
+  'postTraining.tokenizerPreview.chooseInput':
+    '请选择本地模型目录和数据集。如果有多个集群，请选择目标集群。',
+  'postTraining.tokenizerPreview.queued': '正在等待训练 Worker',
+  'postTraining.tokenizerPreview.running': '正在对样本分词…',
+  'postTraining.tokenizerPreview.createFailed': '无法启动分词预览。',
+  'postTraining.tokenizerPreview.readFailed': '无法刷新分词预览。',
+  'postTraining.tokenizerPreview.failed': '分词预览失败。',
+  'postTraining.tokenizerPreview.sample': '{split} #{row}',
+  'postTraining.tokenizerPreview.train': '训练集',
+  'postTraining.tokenizerPreview.validation': '验证集',
+  'postTraining.tokenizerPreview.completion': '回答',
+  'postTraining.tokenizerPreview.chosen': '偏好回答',
+  'postTraining.tokenizerPreview.rejected': '非偏好回答',
+  'postTraining.tokenizerPreview.row': '样本',
+  'postTraining.tokenizerPreview.prompt': '提示词',
+  'postTraining.tokenizerPreview.input': '截断前',
+  'postTraining.tokenizerPreview.retained': '保留',
+  'postTraining.tokenizerPreview.target': '目标',
+  'postTraining.tokenizerPreview.revision': '分词器版本 {revision}',
+  'postTraining.tokenizerPreview.sampleLimit':
+    '样本词元数 · 序列长度上限 {length}。目标词元参与训练损失计算。',
+  'postTraining.tokenizerPreview.noRows': '暂无可显示的词元统计。',
   'postTraining.deployment.action': '从训练产物部署',
   'postTraining.deployment.managedAdapter':
     '部署时自动挂载训练得到的 LoRA 适配器并创建推理路由。本地基座路径、训练集群和 vLLM 后端已固定。',

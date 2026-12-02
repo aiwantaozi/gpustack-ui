@@ -1,4 +1,31 @@
 export default {
+  'postTraining.tokenizerPreview.action': 'トークン化をプレビュー',
+  'postTraining.tokenizerPreview.chooseInput':
+    'ローカルモデルのディレクトリとデータセットを選択してください。クラスターが複数ある場合は対象を選択してください。',
+  'postTraining.tokenizerPreview.queued': '学習ワーカーを待機中',
+  'postTraining.tokenizerPreview.running': 'サンプルをトークン化しています…',
+  'postTraining.tokenizerPreview.createFailed':
+    'トークン化プレビューを開始できませんでした。',
+  'postTraining.tokenizerPreview.readFailed':
+    'トークン化プレビューを更新できませんでした。',
+  'postTraining.tokenizerPreview.failed':
+    'トークン化プレビューに失敗しました。',
+  'postTraining.tokenizerPreview.sample': '{split} #{row}',
+  'postTraining.tokenizerPreview.train': '学習',
+  'postTraining.tokenizerPreview.validation': '検証',
+  'postTraining.tokenizerPreview.completion': '応答',
+  'postTraining.tokenizerPreview.chosen': '選好する応答',
+  'postTraining.tokenizerPreview.rejected': '選好しない応答',
+  'postTraining.tokenizerPreview.row': 'サンプル',
+  'postTraining.tokenizerPreview.prompt': 'プロンプト',
+  'postTraining.tokenizerPreview.input': '切り詰め前',
+  'postTraining.tokenizerPreview.retained': '保持',
+  'postTraining.tokenizerPreview.target': '学習対象',
+  'postTraining.tokenizerPreview.revision':
+    'トークナイザーのリビジョン {revision}',
+  'postTraining.tokenizerPreview.sampleLimit':
+    'サンプルのトークン数 · 最大シーケンス長 {length}。学習対象トークンは損失計算に使われます。',
+  'postTraining.tokenizerPreview.noRows': '表示できるトークン数がありません。',
   'postTraining.deployment.action': '成果物からデプロイ',
   'postTraining.deployment.managedAdapter':
     '学習済み LoRA アダプターをマウントし、推論ルートを作成します。ローカルのベースモデル、学習クラスター、vLLM バックエンドは固定されています。',

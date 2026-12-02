@@ -1,4 +1,31 @@
 export default {
+  'postTraining.tokenizerPreview.action': 'Предпросмотр токенизации',
+  'postTraining.tokenizerPreview.chooseInput':
+    'Выберите локальный каталог модели и набор данных. Если доступно несколько кластеров, выберите целевой кластер.',
+  'postTraining.tokenizerPreview.queued': 'Ожидание рабочего узла для обучения',
+  'postTraining.tokenizerPreview.running': 'Токенизация примеров…',
+  'postTraining.tokenizerPreview.createFailed':
+    'Не удалось запустить предпросмотр токенизации.',
+  'postTraining.tokenizerPreview.readFailed':
+    'Не удалось обновить предпросмотр токенизации.',
+  'postTraining.tokenizerPreview.failed':
+    'Предпросмотр токенизации завершился с ошибкой.',
+  'postTraining.tokenizerPreview.sample': '{split} #{row}',
+  'postTraining.tokenizerPreview.train': 'Обучение',
+  'postTraining.tokenizerPreview.validation': 'Валидация',
+  'postTraining.tokenizerPreview.completion': 'Ответ',
+  'postTraining.tokenizerPreview.chosen': 'Предпочтённый ответ',
+  'postTraining.tokenizerPreview.rejected': 'Отклонённый ответ',
+  'postTraining.tokenizerPreview.row': 'Пример',
+  'postTraining.tokenizerPreview.prompt': 'Запрос',
+  'postTraining.tokenizerPreview.input': 'До обрезки',
+  'postTraining.tokenizerPreview.retained': 'Сохранено',
+  'postTraining.tokenizerPreview.target': 'Целевые',
+  'postTraining.tokenizerPreview.revision': 'Ревизия токенизатора {revision}',
+  'postTraining.tokenizerPreview.sampleLimit':
+    'Число токенов в примерах · Лимит последовательности {length}. Целевые токены учитываются при вычислении потерь.',
+  'postTraining.tokenizerPreview.noRows':
+    'Нет доступных данных о числе токенов.',
   'postTraining.deployment.action': 'Развернуть из артефакта',
   'postTraining.deployment.managedAdapter':
     'Развертывание подключает обученный адаптер LoRA и создает маршрут инференса. Локальная базовая модель, кластер обучения и бэкенд vLLM фиксированы.',

@@ -1,4 +1,30 @@
 export default {
+  'postTraining.tokenizerPreview.action': 'Tokenizasyonu önizle',
+  'postTraining.tokenizerPreview.chooseInput':
+    'Yerel bir model dizini ve veri kümesi seçin. Birden fazla küme varsa hedef kümeyi de seçin.',
+  'postTraining.tokenizerPreview.queued': 'Eğitim çalışanı bekleniyor',
+  'postTraining.tokenizerPreview.running': 'Örnekler tokenize ediliyor…',
+  'postTraining.tokenizerPreview.createFailed':
+    'Tokenizasyon önizlemesi başlatılamadı.',
+  'postTraining.tokenizerPreview.readFailed':
+    'Tokenizasyon önizlemesi yenilenemedi.',
+  'postTraining.tokenizerPreview.failed':
+    'Tokenizasyon önizlemesi başarısız oldu.',
+  'postTraining.tokenizerPreview.sample': '{split} #{row}',
+  'postTraining.tokenizerPreview.train': 'Eğitim',
+  'postTraining.tokenizerPreview.validation': 'Doğrulama',
+  'postTraining.tokenizerPreview.completion': 'Yanıt',
+  'postTraining.tokenizerPreview.chosen': 'Tercih edilen yanıt',
+  'postTraining.tokenizerPreview.rejected': 'Reddedilen yanıt',
+  'postTraining.tokenizerPreview.row': 'Örnek',
+  'postTraining.tokenizerPreview.prompt': 'İstem',
+  'postTraining.tokenizerPreview.input': 'Girdi',
+  'postTraining.tokenizerPreview.retained': 'Tutulan',
+  'postTraining.tokenizerPreview.target': 'Hedef',
+  'postTraining.tokenizerPreview.revision': 'Tokenizer revizyonu {revision}',
+  'postTraining.tokenizerPreview.sampleLimit':
+    'Örnek token sayıları · Dizi sınırı {length}. Hedef tokenlar eğitim kaybı hesabına katılır.',
+  'postTraining.tokenizerPreview.noRows': 'Gösterilecek token sayımı yok.',
   'postTraining.deployment.action': 'Eğitim çıktısından dağıt',
   'postTraining.deployment.managedAdapter':
     'Dağıtım, eğitilmiş LoRA adaptörünü bağlar ve çıkarım rotasını oluşturur. Yerel temel model, eğitim kümesi ve vLLM arka ucu sabittir.',

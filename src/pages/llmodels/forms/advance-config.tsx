@@ -27,6 +27,7 @@ const AdvanceConfig = ({
   const {
     onValuesChange,
     realAction,
+    trainingArtifact,
     action,
     backendOptions,
     flatBackendOptions,
@@ -118,7 +119,7 @@ const AdvanceConfig = ({
           ></CheckboxField>
         </Form.Item>
       )}
-      {currentBackendOptions?.isBuiltIn && (
+      {!trainingArtifact && currentBackendOptions?.isBuiltIn && (
         <Form.Item<FormData>
           name="distributed_inference_across_workers"
           valuePropName="checked"
@@ -172,6 +173,7 @@ const AdvanceConfig = ({
             style={{ marginBottom: 8 }}
           >
             <CheckboxField
+              disabled={trainingArtifact}
               description={intl.formatMessage({
                 id: 'models.form.enableModelRoute.tips'
               })}

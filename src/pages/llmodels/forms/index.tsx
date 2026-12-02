@@ -85,6 +85,7 @@ const getCatalogModelFields = (values: Partial<FormData>) => ({
 
 interface DataFormProps {
   initialValues?: FormData;
+  trainingArtifact?: boolean;
   ref?: any;
   source: SourceType;
   action: PageActionType;
@@ -125,6 +126,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     source,
     realAction,
     initialValues,
+    trainingArtifact,
     sourceDisable = true,
     sourceList,
     clusterList = [],
@@ -212,7 +214,8 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
    */
   const backend = Form.useWatch('backend', form) ?? initialValues?.backend;
   const pdEligible =
-    PD_ELIGIBLE_BACKENDS.includes(backend as string) || pdEffects.enabled;
+    !trainingArtifact &&
+    (PD_ELIGIBLE_BACKENDS.includes(backend as string) || pdEffects.enabled);
 
   /**
    * What the model-level fields held before PD cleared them.
@@ -546,7 +549,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     // Catalog metadata is stored without a visible Form.Item.
     data.meta = form.getFieldValue('meta');
     data.categories = data.categories ? [data.categories] : [];
-    if (data.lora_list && data.lora_list.length > 0) {
+    if (!trainingArtifact && data.lora_list?.length) {
       data.lora_list = data.lora_list.map((item: LoraListItem) => ({
         ...item,
         huggingface_filename: data.huggingface_filename || '',
@@ -595,6 +598,9 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     } else {
       allValues.roles = null;
       allValues.disaggregation = null;
+    }
+    if (trainingArtifact) {
+      allValues.distributed_inference_across_workers = false;
     }
     allValues.scaling_schedule = getScalingSchedulePayload(
       allValues.scaling_schedule,
@@ -904,6 +910,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         flatBackendOptions: flatBackendOptions,
         workerLabelOptions: workerLabelOptions,
         initialValues: initialValues,
+        trainingArtifact,
         modelContextData: modelContextData,
         submitAttempted: submitAttempted,
         clearCacheFormValues: clearCacheFormValues,

@@ -15,6 +15,7 @@ type CascaderOption<T extends object = EmptyObject> = {
 
 interface FormContextProps {
   isGGUF?: boolean;
+  trainingArtifact?: boolean;
   formKey: DeployFormKey;
   source: string;
   action: PageActionType;

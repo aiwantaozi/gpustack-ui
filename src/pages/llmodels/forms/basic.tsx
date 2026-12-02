@@ -62,7 +62,8 @@ const BasicForm: React.FC<BasicFormProps> = (props) => {
   const intl = useIntl();
   const form = Form.useFormInstance();
   const { getRuleMessage } = useAppUtils();
-  const { onValuesChange, action, realAction, formKey } = useFormContext();
+  const { onValuesChange, action, realAction, formKey, trainingArtifact } =
+    useFormContext();
   const enableModelRoute = Form.useWatch('enable_model_route', form);
   const isCreate =
     action === PageAction.CREATE || realAction === PageAction.COPY;
@@ -125,7 +126,7 @@ const BasicForm: React.FC<BasicFormProps> = (props) => {
   useEffect(() => {
     // Options derive from clusterList: an empty source list means clusters
     // are still loading — leave the field alone until they arrive.
-    if (!clusterList?.length) {
+    if (trainingArtifact || !clusterList?.length) {
       return;
     }
     // Scope off the live form value, not the `useWatch` snapshot: the scope
@@ -166,7 +167,14 @@ const BasicForm: React.FC<BasicFormProps> = (props) => {
     onClusterSeed?.(next);
     // `clusterOptions` is the re-run trigger for scope changes: it recomputes
     // whenever the watched org scope or the cluster list settles.
-  }, [clusterOptions, clusterList, action, form, onClusterSeed]);
+  }, [
+    clusterOptions,
+    clusterList,
+    action,
+    form,
+    onClusterSeed,
+    trainingArtifact
+  ]);
 
   const clusterOptionRender = (option: any) => {
     const { data } = option;
@@ -244,7 +252,9 @@ const BasicForm: React.FC<BasicFormProps> = (props) => {
           required
         ></CInput.Input>
       </Form.Item>
-      <PluginExtraFields name="CreateOrgScopeField" context={{ action }} />
+      {!trainingArtifact && (
+        <PluginExtraFields name="CreateOrgScopeField" context={{ action }} />
+      )}
 
       <Form.Item<FormData>
         name="source"
@@ -281,6 +291,7 @@ const BasicForm: React.FC<BasicFormProps> = (props) => {
       >
         {
           <SealSelect
+            disabled={trainingArtifact}
             onChange={handleClusterChange}
             label={intl.formatMessage({ id: 'clusters.title' })}
             options={clusterOptions}

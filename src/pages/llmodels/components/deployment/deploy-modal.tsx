@@ -6,7 +6,7 @@ import { useIntl } from '@umijs/max';
 import { useMemoizedFn } from 'ahooks';
 import { Button } from 'antd';
 import _ from 'lodash';
-import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   defaultFormValues,
   DeployFormKeyMap,
@@ -63,6 +63,10 @@ type AddModalProps = {
   initialValues?: any;
   deploymentType?: 'modelList' | 'modelFiles';
   clusterList: ClusterOption[];
+  trainingArtifact?: {
+    notice: ReactNode;
+    workerSelector: Record<string, string>;
+  };
   onOk: (values: FormData) => void;
   onCancel: () => void;
 };
@@ -88,7 +92,8 @@ const AddModal: FC<AddModalProps> = (props) => {
     deploymentType = 'modelList',
     initialValues,
     isGGUF: isGGUFProp,
-    clusterList
+    clusterList,
+    trainingArtifact
   } = props || {};
   const SEARCH_SOURCE = [
     modelSourceMap.huggingface_value,
@@ -166,7 +171,21 @@ const AddModal: FC<AddModalProps> = (props) => {
       state: EvaluateProccess.form,
       requestModelId: updateRequestModelId()
     });
-    handleOnValuesChangeBefore(data);
+    handleOnValuesChangeBefore(
+      trainingArtifact
+        ? {
+            ...data,
+            allValues: {
+              ...data.allValues,
+              worker_selector: {
+                ...data.allValues.worker_selector,
+                ...trainingArtifact.workerSelector
+              },
+              distributed_inference_across_workers: false
+            }
+          }
+        : data
+    );
   };
 
   const getDefaultSpec = (item: any) => {
@@ -538,7 +557,7 @@ const AddModal: FC<AddModalProps> = (props) => {
 
     flatBackendOptionsRef.current = backendOptions;
 
-    if (props.deploymentType === 'modelFiles') {
+    if (props.deploymentType === 'modelFiles' || trainingArtifact) {
       form.current?.form?.setFieldsValue({
         ...props.initialValues
       });
@@ -680,7 +699,9 @@ const AddModal: FC<AddModalProps> = (props) => {
                 {intl.formatMessage({ id: 'models.form.configurations' })}
               </TitleWrapper>
             )}
+            {trainingArtifact?.notice}
             <DataForm
+              trainingArtifact={!!trainingArtifact}
               formKey={DeployFormKeyMap.DEPLOYMENT}
               initialValues={initialValues}
               source={source}

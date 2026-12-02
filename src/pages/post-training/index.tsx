@@ -1,5 +1,6 @@
 import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
+import { trainingArtifactDeploymentPath } from '@/pages/llmodels/config/training-artifact';
 import {
   DownOutlined,
   MoreOutlined,
@@ -25,7 +26,6 @@ import DatasetLifecycleModal, {
   type DatasetAction
 } from './components/dataset-lifecycle-modal';
 import DatasetPreview from './components/dataset-preview';
-import DeployArtifactModal from './components/deploy-artifact-modal';
 import JobActions from './components/job-actions';
 import JobStatus from './components/job-status';
 import {
@@ -62,8 +62,7 @@ type Editor =
   | { type: 'dataset'; provider?: DatasetSourceProvider }
   | { type: 'preview'; dataset: TrainingDataset }
   | { type: 'lifecycle'; action: DatasetAction; dataset: TrainingDataset }
-  | { type: 'job'; datasetId?: number; sourceJob?: TrainingJob }
-  | { type: 'deploy'; jobId: number };
+  | { type: 'job'; datasetId?: number; sourceJob?: TrainingJob };
 
 function datasetSourceLabel(dataset: TrainingDataset) {
   const splits: { split: DatasetSplit; count: number }[] = [
@@ -268,7 +267,7 @@ function TrainingCatalog({
   ) => {
     switch (action) {
       case 'deploy':
-        begin({ type: 'deploy', jobId: job.id });
+        navigate(trainingArtifactDeploymentPath(job.id));
         break;
       case 'logs':
         navigate(trainingJobPath(job.id, jobSearch, 'logs'));
@@ -666,9 +665,6 @@ function TrainingCatalog({
             navigate(trainingJobPath(job.id, isDatasets ? '' : query.trim()));
           }}
         />
-      )}
-      {editor?.type === 'deploy' && (
-        <DeployArtifactModal jobId={editor.jobId} onClose={close} />
       )}
     </PageBox>
   );

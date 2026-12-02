@@ -1,5 +1,7 @@
 export default {
   'postTraining.deployment.action': 'Eğitim çıktısından dağıt',
+  'postTraining.deployment.managedAdapter':
+    'Dağıtım, eğitilmiş LoRA adaptörünü bağlar ve çıkarım rotasını oluşturur. Yerel temel model, eğitim kümesi ve vLLM arka ucu sabittir.',
   'postTraining.deployment.created': 'Dağıtım oluşturuldu',
   'postTraining.deployment.route': 'LoRA çıkarım rotası',
   'postTraining.deployment.routeUnavailable':

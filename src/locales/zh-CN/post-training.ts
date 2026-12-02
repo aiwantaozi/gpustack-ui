@@ -1,5 +1,7 @@
 export default {
   'postTraining.deployment.action': '从训练产物部署',
+  'postTraining.deployment.managedAdapter':
+    '部署时自动挂载训练得到的 LoRA 适配器并创建推理路由。本地基座路径、训练集群和 vLLM 后端已固定。',
   'postTraining.deployment.created': '部署已创建',
   'postTraining.deployment.route': 'LoRA 推理路由',
   'postTraining.deployment.routeUnavailable': 'LoRA 推理路由不可用。',

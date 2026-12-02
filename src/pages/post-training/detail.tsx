@@ -1,4 +1,5 @@
 import PageBox from '@/pages/_components/page-box';
+import { trainingArtifactDeploymentPath } from '@/pages/llmodels/config/training-artifact';
 import {
   ArrowLeftOutlined,
   CopyOutlined,
@@ -24,7 +25,6 @@ import {
 import { useRef, useState } from 'react';
 import AddJobModal from './components/add-job-modal';
 import Candidate from './components/candidate';
-import DeployArtifactModal from './components/deploy-artifact-modal';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
 import TrainingLogs from './components/training-logs';
@@ -77,7 +77,6 @@ export default function PostTrainingDetail() {
   }>();
   const [failedId, setFailedId] = useState<number>();
   const [pending, setPending] = useState<JobLifecycleAction>();
-  const [deployJobId, setDeployJobId] = useState<number>();
   const [copySource, setCopySource] = useState<TrainingJob>();
   const copyCatalog = useRequest(
     async () => {
@@ -318,7 +317,9 @@ export default function PostTrainingDetail() {
                 <Button
                   type="primary"
                   icon={<RocketOutlined />}
-                  onClick={() => setDeployJobId(job.id)}
+                  onClick={() =>
+                    navigate(trainingArtifactDeploymentPath(job.id))
+                  }
                 >
                   {t('deployment.action')}
                 </Button>
@@ -330,13 +331,6 @@ export default function PostTrainingDetail() {
           <Alert showIcon type="error" message={t('job.loadFailed')} />
         )}
         {validId && failedId !== jobId && !job && <Skeleton active />}
-        {deployJobId === jobId && (
-          <DeployArtifactModal
-            key={jobId}
-            jobId={jobId}
-            onClose={() => setDeployJobId(undefined)}
-          />
-        )}
         {sourceInView && copyCatalog.error && (
           <Alert showIcon type="error" message={t('job.copyLoadFailed')} />
         )}

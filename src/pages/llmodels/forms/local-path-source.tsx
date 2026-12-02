@@ -15,6 +15,7 @@ const LocalPathForm: React.FC = () => {
   const source = Form.useWatch('source', form);
   const {
     formKey,
+    trainingArtifact,
     gpuOptions,
     flatBackendOptions,
     onValuesChange,
@@ -90,7 +91,8 @@ const LocalPathForm: React.FC = () => {
         ]}
       >
         <CInput.Input
-          allowClear
+          readOnly={trainingArtifact}
+          allowClear={!trainingArtifact}
           required
           onFocus={handleOnFocus}
           onBlur={handleOnBlur}

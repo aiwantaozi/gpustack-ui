@@ -1,10 +1,15 @@
 import { HeaderLeft, usePageContentStyle } from '@/pages/_components/page-box';
 import { IconFont } from '@gpustack/core-ui';
-import { useIntl } from '@umijs/max';
+import { useIntl, useLocation, useNavigate } from '@umijs/max';
 import { useMemoizedFn } from 'ahooks';
 import { Segmented, Tabs } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import TrainingArtifactDeployment from './components/deployment/training-artifact-deployment';
 import { DeploymentsContext } from './config/deploments-context';
+import {
+  deploymentsPath,
+  trainingArtifactJobId
+} from './config/training-artifact';
 import ModelView from './deployments';
 import useFormInitialValues from './hooks/use-form-initial-values';
 import InstanceView from './instance-view';
@@ -16,6 +21,9 @@ const TabsValueMap = {
 
 const LLModels: React.FC = () => {
   const intl = useIntl();
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const artifactJobId = trainingArtifactJobId(search);
   const {
     generateFormValues,
     clusterList,
@@ -133,6 +141,14 @@ const LLModels: React.FC = () => {
           ]}
           activeKey={activeKey}
         ></Tabs>
+        {artifactJobId !== undefined && (
+          <TrainingArtifactDeployment
+            key={artifactJobId}
+            jobId={artifactJobId}
+            clusterList={clusterList}
+            onClose={() => navigate(deploymentsPath, { replace: true })}
+          />
+        )}
       </DeploymentsContext.Provider>
     </>
   );

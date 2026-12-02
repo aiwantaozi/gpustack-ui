@@ -1,3 +1,4 @@
+import type { FormData } from '@/pages/llmodels/config/types';
 import { request } from '@umijs/max';
 import { isAxiosError } from 'axios';
 import type {
@@ -19,7 +20,6 @@ import type {
   TrainingCandidate,
   TrainingDataset,
   TrainingDeployment,
-  TrainingDeploymentInput,
   TrainingDeploymentReadiness,
   TrainingJob,
   TrainingJobInput,
@@ -186,25 +186,16 @@ export const fetchTrainingDeploymentReadiness = (
     skipErrorHandler: true
   });
 
-export function createTrainingDeployment(
+export const createTrainingDeployment = (
   id: number,
-  input: TrainingDeploymentInput
-) {
-  const version = input.backend_version?.trim();
-  return request<TrainingDeployment>(`${api}/jobs/${id}/deployment`, {
+  attempt: number,
+  deployment: FormData
+) =>
+  request<TrainingDeployment>(`${api}/jobs/${id}/deployment`, {
     method: 'POST',
-    data: {
-      name: input.name.trim(),
-      ...(version ? { backend_version: version } : {}),
-      ...(input.gpu_memory_utilization == null
-        ? {}
-        : {
-            gpu_memory_utilization: input.gpu_memory_utilization
-          })
-    },
+    data: { attempt, deployment },
     skipErrorHandler: true
   });
-}
 
 export const fetchMetrics = (id: number, signal?: AbortSignal) =>
   request<TrainingMetric[]>(`${api}/jobs/${id}/metrics`, {

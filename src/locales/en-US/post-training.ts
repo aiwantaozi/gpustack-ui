@@ -1,5 +1,7 @@
 export default {
   'postTraining.deployment.action': 'Deploy from artifact',
+  'postTraining.deployment.managedAdapter':
+    'This deployment mounts the trained LoRA adapter and creates its inference route. The local base model, training cluster, and vLLM backend are fixed.',
   'postTraining.deployment.created': 'Deployment created',
   'postTraining.deployment.route': 'LoRA inference route',
   'postTraining.deployment.routeUnavailable':

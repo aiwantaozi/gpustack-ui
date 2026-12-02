@@ -1,3 +1,4 @@
+import type { FormData } from '@/pages/llmodels/config/types';
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 
@@ -7,18 +8,22 @@ mock.module('@umijs/max', { namedExports: { request } });
 const { createTrainingDeployment, fetchTrainingDeploymentReadiness } =
   await import('../requests');
 
-test('reads readiness and sends only the name and configured vLLM options', async () => {
+test('submits the standard local-file deployment settings for the checked attempt', async () => {
   const signal = new AbortController().signal;
-  await fetchTrainingDeploymentReadiness(7, signal);
-  await createTrainingDeployment(7, {
-    name: ' dpo-eval ',
-    backend_version: '   '
-  });
-  await createTrainingDeployment(7, {
+  const deployment = {
     name: 'dpo-eval',
-    backend_version: ' 0.18.0 ',
-    gpu_memory_utilization: 0.35
-  });
+    source: 'local_path',
+    local_path: '/models/base',
+    cluster_id: 4,
+    backend: 'vLLM',
+    backend_version: '0.33.0',
+    description: 'Validation deployment',
+    replicas: 2,
+    backend_parameters: ['--load-format=safetensors', '--max-model-len=2048']
+  } as FormData;
+  await fetchTrainingDeploymentReadiness(7, signal);
+  await createTrainingDeployment(7, 2, deployment);
+
   assert.deepEqual(
     request.mock.calls.map(({ arguments: args }) => args),
     [
@@ -28,18 +33,10 @@ test('reads readiness and sends only the name and configured vLLM options', asyn
       ],
       [
         '/post-training/jobs/7/deployment',
-        { method: 'POST', skipErrorHandler: true, data: { name: 'dpo-eval' } }
-      ],
-      [
-        '/post-training/jobs/7/deployment',
         {
           method: 'POST',
           skipErrorHandler: true,
-          data: {
-            name: 'dpo-eval',
-            backend_version: '0.18.0',
-            gpu_memory_utilization: 0.35
-          }
+          data: { attempt: 2, deployment }
         }
       ]
     ]

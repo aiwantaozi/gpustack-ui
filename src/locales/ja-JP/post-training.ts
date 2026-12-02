@@ -1,5 +1,7 @@
 export default {
   'postTraining.deployment.action': '成果物からデプロイ',
+  'postTraining.deployment.managedAdapter':
+    '学習済み LoRA アダプターをマウントし、推論ルートを作成します。ローカルのベースモデル、学習クラスター、vLLM バックエンドは固定されています。',
   'postTraining.deployment.created': 'デプロイメントを作成しました',
   'postTraining.deployment.route': 'LoRA 推論ルート',
   'postTraining.deployment.routeUnavailable':

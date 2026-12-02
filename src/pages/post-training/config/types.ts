@@ -195,12 +195,8 @@ export interface TrainingDeploymentReadiness {
   cluster_name: string | null;
   base_model: string;
   backend: 'vLLM';
-}
-
-export interface TrainingDeploymentInput {
-  name: string;
-  backend_version?: string;
-  gpu_memory_utilization?: number;
+  attempt: number;
+  worker_selector: Record<string, string>;
 }
 
 export interface TrainingDeployment {

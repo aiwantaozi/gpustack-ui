@@ -94,6 +94,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
   const routerCommand = useRouterCommandHelp(namePrefix);
   const {
     action,
+    trainingArtifact,
     initialValues,
     onValuesChange,
     backendOptions,
@@ -158,8 +159,9 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
   };
 
   const supportsImageOverride =
-    imageOverrideBackends.includes(backend) ||
-    (canInherit && !!(imageName || runCommand));
+    !trainingArtifact &&
+    (imageOverrideBackends.includes(backend) ||
+      (canInherit && !!(imageName || runCommand)));
   const commandOnly = canInherit && !!runCommand && !imageName;
   // Picking the dropdown entry has to hold the mode while the field is still
   // empty; past that the value itself implies it, which is how a catalog spec
@@ -484,6 +486,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
           // backend: its label is the translated "Custom", so typing that
           // matched nothing in any locale but English.
           optionFilterProp="label"
+          disabled={trainingArtifact}
           onChange={handleOnBackendChange}
           label={intl.formatMessage({ id: 'models.form.backend' })}
           description={<TooltipList list={backendTipsList}></TooltipList>}

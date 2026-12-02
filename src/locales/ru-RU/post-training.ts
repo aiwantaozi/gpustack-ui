@@ -1,5 +1,7 @@
 export default {
   'postTraining.deployment.action': 'Развернуть из артефакта',
+  'postTraining.deployment.managedAdapter':
+    'Развертывание подключает обученный адаптер LoRA и создает маршрут инференса. Локальная базовая модель, кластер обучения и бэкенд vLLM фиксированы.',
   'postTraining.deployment.created': 'Развёртывание создано',
   'postTraining.deployment.route': 'Маршрут инференса LoRA',
   'postTraining.deployment.routeUnavailable':

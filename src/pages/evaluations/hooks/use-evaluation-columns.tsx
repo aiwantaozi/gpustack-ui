@@ -41,7 +41,7 @@ export default function useEvaluationColumns(
     {
       title: t('mode'),
       dataIndex: 'mode',
-      minWidth: 120,
+      width: 152,
       render: (mode: ListItem['mode']) => <ThemeTag>{t(mode)}</ThemeTag>
     },
     {

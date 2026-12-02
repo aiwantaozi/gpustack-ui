@@ -15,5 +15,5 @@ export const listCreatedAtColumn = {
 export const listOperationColumn = {
   dataIndex: 'operation',
   key: 'operation',
-  width: 100
+  width: 116
 };

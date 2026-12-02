@@ -131,7 +131,6 @@ function EvaluationList({
   return (
     <PageBox>
       <ResponsiveFilterBar
-        inputHolder={t('searchTasks')}
         widths={{ input: 200 }}
         inputProps={{
           value: query.search,

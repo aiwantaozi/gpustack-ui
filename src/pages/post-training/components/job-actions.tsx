@@ -2,14 +2,11 @@ import {
   CopyOutlined,
   DownloadOutlined,
   ExperimentOutlined,
-  FileTextOutlined,
   PlayCircleOutlined,
   RocketOutlined,
   StopOutlined
 } from '@ant-design/icons';
-import { DropdownActions, IconFont } from '@gpustack/core-ui';
-import { useIntl } from '@umijs/max';
-import { Button } from 'antd';
+import { DropdownButtons, IconFont } from '@gpustack/core-ui';
 import {
   jobActions,
   trainingArtifactPath,
@@ -23,7 +20,10 @@ const actions = {
     label: 'postTraining.job.downloadArtifact',
     icon: <DownloadOutlined />
   },
-  logs: { label: 'postTraining.logs.title', icon: <FileTextOutlined /> },
+  logs: {
+    label: 'postTraining.logs.title',
+    icon: <IconFont type="icon-logs" />
+  },
   copy: { label: 'postTraining.job.copy', icon: <CopyOutlined /> },
   evaluate: { label: 'evaluations.create', icon: <ExperimentOutlined /> },
   cancel: { label: 'postTraining.job.cancel', icon: <StopOutlined /> },
@@ -37,42 +37,31 @@ export default function JobActions({
   job: TrainingJob;
   onAction: (action: Exclude<JobAction, 'download'>, job: TrainingJob) => void;
 }) {
-  const intl = useIntl();
-  const items = jobActions(job).map((key) => {
-    const { label, icon } = actions[key];
-    return {
-      key,
-      icon,
-      danger: key === 'cancel',
-      label: intl.formatMessage({ id: label })
-    };
-  });
+  const items = [
+    'logs' as const,
+    ...jobActions(job).filter((key) => key !== 'logs')
+  ].map((key) => ({
+    key,
+    ...actions[key],
+    danger: key === 'cancel'
+  }));
+
+  const handleSelect = (key: JobAction) => {
+    if (key === 'download') {
+      const link = document.createElement('a');
+      link.href = trainingArtifactPath(job.id);
+      link.download = '';
+      link.click();
+    } else {
+      onAction(key, job);
+    }
+  };
 
   return (
-    <DropdownActions
-      placement="bottomRight"
+    <DropdownButtons
+      items={items}
       trigger={['click']}
-      menu={{
-        items,
-        onClick: ({ key, domEvent }) => {
-          domEvent.stopPropagation();
-          if (key === 'download') {
-            const link = document.createElement('a');
-            link.href = trainingArtifactPath(job.id);
-            link.download = '';
-            link.click();
-          } else {
-            onAction(key as Exclude<JobAction, 'download'>, job);
-          }
-        }
-      }}
-    >
-      <Button
-        icon={<IconFont type="icon-more" />}
-        size="small"
-        type="text"
-        aria-label={intl.formatMessage({ id: 'common.button.more' })}
-      />
-    </DropdownActions>
+      onSelect={handleSelect}
+    />
   );
 }

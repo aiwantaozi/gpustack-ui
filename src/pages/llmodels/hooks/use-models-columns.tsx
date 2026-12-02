@@ -2,6 +2,10 @@
 import { systemConfigAtom } from '@/atoms/system';
 import { StatusMaps } from '@/config';
 import { OPENAI_COMPATIBLE, tableSorter } from '@/config/settings';
+import {
+  listCreatedAtColumn,
+  listOperationColumn
+} from '@/pages/_components/list-table-columns';
 import { TargetStatusValueMap } from '@/pages/model-routes/config';
 import { usePluginListColumns } from '@/plugins/list-extra-columns';
 import {
@@ -22,7 +26,6 @@ import { Link, useIntl } from '@umijs/max';
 import { useMemoizedFn } from 'ahooks';
 import { Flex, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
-import dayjs from 'dayjs';
 import { useAtomValue } from 'jotai';
 import _ from 'lodash';
 import { useMemo, type CSSProperties } from 'react';
@@ -518,22 +521,12 @@ const useModelsColumns = ({
       },
       {
         title: intl.formatMessage({ id: 'common.table.createTime' }),
-        dataIndex: 'created_at',
-        key: 'created_at',
-        sorter: tableSorter(5),
-        width: 180,
-        render: (text: number) => (
-          <AutoTooltip ghost>
-            {dayjs(text).format('YYYY-MM-DD HH:mm:ss')}
-          </AutoTooltip>
-        )
+        ...listCreatedAtColumn,
+        sorter: tableSorter(5)
       },
       {
         title: intl.formatMessage({ id: 'common.table.operation' }),
-        key: 'operation',
-        dataIndex: 'operation',
-        span: 3,
-        minWidth: 100,
+        ...listOperationColumn,
         render: (text: any, record: ListItem) => (
           <DropdownButtons
             items={setModelActionList(record)}

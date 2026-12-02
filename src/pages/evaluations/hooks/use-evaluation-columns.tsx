@@ -1,4 +1,8 @@
 import {
+  listCreatedAtColumn,
+  listOperationColumn
+} from '@/pages/_components/list-table-columns';
+import {
   AutoTooltip,
   ThemeTag,
   type TableColumnProps
@@ -26,7 +30,8 @@ export default function useEvaluationColumns(
     {
       title: intl.formatMessage({ id: 'common.table.name' }),
       dataIndex: 'name',
-      minWidth: 180,
+      minWidth: 200,
+      span: 2.5,
       render: (name: string, task: ListItem) => (
         <AutoTooltip ghost title={name}>
           <Link to={evaluationPath(task.id, query)}>{name}</Link>
@@ -36,13 +41,14 @@ export default function useEvaluationColumns(
     {
       title: t('mode'),
       dataIndex: 'mode',
-      minWidth: 150,
+      minWidth: 120,
       render: (mode: ListItem['mode']) => <ThemeTag>{t(mode)}</ThemeTag>
     },
     {
       title: t('target'),
       dataIndex: 'model_id',
-      minWidth: 170,
+      minWidth: 190,
+      span: 2.5,
       render: (id: number, task: ListItem) => (
         <AutoTooltip ghost title={task.model_name ?? `#${id}`}>
           <Link to={deploymentPath(id)}>{task.model_name ?? `#${id}`}</Link>
@@ -52,29 +58,23 @@ export default function useEvaluationColumns(
     {
       title: intl.formatMessage({ id: 'common.table.status' }),
       dataIndex: 'state',
-      minWidth: 120,
+      minWidth: 110,
       render: (_: string, task: ListItem) => <TaskStatus task={task} />
     },
     {
       title: t('progress'),
       dataIndex: 'completed_cases',
-      minWidth: 140,
+      minWidth: 125,
       render: (completed: number, task: ListItem) =>
         t('progressCount', { completed, total: task.case_count })
     },
     {
-      title: t('createdAt'),
-      dataIndex: 'created_at',
-      minWidth: 150,
-      render: (date: string) =>
-        intl.formatDate(date, { dateStyle: 'short', timeStyle: 'short' })
+      ...listCreatedAtColumn,
+      title: intl.formatMessage({ id: 'common.table.createTime' })
     },
     {
-      title: t('action'),
-      dataIndex: 'action',
-      align: 'right',
-      minWidth: 104,
-      width: 104,
+      ...listOperationColumn,
+      title: intl.formatMessage({ id: 'common.table.operation' }),
       render: (_: unknown, task: ListItem) => (
         <TaskActions
           task={task}

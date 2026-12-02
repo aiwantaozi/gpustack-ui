@@ -1,15 +1,21 @@
 import { ResponsiveFilterBar } from '@/components/responsive-filters';
+import {
+  listCreatedAtColumn,
+  listOperationColumn
+} from '@/pages/_components/list-table-columns';
 import PageBox from '@/pages/_components/page-box';
 import { trainingArtifactDeploymentPath } from '@/pages/llmodels/config/training-artifact';
 import {
   DownOutlined,
-  MoreOutlined,
+  InboxOutlined,
   PlusOutlined,
+  UndoOutlined,
   UploadOutlined
 } from '@ant-design/icons';
 import {
   AutoTooltip,
   DropdownActions,
+  DropdownButtons,
   icons,
   NoResult,
   Table,
@@ -229,8 +235,6 @@ function TrainingCatalog({
     setQuery(value);
     setJobOffset(0);
   };
-  const date = (value: string) =>
-    intl.formatDate(value, { dateStyle: 'short', timeStyle: 'short' });
 
   const confirmJobChange = (job: TrainingJob, action: JobLifecycleAction) => {
     modal.confirm({
@@ -298,7 +302,8 @@ function TrainingCatalog({
     {
       title: label('common.table.name'),
       dataIndex: 'name',
-      minWidth: 190,
+      minWidth: 220,
+      span: 5,
       render: (name: string, job: TrainingJob) => (
         <AutoTooltip ghost title={name}>
           <Link to={trainingJobPath(job.id, jobSearch)}>{name}</Link>
@@ -308,14 +313,16 @@ function TrainingCatalog({
     {
       title: t('job.recipe'),
       dataIndex: 'recipe',
-      minWidth: 135,
+      minWidth: 130,
+      span: 3,
       render: (id: string) =>
         catalog.recipes?.find((recipe) => recipe.id === id)?.name ?? id
     },
     {
       title: t('job.model'),
       dataIndex: 'model_id',
-      minWidth: 185,
+      minWidth: 220,
+      span: 5,
       render: (id: string) => (
         <AutoTooltip ghost title={id}>
           {id}
@@ -326,20 +333,16 @@ function TrainingCatalog({
       title: label('common.table.status'),
       dataIndex: 'state',
       minWidth: 110,
+      span: 3,
       render: (_: string, job: TrainingJob) => <JobStatus job={job} />
     },
     {
-      title: t('createdAt'),
-      dataIndex: 'created_at',
-      minWidth: 150,
-      render: date
+      title: label('common.table.createTime'),
+      ...listCreatedAtColumn
     },
     {
-      title: t('action'),
-      dataIndex: 'action',
-      align: 'right' as const,
-      minWidth: 104,
-      width: 104,
+      title: label('common.table.operation'),
+      ...listOperationColumn,
       render: (_: unknown, job: TrainingJob) => (
         <JobActions job={job} onAction={handleJobAction} />
       )
@@ -350,7 +353,8 @@ function TrainingCatalog({
     {
       title: label('common.table.name'),
       dataIndex: 'name',
-      minWidth: 175,
+      minWidth: 220,
+      span: 5,
       render: (name: string, dataset: TrainingDataset) => (
         <AutoTooltip ghost title={name}>
           <Button
@@ -367,6 +371,7 @@ function TrainingCatalog({
       title: t('dataset.catalogSource'),
       dataIndex: 'sources',
       minWidth: 128,
+      span: 3,
       render: (_: unknown, dataset: TrainingDataset) => {
         const source = datasetSourceLabel(dataset);
         return (
@@ -376,69 +381,77 @@ function TrainingCatalog({
         );
       }
     },
-    { title: t('dataset.rows'), dataIndex: 'row_count', minWidth: 105 },
+    {
+      title: t('dataset.rows'),
+      dataIndex: 'row_count',
+      minWidth: 112,
+      span: 2
+    },
     {
       title: t('dataset.validation_rows'),
       dataIndex: 'validation_row_count',
-      minWidth: 105
+      minWidth: 128,
+      span: 2
     },
     {
       title: t('dataset.evaluation_rows'),
       dataIndex: 'evaluation_row_count',
-      minWidth: 105
+      minWidth: 128,
+      span: 2
     },
     {
       title: label('common.table.status'),
       dataIndex: 'archived_at',
-      minWidth: 110,
+      minWidth: 106,
+      span: 2,
       render: (archivedAt: TrainingDataset['archived_at']) => (
         <ThemeTag>{lifecycle(archivedAt ? 'archived' : 'active')}</ThemeTag>
       )
     },
     {
-      title: t('createdAt'),
-      dataIndex: 'created_at',
-      minWidth: 135,
-      render: date
+      title: label('common.table.createTime'),
+      ...listCreatedAtColumn
     },
     {
-      title: t('action'),
-      dataIndex: 'action',
-      minWidth: 175,
+      title: label('common.table.operation'),
+      ...listOperationColumn,
       render: (_: unknown, dataset: TrainingDataset) => (
-        <Flex align="center" gap="small">
-          {!dataset.archived_at && (
-            <Button
-              type="link"
-              disabled={!canCreateJob}
-              onClick={() => begin({ type: 'job', datasetId: dataset.id })}
-            >
-              {t('job.add')}
-            </Button>
-          )}
-          <DropdownActions
-            trigger={['click']}
-            menu={{
-              items: [
-                { key: 'rename', label: lifecycle('rename') },
-                dataset.archived_at
-                  ? { key: 'restore', label: lifecycle('restore') }
-                  : { key: 'archive', label: lifecycle('archive') }
-              ],
-              onClick: ({ key }) =>
-                begin({
-                  type: 'lifecycle',
-                  action: key as DatasetAction,
-                  dataset
-                })
-            }}
-          >
-            <Button
-              icon={<MoreOutlined />}
-              aria-label={label('common.button.more')}
-            />
-          </DropdownActions>
-        </Flex>
+        <DropdownButtons
+          trigger={['click']}
+          items={[
+            {
+              key: 'rename',
+              label: 'postTraining.dataset.lifecycle.rename',
+              icon: icons.EditOutlined
+            },
+            ...(!dataset.archived_at
+              ? [
+                  {
+                    key: 'create',
+                    label: 'postTraining.job.add',
+                    icon: <PlusOutlined />,
+                    disabled: !canCreateJob
+                  },
+                  {
+                    key: 'archive',
+                    label: 'postTraining.dataset.lifecycle.archive',
+                    icon: <InboxOutlined />
+                  }
+                ]
+              : [
+                  {
+                    key: 'restore',
+                    label: 'postTraining.dataset.lifecycle.restore',
+                    icon: <UndoOutlined />
+                  }
+                ])
+          ]}
+          onSelect={(key: DatasetAction | 'create') =>
+            key === 'create'
+              ? begin({ type: 'job', datasetId: dataset.id })
+              : begin({ type: 'lifecycle', action: key, dataset })
+          }
+        />
       )
     }
   ];
@@ -492,7 +505,7 @@ function TrainingCatalog({
         handleSelectChange={setDatasetStatus}
         showDeleteButton={false}
         inputHolder={isDatasets ? lifecycle('search') : t('job.search')}
-        widths={{ input: 230, select: 160 }}
+        widths={{ input: 200, select: 160 }}
         inputProps={{ value: query, allowClear: true, maxLength: 120 }}
         handleInputChange={(event) => changeQuery(event.target.value)}
         handleSearch={refresh}

@@ -1,12 +1,12 @@
+import { ResponsiveFilterBar } from '@/components/responsive-filters';
 import PageBox from '@/pages/_components/page-box';
 import { formErrorMessage } from '@/pages/post-training/components/form-error';
 import useVisibleRefresh from '@/pages/post-training/services/use-visible-refresh';
 import { readResponseError } from '@/utils/download-stream';
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { NoResult, Table, useSubmitLock } from '@gpustack/core-ui';
-import { useIntl, useLocation, useNavigate } from '@umijs/max';
+import { useLocation, useNavigate } from '@umijs/max';
 import { useDebounce, useUnmountedRef } from 'ahooks';
-import { Alert, App, Button, Flex, Input } from 'antd';
+import { Alert, App } from 'antd';
 import { useState } from 'react';
 import {
   createEvaluationPath,
@@ -38,7 +38,6 @@ function EvaluationList({
 }: {
   initialQuery: EvaluationListQuery;
 }) {
-  const intl = useIntl();
   const t = useEvaluationText();
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
@@ -131,57 +130,50 @@ function EvaluationList({
 
   return (
     <PageBox>
-      <Flex vertical gap="middle">
-        <Flex justify="space-between" gap="middle" align="center" wrap>
-          <Input
-            allowClear
-            maxLength={120}
-            aria-label={t('searchTasks')}
-            placeholder={t('searchTasks')}
-            value={query.search}
-            onChange={(event) =>
-              setQuery({ page: 1, search: event.target.value })
-            }
-            style={{ width: 260, maxWidth: '100%' }}
-          />
-          <Flex gap="small" wrap>
-            <Button icon={<ReloadOutlined />} onClick={() => void reload()}>
-              {intl.formatMessage({ id: 'common.button.refresh' })}
-            </Button>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => navigate(createEvaluationPath)}
-            >
-              {t('create')}
-            </Button>
-          </Flex>
-        </Flex>
-        {current?.failed && (
-          <Alert type="error" showIcon message={t('loadTasksFailed')} />
-        )}
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={current?.items ?? []}
-          loading={!current}
-          loadend={!!current}
-          scroll={{ x: true }}
-          empty={
-            current?.failed ? undefined : (
-              <NoResult description={t(search ? 'noTasksMatch' : 'noTasks')} />
-            )
-          }
-          pagination={{
-            current: query.page,
-            total: current?.total ?? 0,
-            pageSize,
-            showSizeChanger: false,
-            hideOnSinglePage: true,
-            onChange: (page) => setQuery({ page, search: query.search })
-          }}
+      <ResponsiveFilterBar
+        inputHolder={t('searchTasks')}
+        widths={{ input: 200 }}
+        inputProps={{
+          value: query.search,
+          maxLength: 120,
+          'aria-label': t('searchTasks')
+        }}
+        handleInputChange={(event) =>
+          setQuery({ page: 1, search: event.target.value })
+        }
+        handleSearch={() => void reload()}
+        handleClickPrimary={() => navigate(createEvaluationPath)}
+        buttonText={t('create')}
+      />
+      {current?.failed && (
+        <Alert
+          type="error"
+          showIcon
+          message={t('loadTasksFailed')}
+          className="m-b-16"
         />
-      </Flex>
+      )}
+      <Table
+        rowKey="id"
+        columns={columns}
+        dataSource={current?.items ?? []}
+        loading={!current}
+        loadend={!!current}
+        scroll={{ x: true }}
+        empty={
+          current?.failed ? undefined : (
+            <NoResult description={t(search ? 'noTasksMatch' : 'noTasks')} />
+          )
+        }
+        pagination={{
+          current: query.page,
+          total: current?.total ?? 0,
+          pageSize,
+          showSizeChanger: false,
+          hideOnSinglePage: true,
+          onChange: (page) => setQuery({ page, search: query.search })
+        }}
+      />
     </PageBox>
   );
 }

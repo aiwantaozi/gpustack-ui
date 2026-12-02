@@ -72,6 +72,10 @@ export default {
     'Eğitim Worker bileşeninin çevrimiçi olması bekleniyor.',
   'postTraining.logs.queue.no_cuda_worker':
     'CUDA GPU içeren eğitim Worker bileşeni bekleniyor.',
+  'postTraining.logs.queue.gpu_pinning_unavailable':
+    'Belirli bir GPU atayabilen güncel bir Docker eğitim Worker bileşeni bekleniyor.',
+  'postTraining.logs.queue.insufficient_gpu_memory':
+    'Toplam belleği asgari gereksinimi karşılayan bir GPU içeren uygun eğitim Worker bileşeni bekleniyor.',
   'postTraining.logs.queue.inference_busy':
     'Eğitim Worker bileşenleri çıkarım dağıtımları tarafından kullanılıyor.',
   'postTraining.logs.queue.training_busy':
@@ -296,6 +300,12 @@ export default {
   'postTraining.job.modelSelection.useModel': 'Modeli kullan',
   'postTraining.job.dataset': 'Veri kümesi',
   'postTraining.job.maxSteps': 'Maksimum adım',
+  'postTraining.job.minGpuMemory': 'GPU başına asgari bellek (GiB)',
+  'postTraining.job.minGpuMemoryHelp':
+    'Zamanlama tek bir CUDA GPU’nun bildirdiği toplam belleği dikkate alır. Boş bellek ve eğitimde kullanılan bellek değişebilir.',
+  'postTraining.job.minGpuMemoryRange':
+    '{min} ile {max} arasında bir tam sayı girin.',
+  'postTraining.job.noMinimumGpuMemory': 'Asgari sınır yok',
   'postTraining.job.dpoHelp':
     'DPO eğitim ve doğrulama satırları bir kullanıcı isteğiyle bitmeli ve farklı chosen ve rejected yanıtları içermelidir.',
   'postTraining.job.grpoHelp':
@@ -344,6 +354,7 @@ export default {
   'postTraining.job.cancel': 'İşi iptal et',
   'postTraining.job.resume': 'Kontrol noktasından sürdür',
   'postTraining.job.worker': 'İşçi düğüm',
+  'postTraining.job.assignedGpu': 'Atanan GPU',
   'postTraining.job.artifact': 'Eğitim çıktısı',
   'postTraining.job.checkpoint': 'Kontrol noktası',
   'postTraining.metrics.step': 'Adım',

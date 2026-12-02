@@ -73,6 +73,10 @@ export default {
     '学習 Worker がオンラインになるまで待機しています。',
   'postTraining.logs.queue.no_cuda_worker':
     'CUDA GPU を備えた学習 Worker を待っています。',
+  'postTraining.logs.queue.gpu_pinning_unavailable':
+    '特定の GPU を割り当てられる新しい Docker 学習 Worker を待っています。',
+  'postTraining.logs.queue.insufficient_gpu_memory':
+    '総メモリが最小要件を満たす GPU を備えた、割り当て可能な学習 Worker を待っています。',
   'postTraining.logs.queue.inference_busy':
     '学習 Worker は推論デプロイメントで使用中です。',
   'postTraining.logs.queue.training_busy':
@@ -299,6 +303,12 @@ export default {
   'postTraining.job.modelSelection.useModel': 'モデルを使用',
   'postTraining.job.dataset': 'データセット',
   'postTraining.job.maxSteps': '最大ステップ数',
+  'postTraining.job.minGpuMemory': 'GPU 1 枚あたりの最小メモリ（GiB）',
+  'postTraining.job.minGpuMemoryHelp':
+    '割り当て時に CUDA GPU 1 枚が報告する総メモリを確認します。実際の空き容量や学習時の使用量は変動します。',
+  'postTraining.job.minGpuMemoryRange':
+    '{min} から {max} までの整数を入力してください。',
+  'postTraining.job.noMinimumGpuMemory': '最小値なし',
   'postTraining.job.dpoHelp':
     'DPO の学習・検証行には、最後のユーザーメッセージと異なる chosen・rejected 応答が必要です。',
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',
@@ -345,6 +355,7 @@ export default {
   'postTraining.job.cancel': 'ジョブをキャンセル',
   'postTraining.job.resume': 'チェックポイントから再開',
   'postTraining.job.worker': 'ワーカー',
+  'postTraining.job.assignedGpu': '割り当て済み GPU',
   'postTraining.job.artifact': '学習成果物',
   'postTraining.job.checkpoint': 'チェックポイント',
   'postTraining.metrics.step': 'ステップ',

@@ -58,6 +58,10 @@ export default {
   'postTraining.logs.queue.no_training_worker': '此集群没有启用训练的 Worker。',
   'postTraining.logs.queue.worker_unavailable': '等待训练 Worker 上线。',
   'postTraining.logs.queue.no_cuda_worker': '等待有 CUDA GPU 的训练 Worker。',
+  'postTraining.logs.queue.gpu_pinning_unavailable':
+    '等待支持绑定指定 GPU 的新版 Docker 训练 Worker。',
+  'postTraining.logs.queue.insufficient_gpu_memory':
+    '等待符合调度条件且有单张 GPU 总显存达到最低要求的训练 Worker。',
   'postTraining.logs.queue.inference_busy': '训练 Worker 仍有推理部署占用。',
   'postTraining.logs.queue.training_busy':
     '可用的训练 Worker 正在执行其他训练作业。',
@@ -261,6 +265,11 @@ export default {
   'postTraining.job.modelSelection.useModel': '使用模型',
   'postTraining.job.dataset': '数据集',
   'postTraining.job.maxSteps': '最大步数',
+  'postTraining.job.minGpuMemory': '单卡最低显存（GiB）',
+  'postTraining.job.minGpuMemoryHelp':
+    '调度按单张 CUDA GPU 上报的总显存匹配节点。实际空闲显存和训练显存用量会变化。',
+  'postTraining.job.minGpuMemoryRange': '请输入 {min} 到 {max} 之间的整数。',
+  'postTraining.job.noMinimumGpuMemory': '无最低要求',
   'postTraining.job.dpoHelp':
     'DPO 的训练与验证样本须以用户消息结尾，并提供不同的 chosen 和 rejected 回答。',
   'postTraining.job.grpoHelp': 'GRPO 的训练与验证样本需要参考答案。',
@@ -303,6 +312,7 @@ export default {
   'postTraining.job.cancel': '取消任务',
   'postTraining.job.resume': '从检查点恢复',
   'postTraining.job.worker': 'Worker 节点',
+  'postTraining.job.assignedGpu': '已分配 GPU',
   'postTraining.job.artifact': '训练产物',
   'postTraining.job.checkpoint': '检查点',
   'postTraining.metrics.step': '步数',

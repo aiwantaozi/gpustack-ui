@@ -44,6 +44,7 @@ const datasetHints: Record<string, string> = {
   'agentic-grpo': 'job.agenticHelp',
   opd: 'job.opdHelp'
 };
+const minimumGpuMemoryRange = { min: 1, max: 1024 };
 
 async function fetchTrainingClusters() {
   const [clusters, workers]: [
@@ -196,6 +197,7 @@ export default function AddJobModal({
         const {
           opd_options,
           dpo_options,
+          min_gpu_memory_gib,
           baseModel,
           teacherModel,
           ...jobInput
@@ -205,6 +207,7 @@ export default function AddJobModal({
             ...jobInput,
             ...modelSelectionPayload(data.recipe, { baseModel, teacherModel }),
             name: data.name.trim(),
+            ...(min_gpu_memory_gib == null ? {} : { min_gpu_memory_gib }),
             ...(data.recipe === 'opd' && optionDefaults ? { opd_options } : {}),
             ...(data.recipe === 'dpo' && optionDefaults ? { dpo_options } : {})
           })
@@ -257,6 +260,7 @@ export default function AddJobModal({
           dataset_id: initialDataset,
           cluster_id: sourceJob?.cluster_id ?? undefined,
           max_steps: sourceJob?.max_steps ?? 5,
+          min_gpu_memory_gib: sourceJob?.min_gpu_memory_gib ?? undefined,
           opd_options: sourceJob?.opd_options ?? initialRecipe?.opd_options,
           dpo_options: sourceJob?.dpo_options ?? initialRecipe?.dpo_options
         }}
@@ -403,6 +407,26 @@ export default function AddJobModal({
           rules={[{ required: true, type: 'integer', min: 1, max: 200 }]}
         >
           <InputNumber min={1} max={200} precision={0} />
+        </Form.Item>
+        <Form.Item
+          name="min_gpu_memory_gib"
+          label={t('job.minGpuMemory')}
+          extra={t('job.minGpuMemoryHelp')}
+          rules={[
+            {
+              type: 'integer',
+              ...minimumGpuMemoryRange,
+              message: intl.formatMessage(
+                { id: 'postTraining.job.minGpuMemoryRange' },
+                minimumGpuMemoryRange
+              )
+            }
+          ]}
+        >
+          <InputNumber
+            placeholder={t('job.noMinimumGpuMemory')}
+            style={{ width: '100%' }}
+          />
         </Form.Item>
         {optionsRecipe && optionDefaults && (
           <TrainingOptionsFields

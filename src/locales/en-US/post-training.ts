@@ -70,6 +70,10 @@ export default {
     'Waiting for a training Worker to come online.',
   'postTraining.logs.queue.no_cuda_worker':
     'Waiting for a training Worker with a CUDA GPU.',
+  'postTraining.logs.queue.gpu_pinning_unavailable':
+    'Waiting for an updated Docker training Worker that can bind a specific GPU.',
+  'postTraining.logs.queue.insufficient_gpu_memory':
+    'Waiting for an eligible training Worker with a GPU that meets the minimum total memory.',
   'postTraining.logs.queue.inference_busy':
     'Training Workers in this cluster are reserved by inference deployments.',
   'postTraining.logs.queue.training_busy':
@@ -289,6 +293,12 @@ export default {
   'postTraining.job.modelSelection.useModel': 'Use model',
   'postTraining.job.dataset': 'Dataset',
   'postTraining.job.maxSteps': 'Maximum steps',
+  'postTraining.job.minGpuMemory': 'Minimum GPU memory (GiB)',
+  'postTraining.job.minGpuMemoryHelp':
+    'Scheduling checks the reported total memory of one CUDA GPU. Actual free memory and training memory use can vary.',
+  'postTraining.job.minGpuMemoryRange':
+    'Enter a whole number from {min} to {max}.',
+  'postTraining.job.noMinimumGpuMemory': 'No minimum',
   'postTraining.job.dpoHelp':
     'DPO training and validation rows need a user prompt and distinct chosen and rejected replies.',
   'postTraining.job.grpoHelp':
@@ -336,6 +346,7 @@ export default {
   'postTraining.job.cancel': 'Cancel job',
   'postTraining.job.resume': 'Resume from checkpoint',
   'postTraining.job.worker': 'Worker',
+  'postTraining.job.assignedGpu': 'Assigned GPU',
   'postTraining.job.artifact': 'Training artifact',
   'postTraining.job.checkpoint': 'Checkpoint',
   'postTraining.metrics.step': 'Step',

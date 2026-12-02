@@ -159,6 +159,7 @@ export interface TrainingJobInput {
   teacher_model_id?: string | null;
   teacher_model_source?: TrainingModelSource | null;
   max_steps: number;
+  min_gpu_memory_gib?: number | null;
   cluster_id?: number;
   opd_options?: OpdTrainingOptions | null;
   dpo_options?: DpoTrainingOptions | null;
@@ -170,6 +171,8 @@ export interface TrainingJob extends TrainingJobInput {
     | 'no_training_worker'
     | 'worker_unavailable'
     | 'no_cuda_worker'
+    | 'gpu_pinning_unavailable'
+    | 'insufficient_gpu_memory'
     | 'inference_busy'
     | 'training_busy'
     | 'waiting_for_assignment'
@@ -180,6 +183,12 @@ export interface TrainingJob extends TrainingJobInput {
   state: TrainingState;
   attempt: number;
   worker_id: number | null;
+  assigned_gpu?: {
+    index: number;
+    uuid: string;
+    name: string;
+    memory_bytes: number | null;
+  } | null;
   artifact: string | null;
   checkpoint: string | null;
   error: string | null;

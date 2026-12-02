@@ -72,6 +72,10 @@ export default {
     'Ожидание доступного узла обучения.',
   'postTraining.logs.queue.no_cuda_worker':
     'Ожидание узла обучения с CUDA GPU.',
+  'postTraining.logs.queue.gpu_pinning_unavailable':
+    'Ожидание обновлённого узла обучения Docker с поддержкой назначения конкретного GPU.',
+  'postTraining.logs.queue.insufficient_gpu_memory':
+    'Ожидание подходящего узла обучения с GPU, общий объём памяти которого соответствует минимуму.',
   'postTraining.logs.queue.inference_busy':
     'Узлы обучения заняты развёртываниями инференса.',
   'postTraining.logs.queue.training_busy':
@@ -298,6 +302,12 @@ export default {
   'postTraining.job.modelSelection.useModel': 'Использовать модель',
   'postTraining.job.dataset': 'Набор данных',
   'postTraining.job.maxSteps': 'Максимум шагов',
+  'postTraining.job.minGpuMemory': 'Минимум памяти на один GPU (GiB)',
+  'postTraining.job.minGpuMemoryHelp':
+    'При назначении учитывается заявленный общий объём памяти одного CUDA GPU. Свободная память и её расход при обучении могут меняться.',
+  'postTraining.job.minGpuMemoryRange':
+    'Введите целое число от {min} до {max}.',
+  'postTraining.job.noMinimumGpuMemory': 'Без минимума',
   'postTraining.job.dpoHelp':
     'Для обучения и валидации DPO нужны последний запрос пользователя и разные ответы chosen и rejected.',
   'postTraining.job.grpoHelp':
@@ -346,6 +356,7 @@ export default {
   'postTraining.job.cancel': 'Отменить задание',
   'postTraining.job.resume': 'Продолжить с контрольной точки',
   'postTraining.job.worker': 'Рабочий узел',
+  'postTraining.job.assignedGpu': 'Назначенный GPU',
   'postTraining.job.artifact': 'Артефакт обучения',
   'postTraining.job.checkpoint': 'Контрольная точка',
   'postTraining.metrics.step': 'Шаг',

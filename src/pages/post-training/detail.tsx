@@ -1,5 +1,6 @@
 import PageBox from '@/pages/_components/page-box';
 import { trainingArtifactDeploymentPath } from '@/pages/llmodels/config/training-artifact';
+import { convertFileSize } from '@/utils';
 import {
   ArrowLeftOutlined,
   CopyOutlined,
@@ -144,6 +145,7 @@ export default function PostTrainingDetail() {
 
   const current = view?.job.id === jobId ? view : undefined;
   const job = current?.job;
+  const assignedGpu = job?.assigned_gpu;
   const tabQuery = new URLSearchParams(search);
   const backSearch = tabQuery.get('backSearch');
   const jobsRoute = backSearch
@@ -448,6 +450,36 @@ export default function PostTrainingDetail() {
                             key: 'worker',
                             label: t('job.worker'),
                             children: job.worker_id ?? '—'
+                          },
+                          {
+                            key: 'min_gpu_memory_gib',
+                            label: t('job.minGpuMemory'),
+                            children:
+                              job.min_gpu_memory_gib == null
+                                ? '—'
+                                : `${intl.formatNumber(job.min_gpu_memory_gib)} GiB`
+                          },
+                          {
+                            key: 'assigned_gpu',
+                            label: t('job.assignedGpu'),
+                            children: assignedGpu ? (
+                              <Typography.Text
+                                copyable={{ text: assignedGpu.uuid }}
+                              >
+                                {[
+                                  `GPU #${assignedGpu.index}`,
+                                  assignedGpu.name,
+                                  assignedGpu.memory_bytes
+                                    ? convertFileSize(assignedGpu.memory_bytes)
+                                    : undefined
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </Typography.Text>
+                            ) : (
+                              '—'
+                            ),
+                            span: 'filled'
                           },
                           {
                             key: 'artifact',

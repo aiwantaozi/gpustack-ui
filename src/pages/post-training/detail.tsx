@@ -28,6 +28,7 @@ import AddJobModal from './components/add-job-modal';
 import Candidate from './components/candidate';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
+import ResourceEstimate from './components/resource-estimate';
 import TrainingLogs from './components/training-logs';
 import Trajectories from './components/trajectories';
 import {
@@ -451,14 +452,15 @@ export default function PostTrainingDetail() {
                             label: t('job.worker'),
                             children: job.worker_id ?? '—'
                           },
-                          {
-                            key: 'min_gpu_memory_gib',
-                            label: t('job.minGpuMemory'),
-                            children:
-                              job.min_gpu_memory_gib == null
-                                ? '—'
-                                : `${intl.formatNumber(job.min_gpu_memory_gib)} GiB`
-                          },
+                          ...(job.min_gpu_memory_gib == null
+                            ? []
+                            : [
+                                {
+                                  key: 'min_gpu_memory_gib',
+                                  label: t('job.minGpuMemory'),
+                                  children: `${intl.formatNumber(job.min_gpu_memory_gib)} GiB`
+                                }
+                              ]),
                           {
                             key: 'assigned_gpu',
                             label: t('job.assignedGpu'),
@@ -481,6 +483,23 @@ export default function PostTrainingDetail() {
                             ),
                             span: 'filled'
                           },
+                          ...(job.resource_estimate
+                            ? [
+                                {
+                                  key: 'resource_estimate',
+                                  label: t('gpu.estimate'),
+                                  children: (
+                                    <ResourceEstimate
+                                      estimate={job.resource_estimate}
+                                      hasOverride={
+                                        job.min_gpu_memory_gib != null
+                                      }
+                                    />
+                                  ),
+                                  span: 'filled' as const
+                                }
+                              ]
+                            : []),
                           {
                             key: 'artifact',
                             label: t('job.artifact'),

@@ -267,9 +267,32 @@ export default {
   'postTraining.job.maxSteps': '最大步数',
   'postTraining.job.minGpuMemory': '单卡最低显存（GiB）',
   'postTraining.job.minGpuMemoryHelp':
-    '调度按单张 CUDA GPU 上报的总显存匹配节点。实际空闲显存和训练显存用量会变化。',
+    '留空时按模型和配方估算显存。填写后，调度将采用你指定的单卡最低显存。',
   'postTraining.job.minGpuMemoryRange': '请输入 {min} 到 {max} 之间的整数。',
-  'postTraining.job.noMinimumGpuMemory': '无最低要求',
+  'postTraining.job.gpuOptions': 'GPU 设置（高级）',
+  'postTraining.job.autoGpuEstimate': '自动估算',
+  'postTraining.gpu.estimate': '预估单卡显存',
+  'postTraining.gpu.unavailable':
+    '当前模型配置暂无显存估算，使用默认的单卡调度。',
+  'postTraining.gpu.unavailableManual':
+    '当前模型配置暂无显存估算，按手动指定的最低显存调度。',
+  'postTraining.gpu.manualSelection': '调度采用手动指定的最低显存。',
+  'postTraining.gpu.precisionSelection':
+    '调度时会根据 GPU 支持的训练精度采用对应的估算值。',
+  'postTraining.gpu.assumptions': '估算依据',
+  'postTraining.gpu.assumedPrompt': '假设提示长度为 {count, number} 个 token',
+  'postTraining.gpu.prompt': '提示长度为 {count, number} 个 token',
+  'postTraining.gpu.phase.training_update': '训练更新',
+  'postTraining.gpu.phase.reference_scoring': '参考模型评分',
+  'postTraining.gpu.phase.rollout': '生成回答',
+  'postTraining.gpu.phase.teacher_scoring': '教师模型评分',
+  'postTraining.gpu.assumption.single_gpu_lora': '使用单卡 LoRA 训练',
+  'postTraining.gpu.assumption.no_gradient_checkpointing': '关闭梯度检查点',
+  'postTraining.gpu.assumption.heuristic_workspace':
+    '已为算子临时工作区和显存分配器预留空间',
+  'postTraining.gpu.assumption.assumed_prompt_length': '提示长度采用估算值',
+  'postTraining.gpu.assumption.tool_context_growth':
+    '已计入工具返回结果增加的上下文',
   'postTraining.job.dpoHelp':
     'DPO 的训练与验证样本须以用户消息结尾，并提供不同的 chosen 和 rejected 回答。',
   'postTraining.job.grpoHelp': 'GRPO 的训练与验证样本需要参考答案。',

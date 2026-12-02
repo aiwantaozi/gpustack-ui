@@ -295,10 +295,37 @@ export default {
   'postTraining.job.maxSteps': 'Maximum steps',
   'postTraining.job.minGpuMemory': 'Minimum GPU memory (GiB)',
   'postTraining.job.minGpuMemoryHelp':
-    'Scheduling checks the reported total memory of one CUDA GPU. Actual free memory and training memory use can vary.',
+    'Leave blank to estimate GPU capacity from the model and recipe. A manual value overrides the estimate for scheduling.',
   'postTraining.job.minGpuMemoryRange':
     'Enter a whole number from {min} to {max}.',
-  'postTraining.job.noMinimumGpuMemory': 'No minimum',
+  'postTraining.job.gpuOptions': 'GPU settings (advanced)',
+  'postTraining.job.autoGpuEstimate': 'Automatic estimate',
+  'postTraining.gpu.estimate': 'Estimated GPU capacity',
+  'postTraining.gpu.unavailable':
+    'No estimate available for this model configuration. Using the default single-GPU selection.',
+  'postTraining.gpu.unavailableManual':
+    'No estimate available for this model configuration. Using the manual GPU memory requirement.',
+  'postTraining.gpu.manualSelection':
+    'GPU selection uses the manual memory requirement.',
+  'postTraining.gpu.precisionSelection':
+    'GPU selection uses the estimate for the precision supported by the device.',
+  'postTraining.gpu.assumptions': 'Estimation assumptions',
+  'postTraining.gpu.assumedPrompt':
+    'Assumed prompt length: {count, number} tokens',
+  'postTraining.gpu.prompt': 'Prompt length: {count, number} tokens',
+  'postTraining.gpu.phase.training_update': 'Training update',
+  'postTraining.gpu.phase.reference_scoring': 'Reference scoring',
+  'postTraining.gpu.phase.rollout': 'Response generation',
+  'postTraining.gpu.phase.teacher_scoring': 'Teacher scoring',
+  'postTraining.gpu.assumption.single_gpu_lora': 'Single-GPU LoRA training',
+  'postTraining.gpu.assumption.no_gradient_checkpointing':
+    'Gradient checkpointing disabled',
+  'postTraining.gpu.assumption.heuristic_workspace':
+    'Includes an allowance for kernel workspace and allocator overhead',
+  'postTraining.gpu.assumption.assumed_prompt_length':
+    'Prompt length estimated',
+  'postTraining.gpu.assumption.tool_context_growth':
+    'Includes additional context for tool responses',
   'postTraining.job.dpoHelp':
     'DPO training and validation rows need a user prompt and distinct chosen and rejected replies.',
   'postTraining.job.grpoHelp':

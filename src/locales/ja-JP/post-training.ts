@@ -305,10 +305,36 @@ export default {
   'postTraining.job.maxSteps': '最大ステップ数',
   'postTraining.job.minGpuMemory': 'GPU 1 枚あたりの最小メモリ（GiB）',
   'postTraining.job.minGpuMemoryHelp':
-    '割り当て時に CUDA GPU 1 枚が報告する総メモリを確認します。実際の空き容量や学習時の使用量は変動します。',
+    '空欄にするとモデルとレシピから GPU メモリを見積もります。値を入力すると、その値で割り当てます。',
   'postTraining.job.minGpuMemoryRange':
     '{min} から {max} までの整数を入力してください。',
-  'postTraining.job.noMinimumGpuMemory': '最小値なし',
+  'postTraining.job.gpuOptions': 'GPU 設定（詳細）',
+  'postTraining.job.autoGpuEstimate': '自動見積もり',
+  'postTraining.gpu.estimate': 'GPU 1 枚の推定メモリ容量',
+  'postTraining.gpu.unavailable':
+    'このモデル設定ではメモリ容量を見積もれません。既定の方法で GPU を 1 枚選択します。',
+  'postTraining.gpu.unavailableManual':
+    'このモデル設定ではメモリ容量を見積もれません。手動で指定した最小メモリ容量を使用します。',
+  'postTraining.gpu.manualSelection':
+    'GPU の選択には手動で指定した最小メモリ容量を使用します。',
+  'postTraining.gpu.precisionSelection':
+    'GPU が対応する学習精度に応じた見積もりを使用して割り当てます。',
+  'postTraining.gpu.assumptions': '見積もりの前提',
+  'postTraining.gpu.assumedPrompt':
+    '想定プロンプト長は {count, number} トークン',
+  'postTraining.gpu.prompt': 'プロンプト長は {count, number} トークン',
+  'postTraining.gpu.phase.training_update': '学習更新',
+  'postTraining.gpu.phase.reference_scoring': '参照モデルの評価',
+  'postTraining.gpu.phase.rollout': '応答生成',
+  'postTraining.gpu.phase.teacher_scoring': '教師モデルの評価',
+  'postTraining.gpu.assumption.single_gpu_lora': 'GPU 1 枚での LoRA 学習',
+  'postTraining.gpu.assumption.no_gradient_checkpointing':
+    '勾配チェックポイントは無効',
+  'postTraining.gpu.assumption.heuristic_workspace':
+    'カーネルの作業領域とメモリアロケータ用の余裕を含む',
+  'postTraining.gpu.assumption.assumed_prompt_length': 'プロンプト長は推定値',
+  'postTraining.gpu.assumption.tool_context_growth':
+    'ツール応答によるコンテキストの増加を含む',
   'postTraining.job.dpoHelp':
     'DPO の学習・検証行には、最後のユーザーメッセージと異なる chosen・rejected 応答が必要です。',
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',

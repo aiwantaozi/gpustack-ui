@@ -302,10 +302,38 @@ export default {
   'postTraining.job.maxSteps': 'Maksimum adım',
   'postTraining.job.minGpuMemory': 'GPU başına asgari bellek (GiB)',
   'postTraining.job.minGpuMemoryHelp':
-    'Zamanlama tek bir CUDA GPU’nun bildirdiği toplam belleği dikkate alır. Boş bellek ve eğitimde kullanılan bellek değişebilir.',
+    'Belleği model ve eğitim tarifine göre tahmin etmek için boş bırakın. Girilen değer GPU seçiminde tahminin yerini alır.',
   'postTraining.job.minGpuMemoryRange':
     '{min} ile {max} arasında bir tam sayı girin.',
-  'postTraining.job.noMinimumGpuMemory': 'Asgari sınır yok',
+  'postTraining.job.gpuOptions': 'GPU ayarları (gelişmiş)',
+  'postTraining.job.autoGpuEstimate': 'Otomatik tahmin',
+  'postTraining.gpu.estimate': 'GPU başına tahmini bellek',
+  'postTraining.gpu.unavailable':
+    'Bu model yapılandırması için tahmin yok. Varsayılan tek GPU seçimi kullanılır.',
+  'postTraining.gpu.unavailableManual':
+    'Bu model yapılandırması için tahmin yok. Elle belirlenen asgari GPU belleği kullanılır.',
+  'postTraining.gpu.manualSelection':
+    'GPU seçiminde elle belirlenen asgari bellek kullanılır.',
+  'postTraining.gpu.precisionSelection':
+    'GPU seçimi, aygıtın desteklediği eğitim hassasiyetinin bellek tahminine göre yapılır.',
+  'postTraining.gpu.assumptions': 'Tahmin varsayımları',
+  'postTraining.gpu.assumedPrompt':
+    'Varsayılan istem uzunluğu: {count, number} token',
+  'postTraining.gpu.prompt': 'İstem uzunluğu: {count, number} token',
+  'postTraining.gpu.phase.training_update': 'Eğitim güncellemesi',
+  'postTraining.gpu.phase.reference_scoring': 'Referans model puanlaması',
+  'postTraining.gpu.phase.rollout': 'Yanıt üretimi',
+  'postTraining.gpu.phase.teacher_scoring': 'Öğretmen model puanlaması',
+  'postTraining.gpu.assumption.single_gpu_lora':
+    'Tek GPU üzerinde LoRA eğitimi',
+  'postTraining.gpu.assumption.no_gradient_checkpointing':
+    'Gradyan denetim noktaları kapalı',
+  'postTraining.gpu.assumption.heuristic_workspace':
+    'Çekirdeklerin geçici çalışma alanı ve bellek ayırıcısı için pay içerir',
+  'postTraining.gpu.assumption.assumed_prompt_length':
+    'İstem uzunluğu tahmin edildi',
+  'postTraining.gpu.assumption.tool_context_growth':
+    'Araç yanıtları için ek bağlam içerir',
   'postTraining.job.dpoHelp':
     'DPO eğitim ve doğrulama satırları bir kullanıcı isteğiyle bitmeli ve farklı chosen ve rejected yanıtları içermelidir.',
   'postTraining.job.grpoHelp':

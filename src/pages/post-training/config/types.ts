@@ -183,6 +183,7 @@ export interface TrainingJob extends TrainingJobInput {
   state: TrainingState;
   attempt: number;
   worker_id: number | null;
+  resource_estimate?: TrainingResourceEstimate | null;
   assigned_gpu?: {
     index: number;
     uuid: string;
@@ -194,6 +195,17 @@ export interface TrainingJob extends TrainingJobInput {
   error: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface TrainingResourceEstimate {
+  method: 'static_v1' | 'unavailable';
+  bf16_gib?: number | null;
+  fp32_gib?: number | null;
+  bf16_peak_phase?: string | null;
+  fp32_peak_phase?: string | null;
+  prompt_tokens?: number | null;
+  prompt_tokens_assumed?: boolean;
+  assumptions?: string[];
 }
 
 export interface TrainingDeploymentReadiness {

@@ -304,10 +304,37 @@ export default {
   'postTraining.job.maxSteps': 'Максимум шагов',
   'postTraining.job.minGpuMemory': 'Минимум памяти на один GPU (GiB)',
   'postTraining.job.minGpuMemoryHelp':
-    'При назначении учитывается заявленный общий объём памяти одного CUDA GPU. Свободная память и её расход при обучении могут меняться.',
+    'Оставьте поле пустым для оценки памяти по модели и рецепту. Указанное вручную значение используется при выборе GPU.',
   'postTraining.job.minGpuMemoryRange':
     'Введите целое число от {min} до {max}.',
-  'postTraining.job.noMinimumGpuMemory': 'Без минимума',
+  'postTraining.job.gpuOptions': 'Параметры GPU (дополнительно)',
+  'postTraining.job.autoGpuEstimate': 'Автоматическая оценка',
+  'postTraining.gpu.estimate': 'Оценка памяти на GPU',
+  'postTraining.gpu.unavailable':
+    'Для этой конфигурации модели оценка недоступна. Используется выбор одного GPU по умолчанию.',
+  'postTraining.gpu.unavailableManual':
+    'Для этой конфигурации модели оценка недоступна. Применяется заданный вручную минимум памяти.',
+  'postTraining.gpu.manualSelection':
+    'Для выбора GPU применяется заданный вручную минимум памяти.',
+  'postTraining.gpu.precisionSelection':
+    'При выборе GPU используется оценка для поддерживаемой точности обучения.',
+  'postTraining.gpu.assumptions': 'Допущения оценки',
+  'postTraining.gpu.assumedPrompt':
+    'Предполагаемая длина запроса в токенах — {count, number}',
+  'postTraining.gpu.prompt': 'Длина запроса в токенах — {count, number}',
+  'postTraining.gpu.phase.training_update': 'Обновление весов',
+  'postTraining.gpu.phase.reference_scoring': 'Оценка опорной моделью',
+  'postTraining.gpu.phase.rollout': 'Генерация ответов',
+  'postTraining.gpu.phase.teacher_scoring': 'Оценка моделью-учителем',
+  'postTraining.gpu.assumption.single_gpu_lora': 'Обучение LoRA на одном GPU',
+  'postTraining.gpu.assumption.no_gradient_checkpointing':
+    'Контрольные точки градиентов отключены',
+  'postTraining.gpu.assumption.heuristic_workspace':
+    'Учтён запас для временных буферов ядер и аллокатора памяти',
+  'postTraining.gpu.assumption.assumed_prompt_length':
+    'Длина запроса оценена приблизительно',
+  'postTraining.gpu.assumption.tool_context_growth':
+    'Учтён дополнительный контекст ответов инструментов',
   'postTraining.job.dpoHelp':
     'Для обучения и валидации DPO нужны последний запрос пользователя и разные ответы chosen и rejected.',
   'postTraining.job.grpoHelp':

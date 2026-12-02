@@ -10,7 +10,7 @@ import {
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import { useRequest } from 'ahooks';
-import { Alert, Button, Form, Input, InputNumber } from 'antd';
+import { Alert, Button, Collapse, Form, Input, InputNumber } from 'antd';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import {
@@ -115,6 +115,9 @@ export default function AddJobModal({
   const [optionsOpen, setOptionsOpen] = useState(
     !!(sourceJob?.opd_options || sourceJob?.dpo_options)
   );
+  const [gpuOptionsOpen, setGpuOptionsOpen] = useState(
+    sourceJob?.min_gpu_memory_gib != null
+  );
   const { loading, guard, release, run } = useSubmitLock();
   const {
     data: trainingClusters,
@@ -122,6 +125,7 @@ export default function AddJobModal({
     run: retryClusters
   } = useRequest(fetchTrainingClusters);
   const clusterId = Form.useWatch('cluster_id', form);
+  const minimumGpuMemory = Form.useWatch('min_gpu_memory_gib', form);
   const selectedBaseModel = Form.useWatch('baseModel', form);
   const selectedDataset = Form.useWatch('dataset_id', form);
   const selectedDpoOptions = Form.useWatch('dpo_options', form);
@@ -268,6 +272,11 @@ export default function AddJobModal({
         onFinishFailed={({ errorFields }) => {
           release();
           if (
+            errorFields.some(({ name }) => name[0] === 'min_gpu_memory_gib')
+          ) {
+            setGpuOptionsOpen(true);
+          }
+          if (
             errorFields.some(
               ({ name }) => name[0] === `${optionsRecipe}_options`
             )
@@ -408,26 +417,45 @@ export default function AddJobModal({
         >
           <InputNumber min={1} max={200} precision={0} />
         </Form.Item>
-        <Form.Item
-          name="min_gpu_memory_gib"
-          label={t('job.minGpuMemory')}
-          extra={t('job.minGpuMemoryHelp')}
-          rules={[
+        <Collapse
+          className="m-b-16"
+          activeKey={gpuOptionsOpen ? ['gpu'] : []}
+          onChange={(keys) => setGpuOptionsOpen(keys.includes('gpu'))}
+          items={[
             {
-              type: 'integer',
-              ...minimumGpuMemoryRange,
-              message: intl.formatMessage(
-                { id: 'postTraining.job.minGpuMemoryRange' },
-                minimumGpuMemoryRange
+              key: 'gpu',
+              label: t('job.gpuOptions'),
+              extra:
+                minimumGpuMemory == null
+                  ? t('job.autoGpuEstimate')
+                  : `${intl.formatNumber(minimumGpuMemory)} GiB`,
+              forceRender: true,
+              children: (
+                <Form.Item
+                  className="m-b-0"
+                  name="min_gpu_memory_gib"
+                  label={t('job.minGpuMemory')}
+                  extra={t('job.minGpuMemoryHelp')}
+                  rules={[
+                    {
+                      type: 'integer',
+                      ...minimumGpuMemoryRange,
+                      message: intl.formatMessage(
+                        { id: 'postTraining.job.minGpuMemoryRange' },
+                        minimumGpuMemoryRange
+                      )
+                    }
+                  ]}
+                >
+                  <InputNumber
+                    placeholder={t('job.autoGpuEstimate')}
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
               )
             }
           ]}
-        >
-          <InputNumber
-            placeholder={t('job.noMinimumGpuMemory')}
-            style={{ width: '100%' }}
-          />
-        </Form.Item>
+        />
         {optionsRecipe && optionDefaults && (
           <TrainingOptionsFields
             key={optionsRecipe}

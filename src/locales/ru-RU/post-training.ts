@@ -318,6 +318,23 @@ export default {
     'Для выбора GPU применяется заданный вручную минимум памяти.',
   'postTraining.gpu.precisionSelection':
     'При выборе GPU используется оценка для поддерживаемой точности обучения.',
+  'postTraining.gpu.evidence': 'Подробности оценки',
+  'postTraining.gpu.estimatorVersion': 'Версия оценщика {version}',
+  'postTraining.gpu.schemaVersion': 'Версия схемы {version}',
+  'postTraining.gpu.modelWeights': 'Веса базовой модели',
+  'postTraining.gpu.teacherWeights': 'Веса модели-учителя',
+  'postTraining.gpu.weightEvidence':
+    '{role} · {source} · в тензорах хранится {elements, number} элементов · на диске {gib} GiB',
+  'postTraining.gpu.source.local_safetensors': 'Локальный Safetensors',
+  'postTraining.gpu.source.huggingface_safetensors': 'Hugging Face Safetensors',
+  'postTraining.gpu.source.modelscope_safetensors': 'ModelScope Safetensors',
+  'postTraining.gpu.measuredPrompts':
+    'Токенизатор обработал {sampled, number} из {total, number} запросов · P95 выборки — {percentile, number} токенов · максимум — {maximum, number} токенов',
+  'postTraining.gpu.historicalPeak':
+    '{precision} · максимум зарезервированной PyTorch памяти — {gib} GiB · число завершённых запусков — {count, number} · {status}',
+  'postTraining.gpu.qualifiedObservation': 'пригодно для расчёта',
+  'postTraining.gpu.advisoryObservation': 'для справки',
+  'postTraining.gpu.unknownPrecision': 'Неизвестная точность',
   'postTraining.gpu.assumptions': 'Допущения оценки',
   'postTraining.gpu.assumedPrompt':
     'Предполагаемая длина запроса в токенах — {count, number}',

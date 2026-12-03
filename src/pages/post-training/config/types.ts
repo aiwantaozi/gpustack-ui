@@ -197,7 +197,32 @@ export interface TrainingJob extends TrainingJobInput {
   updated_at: string;
 }
 
+interface TrainingWeightEvidence {
+  source: string;
+  revision?: string | null;
+  stored_elements: number;
+  stored_bytes: number;
+}
+
 export interface TrainingResourceEstimate {
+  estimator_version?: string | null;
+  schema_version?: number | null;
+  evidence?: {
+    model_weights?: TrainingWeightEvidence | null;
+    teacher_weights?: TrainingWeightEvidence | null;
+    prompt_measurement?: {
+      sampled_rows: number;
+      total_rows: number;
+      max_tokens: number;
+      p95_tokens: number;
+    } | null;
+    observations?: {
+      precision: string;
+      qualified: boolean;
+      peak_reserved_gib: number;
+      sample_count: number;
+    }[];
+  } | null;
   method: 'static_v1' | 'unavailable';
   bf16_gib?: number | null;
   fp32_gib?: number | null;

@@ -319,6 +319,23 @@ export default {
     'GPU の選択には手動で指定した最小メモリ容量を使用します。',
   'postTraining.gpu.precisionSelection':
     'GPU が対応する学習精度に応じた見積もりを使用して割り当てます。',
+  'postTraining.gpu.evidence': '見積もりの詳細',
+  'postTraining.gpu.estimatorVersion': '推定器のバージョン {version}',
+  'postTraining.gpu.schemaVersion': 'スキーマバージョン {version}',
+  'postTraining.gpu.modelWeights': '基盤モデルの重み',
+  'postTraining.gpu.teacherWeights': '教師モデルの重み',
+  'postTraining.gpu.weightEvidence':
+    '{role} · {source} · 保存されたテンソル要素 {elements, number} 個 · ディスク上 {gib} GiB',
+  'postTraining.gpu.source.local_safetensors': 'ローカル Safetensors',
+  'postTraining.gpu.source.huggingface_safetensors': 'Hugging Face Safetensors',
+  'postTraining.gpu.source.modelscope_safetensors': 'ModelScope Safetensors',
+  'postTraining.gpu.measuredPrompts':
+    'トークナイザーで全 {total, number} 件中 {sampled, number} 件を計測 · サンプルの P95 は {percentile, number} トークン、最大は {maximum, number} トークン',
+  'postTraining.gpu.historicalPeak':
+    '{precision} · 完了した {count, number} 回の学習で PyTorch が予約したメモリの最大値 {gib} GiB · {status}',
+  'postTraining.gpu.qualifiedObservation': '見積もりに利用可能',
+  'postTraining.gpu.advisoryObservation': '参考値',
+  'postTraining.gpu.unknownPrecision': '精度不明',
   'postTraining.gpu.assumptions': '見積もりの前提',
   'postTraining.gpu.assumedPrompt':
     '想定プロンプト長は {count, number} トークン',

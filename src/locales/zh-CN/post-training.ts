@@ -279,6 +279,23 @@ export default {
   'postTraining.gpu.manualSelection': '调度采用手动指定的最低显存。',
   'postTraining.gpu.precisionSelection':
     '调度时会根据 GPU 支持的训练精度采用对应的估算值。',
+  'postTraining.gpu.evidence': '估算明细',
+  'postTraining.gpu.estimatorVersion': '估算器版本 {version}',
+  'postTraining.gpu.schemaVersion': '数据格式版本 {version}',
+  'postTraining.gpu.modelWeights': '基座模型权重',
+  'postTraining.gpu.teacherWeights': '教师模型权重',
+  'postTraining.gpu.weightEvidence':
+    '{role} · {source} · 已存储 {elements, number} 个张量元素 · 磁盘大小 {gib} GiB',
+  'postTraining.gpu.source.local_safetensors': '本地 Safetensors',
+  'postTraining.gpu.source.huggingface_safetensors': 'Hugging Face Safetensors',
+  'postTraining.gpu.source.modelscope_safetensors': 'ModelScope Safetensors',
+  'postTraining.gpu.measuredPrompts':
+    '使用 tokenizer 测量 {sampled, number} / {total, number} 条提示词 · 样本 P95 为 {percentile, number} 个 token · 样本最长 {maximum, number} 个 token',
+  'postTraining.gpu.historicalPeak':
+    '{precision} · {count, number} 次已完成训练中 PyTorch 保留显存最高为 {gib} GiB · {status}',
+  'postTraining.gpu.qualifiedObservation': '可参与显存估算',
+  'postTraining.gpu.advisoryObservation': '仅供参考',
+  'postTraining.gpu.unknownPrecision': '精度未知',
   'postTraining.gpu.assumptions': '估算依据',
   'postTraining.gpu.assumedPrompt': '假设提示长度为 {count, number} 个 token',
   'postTraining.gpu.prompt': '提示长度为 {count, number} 个 token',

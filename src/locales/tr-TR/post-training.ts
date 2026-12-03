@@ -316,6 +316,23 @@ export default {
     'GPU seçiminde elle belirlenen asgari bellek kullanılır.',
   'postTraining.gpu.precisionSelection':
     'GPU seçimi, aygıtın desteklediği eğitim hassasiyetinin bellek tahminine göre yapılır.',
+  'postTraining.gpu.evidence': 'Tahmin ayrıntıları',
+  'postTraining.gpu.estimatorVersion': 'Tahmin aracı sürümü {version}',
+  'postTraining.gpu.schemaVersion': 'Şema sürümü {version}',
+  'postTraining.gpu.modelWeights': 'Temel model ağırlıkları',
+  'postTraining.gpu.teacherWeights': 'Öğretmen model ağırlıkları',
+  'postTraining.gpu.weightEvidence':
+    '{role} · {source} · {elements, number} kayıtlı tensör öğesi · diskte {gib} GiB',
+  'postTraining.gpu.source.local_safetensors': 'Yerel Safetensors',
+  'postTraining.gpu.source.huggingface_safetensors': 'Hugging Face Safetensors',
+  'postTraining.gpu.source.modelscope_safetensors': 'ModelScope Safetensors',
+  'postTraining.gpu.measuredPrompts':
+    'Belirteçleyici ile {total, number} istemin {sampled, number} tanesi ölçüldü · örnek P95 {percentile, number} belirteç · örnek maksimumu {maximum, number} belirteç',
+  'postTraining.gpu.historicalPeak':
+    '{precision} · tamamlanan {count, number} çalıştırmada PyTorch tarafından ayrılan en yüksek bellek {gib} GiB · {status}',
+  'postTraining.gpu.qualifiedObservation': 'bellek tahmininde kullanılabilir',
+  'postTraining.gpu.advisoryObservation': 'yalnızca referans',
+  'postTraining.gpu.unknownPrecision': 'Bilinmeyen hassasiyet',
   'postTraining.gpu.assumptions': 'Tahmin varsayımları',
   'postTraining.gpu.assumedPrompt':
     'Varsayılan istem uzunluğu: {count, number} token',

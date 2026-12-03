@@ -309,6 +309,23 @@ export default {
     'GPU selection uses the manual memory requirement.',
   'postTraining.gpu.precisionSelection':
     'GPU selection uses the estimate for the precision supported by the device.',
+  'postTraining.gpu.evidence': 'Estimation details',
+  'postTraining.gpu.estimatorVersion': 'Estimator version {version}',
+  'postTraining.gpu.schemaVersion': 'Schema version {version}',
+  'postTraining.gpu.modelWeights': 'Base model weights',
+  'postTraining.gpu.teacherWeights': 'Teacher weights',
+  'postTraining.gpu.weightEvidence':
+    '{role} · {source} · {elements, number} stored tensor elements · {gib} GiB on disk',
+  'postTraining.gpu.source.local_safetensors': 'Local Safetensors',
+  'postTraining.gpu.source.huggingface_safetensors': 'Hugging Face Safetensors',
+  'postTraining.gpu.source.modelscope_safetensors': 'ModelScope Safetensors',
+  'postTraining.gpu.measuredPrompts':
+    'Tokenizer measured {sampled, number} of {total, number} prompts · sample P95 {percentile, number} tokens · sample maximum {maximum, number} tokens',
+  'postTraining.gpu.historicalPeak':
+    '{precision} · highest PyTorch reserved memory {gib} GiB across {count, plural, one {# completed run} other {# completed runs}} · {status}',
+  'postTraining.gpu.qualifiedObservation': 'eligible for sizing',
+  'postTraining.gpu.advisoryObservation': 'reference only',
+  'postTraining.gpu.unknownPrecision': 'Unknown precision',
   'postTraining.gpu.assumptions': 'Estimation assumptions',
   'postTraining.gpu.assumedPrompt':
     'Assumed prompt length: {count, number} tokens',

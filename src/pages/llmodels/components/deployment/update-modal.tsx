@@ -7,7 +7,7 @@ import { isAxiosError } from 'axios';
 import _ from 'lodash';
 import React, { useEffect, useRef, useState } from 'react';
 import { DeployFormKeyMap, ScheduleValueMap } from '../../config';
-import { ClusterOption, FormData } from '../../config/types';
+import { ClusterOption, FormData, ListItem } from '../../config/types';
 import { backendOptionsMap } from '../../constants/backend-parameters';
 import DataForm from '../../forms';
 import { rehydrateRoleGpuIds } from '../../forms/roles/transform';
@@ -23,8 +23,15 @@ type AddModalProps = {
   open: boolean;
   currentData: {
     data: FormData;
+    row?: Partial<
+      Pick<
+        ListItem,
+        'id' | 'pd_revision_status' | 'pd_legacy_status' | 'replicas'
+      >
+    >;
     isGGUF: boolean;
     realAction?: PageActionType;
+    startAfterPreview?: boolean;
   };
   clusterList: ClusterOption[];
   onOk: (values: FormData) => void | Promise<void>;
@@ -45,9 +52,13 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
     onOk,
     onCancel,
     clusterList,
-    currentData: { isGGUF, data: formData, realAction }
+    currentData: { isGGUF, data: formData, realAction, row, startAfterPreview }
   } = props || {};
   const intl = useIntl();
+  const expectedSavedRevision =
+    realAction === PageAction.EDIT
+      ? (row?.pd_revision_status?.saved_revision ?? undefined)
+      : undefined;
   const {
     setWarningStatus,
     handleBackendChangeBefore,
@@ -101,7 +112,10 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
         show: true,
         isDefault: true,
         message: intl.formatMessage({
-          id: 'models.form.update.tips'
+          id:
+            expectedSavedRevision === undefined
+              ? 'models.form.update.tips'
+              : 'models.pd.stale'
         })
       });
     }
@@ -233,8 +247,11 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
       if (!gpuOptions || signal.aborted) {
         return;
       }
-      const gpuSelector = generateGPUSelector(formData, gpuOptions);
-      form.setFieldsValue(gpuSelector);
+      const live = form.getFieldsValue(true);
+      const selectedIds = live?.gpu_selector?.gpu_ids;
+      if (selectedIds?.some((id: unknown) => typeof id === 'string')) {
+        form.setFieldsValue(generateGPUSelector(live, gpuOptions));
+      }
       // The roles need the same lift, and for the same reason: the drawer
       // opens before this fetch returns, so their ids are still flat and the
       // cascader has nothing to match them against. Only the model level was
@@ -247,11 +264,16 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
       // Writing that snapshot back drops the seeded rows (and the `__injected`
       // record they are compared against), which is what made the defaults
       // flash and then disappear once the inventory settled.
-      const currentRoles = form.getFieldsValue(true)?.roles;
+      const currentRoles = live?.roles;
       const roles = rehydrateRoleGpuIds(currentRoles, gpuOptions);
-      if (roles) {
-        form.setFieldsValue({ roles });
-      }
+      roles?.forEach((role, index) => {
+        if (role !== currentRoles[index]) {
+          form.setFieldValue(
+            ['roles', index, 'gpu_selector'],
+            role.gpu_selector
+          );
+        }
+      });
     };
 
     const timer = setTimeout(() => {
@@ -312,11 +334,41 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
               onCancel={onCancel}
               onOk={handleSumit}
               loading={loading}
+              okText={
+                startAfterPreview
+                  ? intl.formatMessage({
+                      id: 'models.revisions.legacy.saveAndStart'
+                    })
+                  : undefined
+              }
             ></ModalFooter>
           </>
         }
       >
         <DataForm
+          expectedSavedRevision={expectedSavedRevision}
+          modelId={
+            realAction === PageAction.COPY
+              ? undefined
+              : props.currentData.row?.id
+          }
+          deploymentReplicas={
+            realAction === PageAction.EDIT
+              ? props.currentData.row?.replicas
+              : undefined
+          }
+          pdPlanRequired={
+            realAction !== PageAction.COPY &&
+            (startAfterPreview ||
+              props.currentData.row?.pd_revision_status?.saved_revision != null)
+          }
+          legacyPDRecipe={
+            realAction === PageAction.EDIT &&
+            !startAfterPreview &&
+            Boolean(row?.replicas && row.pd_legacy_status) &&
+            expectedSavedRevision === undefined
+          }
+          startAfterPreview={startAfterPreview}
           formKey={DeployFormKeyMap.DEPLOYMENT}
           initialValues={formData}
           source={formData.source || ''}

@@ -1178,6 +1178,14 @@ const PDDisaggregation: React.FC<PDDisaggregationProps> = (props) => {
     modeOptions
       .filter((option) => !isCustomMode(option.value))
       .every((option) => option.disabled);
+  const renderModeLabel = (label: string, modeId?: string) => (
+    <Flex align="baseline" gap={8} wrap>
+      <span>{label || modeId}</span>
+      {label && modeId && modeId !== label && (
+        <span className={styles.modeId}>{modeId}</span>
+      )}
+    </Flex>
+  );
   /**
    * The reason renders *inline*, not in a Tooltip.
    *
@@ -1200,26 +1208,19 @@ const PDDisaggregation: React.FC<PDDisaggregationProps> = (props) => {
    */
   const modeLabelRender = (option: any) => {
     const mode = findMode(option?.value);
-    const transport = transportLabel(mode);
-    return (
-      <Flex align="baseline" gap={8}>
-        <span>{transport || option?.value}</span>
-        {!!transport && option?.value !== transport && (
-          <span className={styles.modeId}>{option.value}</span>
-        )}
-      </Flex>
-    );
+    return renderModeLabel(transportLabel(mode), option?.value);
   };
 
   const modeOptionRender = (option: any) => {
     const reason = option?.data?.reason;
     const label = option?.data?.label ?? option?.label;
+    const title = renderModeLabel(label, option?.data?.value ?? option?.value);
     if (!reason) {
-      return label;
+      return title;
     }
     return (
       <Flex vertical gap={2}>
-        <span>{label}</span>
+        {title}
         <span
           style={{
             fontSize: 12,
@@ -1319,7 +1320,7 @@ const PDDisaggregation: React.FC<PDDisaggregationProps> = (props) => {
   }
 
   return (
-    <div className={styles.sectionCard} data-field="pdMode">
+    <div className={styles.sectionCard}>
       {modalContext}
       {active && (
         <>

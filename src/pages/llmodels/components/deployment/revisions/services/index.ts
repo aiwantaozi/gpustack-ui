@@ -3,6 +3,7 @@ import { MODELS_API } from '../../../../apis';
 import type {
   ListItem,
   PDCommitContext,
+  PDLegacyStatus,
   PDPlanCommit
 } from '../../../../config/types';
 import { REVISION_HISTORY_LIMIT } from '../config';
@@ -76,7 +77,7 @@ export const applyCatalogUpdate = (
   });
 
 export const registerLegacyDeployment = (id: number) =>
-  request<ListItem>(`${MODELS_API}/${id}/register-legacy`, {
+  request<PDLegacyStatus>(`${MODELS_API}/${id}/register-legacy`, {
     method: 'POST',
     skipErrorHandler: true
   });

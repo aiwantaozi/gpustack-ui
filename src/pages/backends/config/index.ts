@@ -10,6 +10,7 @@ import {
 import { icons } from '@gpustack/core-ui';
 import jsYaml from 'js-yaml';
 import { trim } from 'lodash';
+import { canDeleteBackend } from './router-management';
 
 const SealYamlType = new jsYaml.Type('!seal', {
   kind: 'sequence', // See node kinds in YAML spec: http://www.yaml.org/spec/1.2/spec.html#kind//
@@ -112,9 +113,10 @@ export const backendActions = [
     // Platform built-ins are admin-curated and not user-deletable.
     // An org-scoped override of a built-in IS deletable — deleting
     // the override is how the user reverts to the Platform row.
+    // Virtual SGLang Router cards inherit deletability from any
+    // org-scoped override in `router_programs`.
     // Plain custom backends are always deletable.
-    show: (record: any) =>
-      !record.is_built_in || record.owner_principal_id != null
+    show: (record: any) => canDeleteBackend(record)
   }
 ];
 
@@ -355,6 +357,29 @@ version_configs:
     custom_framework: rocm
     env:
   `;
+
+export const routerYamlTemplate = `# ----------------------------------------
+# custom PD router configuration template
+# ----------------------------------------
+# backend_name:
+#   - required
+#   - must end with '-custom'
+# version_configs:
+#   - image_name: required
+#   - custom_framework: cpu (default)
+#   - pd_router: required for PD router classification
+
+backend_name: my-router-custom
+description: custom PD router
+default_version: v0.1.0
+health_check_path: /health
+version_configs:
+  v0.1.0:
+    image_name: example/pd-router:v0.1.0
+    custom_framework: cpu
+    pd_router:
+      compatible_with: null
+`;
 
 // Schema hint seeded into the community backend source editor. Mirrors the
 // packaged community-inference-backends.yaml: a list of backend configs, each

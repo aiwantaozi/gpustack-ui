@@ -81,6 +81,8 @@ export default {
     '分位値が計測範囲を超えているため、正確な曲線は表示できません。',
   'modelMonitoring.state.histogram_bounds_unavailable':
     '一部の分位値の範囲を検証できませんでした。再試行してください。',
+  'modelMonitoring.state.histogram_first_bucket_unresolved':
+    '分位値が最初のヒストグラムバケット内に収まっているため、正確な曲線は表示できません。',
 
   'modelMonitoring.state.no_gateway_samples':
     '選択期間にゲートウェイのリクエストサンプルがありません。',

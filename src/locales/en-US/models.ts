@@ -26,6 +26,9 @@ export default {
   'models.form.pd.preview.conductorAbsent': 'Not included',
   'models.form.pd.preview.detailsTitle': 'PD plan details',
   'models.form.pd.preview.runtime': 'Runtime',
+  'models.form.pd.preview.launchCommand': 'Launch command preview',
+  'models.form.pd.preview.launchCommandNote':
+    'Addresses, ports, model path, and scheduling-dependent parallelism are assigned at launch and omitted here.',
   'models.form.pd.preview.checks': 'Compatibility checks',
   'models.form.pd.preview.sameChecks': 'Same checks as the selected plan.',
   'models.form.pd.preview.alternatives': 'Other candidates',
@@ -38,15 +41,32 @@ export default {
     'The Prefill image must publish KV events and expose their address. Select an image with both capabilities on the Prefill tab.',
   'models.form.pd.preview.kvEventsHelp':
     'Preview the changes to the Router and any additional service before enabling KV events.',
+  'models.form.pd.preview.kvEventsProposalRouterAndConductor':
+    'The current {fromRouter} does not support KV Event Routing in this environment. Confirming will switch the Router to {toRouter} and add a KV Conductor service to track Prefill cache locations.',
+  'models.form.pd.preview.kvEventsProposalRouterSwitch':
+    'The current {fromRouter} does not support KV Event Routing in this environment. Confirming will switch the Router to {toRouter}.',
+  'models.form.pd.preview.kvEventsProposalConductorOnly':
+    'Confirming will add a KV Conductor service to track Prefill cache locations for KV Event Routing.',
+  'models.form.pd.preview.kvEventsProposalRouterVersion':
+    'Confirming will update the Router to a version compatible with KV Event Routing.',
   'models.form.pd.preview.relatedTests': 'Related tests',
   'models.form.pd.preview.relatedTestFailed': 'Test failed',
   'models.form.pd.bindingRequired': 'A compatible PD plan is required to save.',
   'models.form.pd.recipeDefault': 'Recipe',
   'models.form.pd.backendDefault': 'Backend default',
   'models.form.pd.userValue': 'User override',
+  'models.form.pd.preview.title': 'Configuration Evaluation',
   'models.form.pd.preview.satisfied': 'Compatible',
+  'models.form.pd.preview.reviewWarning': 'Risks detected, please review',
+  'models.form.pd.preview.unresolvable': 'Unable to generate configuration',
   'models.form.pd.preview.mismatch': 'Configuration conflicts',
   'models.form.pd.preview.needs_confirmation': 'Needs verification',
+  'models.form.pd.preview.versionUnconfirmed':
+    'A custom image is used and may be incompatible. Please review the configuration.',
+  'models.form.pd.preview.versionUnverifiedRange':
+    'The selected version is outside the verified range and may be incompatible. Please review the configuration.',
+  'models.form.pd.preview.sglangEventsEngineUnverified':
+    'SGLang KV Event Routing is only verified with official SGLang Runner images. Please review the configuration.',
   'models.form.roles.encoder': 'Encoder',
   'models.form.pd.backendCommand': 'Backend command',
   'models.form.pd.platformBinding': 'Platform binding',
@@ -76,6 +96,11 @@ export default {
   'models.form.roles.conductor.startOrder': 'Start order',
   'models.form.roles.conductor.description':
     'GPUStack runs this service on the CPU to track Prefill KV cache locations for MindIE-Motor.',
+  'models.form.roles.conductor.imageSource': 'Image Source',
+  'models.form.roles.conductor.imageAuto': 'Use MindIE-Motor image (Auto)',
+  'models.form.roles.conductor.imageAutoHint':
+    'Shares the MindIE-Motor image automatically.',
+  'models.form.roles.conductor.customImage': 'Custom Image',
   'models.instance.workloads.state.pending': 'Pending',
   'models.instance.workloads.state.running': 'Running',
   'models.instance.workloads.state.stopped': 'Stopped',
@@ -340,7 +365,7 @@ export default {
   'models.form.restart.onerror.tips':
     'When an error occurs, it will automatically attempt to restart.',
   'models.form.check.params': 'Checking configuration...',
-  'models.form.check.pdResourceEstimate': 'PD resource estimate',
+  'models.form.check.pdResourceEstimate': 'Resource Estimation',
   'models.form.check.passed': 'Compatibility Check Passed',
   'models.form.check.claims':
     'The model will consume approximately {vram} VRAM and {ram} RAM.',

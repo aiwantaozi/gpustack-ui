@@ -14,7 +14,15 @@ export const parameterFlag = (line: string) => {
 export const flagLines = (tokens: string[]): string[] => {
   const lines: string[] = [];
   tokens.forEach((token) => {
-    if (parameterFlag(token) || !lines.length) {
+    const trimmed = token.trim();
+    if (
+      !trimmed ||
+      trimmed === '-' ||
+      trimmed === '--' ||
+      parameterFlag(token) ||
+      !lines.length ||
+      !lines[lines.length - 1].trim()
+    ) {
       lines.push(token);
       return;
     }
@@ -30,6 +38,54 @@ export function commandParameterRows(command: string) {
     /(?:[^\s'"\\]+|\\.|"(?:\\.|[^"\\])*"|'[^']*')+/g
   );
   return flagLines(tokens || []).filter((line) => line.startsWith('--'));
+}
+
+const SAFE_SHELL_TOKEN = /^[A-Za-z0-9_./:=,@+-]+$/;
+const FLAG_EQUALS_VALUE = /^(--?[A-Za-z0-9_.-]+=)(.+)$/;
+
+function quoteShellValue(value: string): string {
+  if (!value) return "''";
+  if (SAFE_SHELL_TOKEN.test(value)) return value;
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+function quoteShellToken(token: string): string {
+  if (!token) return "''";
+  if (SAFE_SHELL_TOKEN.test(token)) return token;
+  const flagValue = FLAG_EQUALS_VALUE.exec(token);
+  if (flagValue) {
+    return `${flagValue[1]}${quoteShellValue(flagValue[2])}`;
+  }
+  return quoteShellValue(token);
+}
+
+/** Format launch_preview tokens into a clean single-line copyable shell command. */
+export function formatLaunchCommandLine(tokens?: string[] | null): string {
+  const items = (tokens ?? []).filter((token) => token.length > 0);
+  if (!items.length) return '';
+  return items.map(quoteShellToken).join(' ');
+}
+
+/** Format launch_preview tokens into a readable multi-line shell command. */
+export function formatLaunchCommand(tokens?: string[] | null): string {
+  const items = (tokens ?? []).filter((token) => token.length > 0);
+  if (!items.length) return '';
+  const groups: string[][] = [];
+  for (const token of items) {
+    const trimmed = token.trim();
+    if (
+      !trimmed ||
+      trimmed === '-' ||
+      trimmed === '--' ||
+      parameterFlag(token) ||
+      !groups.length
+    ) {
+      groups.push([quoteShellToken(token)]);
+    } else {
+      groups[groups.length - 1].push(quoteShellToken(token));
+    }
+  }
+  return groups.map((group) => group.join(' ')).join(' \\\n  ');
 }
 
 /** Later sources supply the default for flags shared by multiple sources. */
@@ -50,8 +106,8 @@ export function parameterRows(
   explicit: string[],
   suppressed: string[]
 ) {
-  const remaining = [...explicit];
-  const prefilled = defaults.flatMap((line) => {
+  const remaining = flagLines(explicit);
+  const prefilled = flagLines(defaults).flatMap((line) => {
     const flag = parameterFlag(line);
     if (!flag) return [];
     const override = remaining.findIndex(

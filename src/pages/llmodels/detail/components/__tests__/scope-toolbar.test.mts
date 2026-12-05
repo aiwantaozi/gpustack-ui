@@ -138,8 +138,8 @@ const mount = async (patch: any = {}, toolbarProps: any = {}) => {
       instances: {
         loading: false,
         data: [
-          { id: 101, name: 'qwen-prefill-0' },
-          { id: 202, name: 'qwen-decode-0' }
+          { id: 101, name: 'qwen-prefill-0', role: 'prefill' },
+          { id: 202, name: 'qwen-decode-0', role: 'decode' }
         ]
       },
       runtime: { loading: false, data: { last_refreshed_at: 100 } },
@@ -373,6 +373,39 @@ test('the Grafana toolbar action carries the current native filter scope', async
   assert.deepEqual(openMonitoringDashboard.mock.calls.at(-1)?.arguments, [
     { id: 7 },
     { window: '24h', instanceIds: [202], role: 'all' }
+  ]);
+});
+
+test('PD Grafana action falls back to whole-model scope when selected instances have only non-dashboard roles', async (t) => {
+  monitoringEnabled = true;
+  openMonitoringDashboard.mock.resetCalls();
+  const toolbar = await mount({
+    model: {
+      loading: false,
+      data: { id: 7, roles: [{ name: 'encoder' }, { name: 'decode' }] }
+    },
+    instances: {
+      loading: false,
+      data: [
+        { id: 303, name: 'qwen-encoder-0', role: 'encoder' },
+        { id: 404, name: 'qwen-conductor-0', role: 'kv-conductor' },
+        { id: 202, name: 'qwen-decode-0', role: 'decode' }
+      ]
+    },
+    tab: 'instances',
+    scope: { window: '24h', instanceIds: [303, 404], role: 'all' }
+  });
+  t.after(async () => {
+    await toolbar.unmount();
+    monitoringEnabled = false;
+  });
+  const action = [...toolbar.container.querySelectorAll('button')].find(
+    (button) => button.textContent === '在 Grafana 中查看'
+  )!;
+  await act(async () => action.click());
+  assert.deepEqual(openMonitoringDashboard.mock.calls.at(-1)?.arguments, [
+    { id: 7 },
+    { window: '24h', instanceIds: [], role: 'all' }
   ]);
 });
 

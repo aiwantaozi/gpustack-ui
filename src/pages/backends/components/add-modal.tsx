@@ -22,7 +22,7 @@ import {
   json2Yaml,
   yaml2Json
 } from '../config';
-import { isBuiltInRoleBackend } from '../config/backend-kind';
+import { type BackendKind, isBuiltInRouter } from '../config/backend-kind';
 import {
   editableRouterVersions,
   routerBackendYamlConfig
@@ -49,6 +49,7 @@ const SegmentedHeader = styled.div`
 
 interface AddModalProps {
   action: PageActionType;
+  backendKind?: BackendKind;
   currentData?: ListItem; // Used when action is EDIT
   onClose: () => void;
   onSubmit: (values: FormData) => void;
@@ -70,6 +71,7 @@ const toVersionMapping = (versions: FormData['version_configs']) =>
 const AddModal: React.FC<AddModalProps> = (props) => {
   const {
     action,
+    backendKind = 'engine',
     currentData,
     onClose,
     onSubmit,
@@ -89,7 +91,9 @@ const AddModal: React.FC<AddModalProps> = (props) => {
   const alertRef = useRef<HTMLDivElement>(null);
   const { loading, guard, run, release } = useSubmitLock();
 
-  const builtInRoleBackend = isBuiltInRoleBackend(currentData);
+  const builtInRouter = isBuiltInRouter(currentData);
+  const effectiveBackendKind: BackendKind =
+    currentData?.backend_kind ?? backendKind;
   const showVersionCustomSuffix =
     currentData?.backend_source === BackendSourceValueMap.BUILTIN ||
     currentData?.backend_source === BackendSourceValueMap.COMMUNITY;
@@ -104,7 +108,7 @@ const AddModal: React.FC<AddModalProps> = (props) => {
     const data = { ...values };
 
     if (showVersionCustomSuffix) {
-      const versions = builtInRoleBackend
+      const versions = builtInRouter
         ? editableRouterVersions(data.version_configs)
         : data.version_configs || {};
       data.version_configs = Object.entries<VersionConfigs>(versions).reduce(
@@ -142,10 +146,22 @@ const AddModal: React.FC<AddModalProps> = (props) => {
       values.default_version,
       currentData?.built_in_version_configs
     );
+    const preservedDefaultEntrypoint =
+      action === PageAction.EDIT &&
+      backendSource === BackendSourceValueMap.BUILTIN &&
+      !builtInRouter &&
+      values.default_entrypoint === undefined
+        ? formContent.default_entrypoint !== undefined
+          ? formContent.default_entrypoint
+          : currentData?.default_entrypoint
+        : values.default_entrypoint;
 
     await run(() =>
       onSubmit({
         ...values,
+        ...(preservedDefaultEntrypoint !== undefined
+          ? { default_entrypoint: preservedDefaultEntrypoint }
+          : {}),
         parameter_format: values.parameter_format || null,
         default_version: defaultVersion,
         // @ts-ignore
@@ -194,7 +210,7 @@ const AddModal: React.FC<AddModalProps> = (props) => {
 
   // built-in backend does not allow to edit default_version
   const initYamlContent = (values: any) => {
-    if (builtInRoleBackend) {
+    if (builtInRouter) {
       return json2Yaml(routerBackendYamlConfig(values));
     }
     const copyValues = structuredClone(values);
@@ -244,6 +260,17 @@ const AddModal: React.FC<AddModalProps> = (props) => {
                 )
               )
             : initYamlContent({
+                ...(backendSource === BackendSourceValueMap.BUILTIN &&
+                draft.default_entrypoint === undefined &&
+                (formContent.default_entrypoint !== undefined ||
+                  currentData?.default_entrypoint !== undefined)
+                  ? {
+                      default_entrypoint:
+                        formContent.default_entrypoint !== undefined
+                          ? formContent.default_entrypoint
+                          : currentData?.default_entrypoint
+                    }
+                  : {}),
                 ...draft,
                 version_configs: versions,
                 default_version: defaultVersion
@@ -266,10 +293,13 @@ const AddModal: React.FC<AddModalProps> = (props) => {
       const previous = formRef.current?.getDraft();
       const data = initFormContent({
         ..._.omit(previous, [...customBackendFields, 'default_version']),
-        backend_name: currentData?.backend_name,
         default_version: currentData?.default_version,
         built_in_version_configs: currentData?.built_in_version_configs,
         ...yaml,
+        backend_name:
+          action === PageAction.EDIT
+            ? currentData?.backend_name
+            : yaml.backend_name,
         backend_source: backendSource
       });
       formRef.current?.resetFields();
@@ -284,7 +314,9 @@ const AddModal: React.FC<AddModalProps> = (props) => {
       const yaml = initYamlContent(currentData || {});
       const formData = initFormContent(currentData || ({} as ListItem));
       if (startWithNewVersion) {
-        formData.version_configs.push(newBackendVersion());
+        formData.version_configs.push(
+          newBackendVersion(effectiveBackendKind, { isBuiltIn: builtInRouter })
+        );
       }
       setYamlContent(yaml);
       setFormContent(formData);
@@ -376,17 +408,19 @@ const AddModal: React.FC<AddModalProps> = (props) => {
         }}
         footer={
           <>
-            {action === PageAction.CREATE && open && (
-              <div style={{ marginInline: 24, paddingTop: 8 }} ref={alertRef}>
-                <AlertBlockInfo
-                  type="warning"
-                  contentStyle={{ paddingInline: 0 }}
-                  message={intl.formatMessage({
-                    id: 'backend.form.add.hint'
-                  })}
-                ></AlertBlockInfo>
-              </div>
-            )}
+            {action === PageAction.CREATE &&
+              open &&
+              effectiveBackendKind !== 'router' && (
+                <div style={{ marginInline: 24, paddingTop: 8 }} ref={alertRef}>
+                  <AlertBlockInfo
+                    type="warning"
+                    contentStyle={{ paddingInline: 0 }}
+                    message={intl.formatMessage({
+                      id: 'backend.form.add.hint'
+                    })}
+                  ></AlertBlockInfo>
+                </div>
+              )}
             <ModalFooter
               onCancel={onClose}
               onOk={onOk}
@@ -409,6 +443,7 @@ const AddModal: React.FC<AddModalProps> = (props) => {
                   onFinish={onFinish}
                   onFinishFailed={release}
                   action={action}
+                  backendKind={effectiveBackendKind}
                   currentData={formContent as ListItem}
                   initialVersionIndex={
                     startWithNewVersion
@@ -430,7 +465,8 @@ const AddModal: React.FC<AddModalProps> = (props) => {
                   actionStatus={{
                     action: action,
                     backendSource: backendSource,
-                    builtInRouter: builtInRoleBackend
+                    builtInRouter: builtInRouter,
+                    backendKind: effectiveBackendKind
                   }}
                   ref={editorRef}
                   content={yamlContent}

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { PDMode } from '../../config/types';
 
 let listProps: any;
+let envProps: any;
 let locale = 'en-US';
 const externalBackendLinks: Record<string, string> = {
   vLLM: 'https://docs.vllm.ai/en/stable/cli/serve.html',
@@ -22,6 +23,10 @@ mock.module('@gpustack/core-ui', {
         'data-status': Form.Item.useStatus().status,
         onChange: props.onInput
       }),
+    LabelSelector: (props: any) => {
+      envProps = props;
+      return null;
+    },
     ListInput: (props: any) => {
       listProps = props;
       return createElement(
@@ -156,6 +161,7 @@ test('edited peers survive recipe updates and restored flags use the selected ve
       '--explicit yes'
     ]);
     assert.deepEqual(form.getFieldValue(field), [edited, '--explicit yes']);
+    assert.equal(form.getFieldValue(suppression), undefined);
   } finally {
     await act(async () => root.unmount());
   }
@@ -573,6 +579,41 @@ test('IGW routing offers the global policy and warns about a saved stage overrid
       /models\.form\.pd\.igwStagePolicy/
     );
     assert.deepEqual(listProps.value, ['--decode-policy consistent_hash']);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('RoleEnvironment drops an edited env var when reverted back to its optional default', async () => {
+  envProps = undefined;
+  const { default: RoleEnvironment } = await import(
+    '../roles/role-environment.tsx'
+  );
+  const container = document.getElementById('root')!;
+  const root = createRoot(container);
+  let form: any;
+  try {
+    await act(async () =>
+      root.render(
+        createElement(
+          Form,
+          {
+            ref: (instance: any) => {
+              form = instance;
+            },
+            initialValues: { roles: [{ env: {} }] }
+          },
+          createElement(RoleEnvironment, {
+            index: 0,
+            optionalDefaults: { FOO: '1' }
+          })
+        )
+      )
+    );
+    await act(async () => envProps.onChange({ FOO: '2' }));
+    assert.deepEqual(form.getFieldValue(['roles', 0, 'env']), { FOO: '2' });
+    await act(async () => envProps.onChange({ FOO: '1' }));
+    assert.deepEqual(form.getFieldValue(['roles', 0, 'env']), {});
   } finally {
     await act(async () => root.unmount());
   }

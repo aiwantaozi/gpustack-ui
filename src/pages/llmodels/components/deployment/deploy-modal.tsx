@@ -151,6 +151,8 @@ const AddModal: FC<AddModalProps> = (props) => {
   const currentSelectedModel = useRef<any>({});
   const flatBackendOptionsRef = useRef<any[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [pdEvaluationContainer, setPDEvaluationContainer] =
+    useState<HTMLDivElement | null>(null);
   const submitloadingRef = useRef<boolean>(false);
 
   const { run: fetchModelFiles } = useDeferredRequest(
@@ -712,17 +714,20 @@ const AddModal: FC<AddModalProps> = (props) => {
             }}
             footer={
               <>
-                <CompatibilityAlert
-                  showClose={true}
-                  onClose={() => {
-                    setWarningStatus({
-                      show: false,
-                      message: ''
-                    });
-                  }}
-                  warningStatus={warningStatus}
-                  contentStyle={{ paddingInline: '0 6px' }}
-                ></CompatibilityAlert>
+                <div style={{ maxHeight: '35vh', overflowY: 'auto' }}>
+                  <div ref={setPDEvaluationContainer} />
+                  <CompatibilityAlert
+                    showClose={true}
+                    onClose={() => {
+                      setWarningStatus({
+                        show: false,
+                        message: ''
+                      });
+                    }}
+                    warningStatus={warningStatus}
+                    contentStyle={{ paddingInline: '0 6px' }}
+                  ></CompatibilityAlert>
+                </div>
                 <ModalFooter
                   onCancel={handleCancel}
                   onOk={handleSumit}
@@ -755,6 +760,7 @@ const AddModal: FC<AddModalProps> = (props) => {
                 source={source}
                 action={action}
                 clusterList={clusterList}
+                pdEvaluationContainer={pdEvaluationContainer}
                 onOk={handleOnOk}
                 ref={form}
                 isGGUF={isGGUF}

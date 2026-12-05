@@ -170,6 +170,9 @@ export default function ImageWorkload({
                 if (size) {
                   form.setFieldValue(['dataset_image', 'width'], size.width);
                   form.setFieldValue(['dataset_image', 'height'], size.height);
+                  void form
+                    .validateFields([['dataset_image', 'images_per_request']])
+                    .catch(() => {});
                 }
               }}
             />

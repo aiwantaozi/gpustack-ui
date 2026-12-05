@@ -553,6 +553,7 @@ const ModelInstanceForm: React.FC = () => {
       ) : (
         <Form.Item<FormData>
           name={'model_instance'}
+          dependencies={['dataset_name']}
           rules={[
             {
               required: true,
@@ -562,7 +563,17 @@ const ModelInstanceForm: React.FC = () => {
             },
             {
               validator: async () => {
-                if (imageInputUnsupported) {
+                const currentRouteMode =
+                  form.getFieldValue('target_mode') ===
+                  TargetModeValueMap.Route;
+                const currentDatasetName = form.getFieldValue('dataset_name');
+                const currentModelId = form.getFieldValue('model_id');
+                const unsupported =
+                  !currentRouteMode &&
+                  currentDatasetName === IMAGE_DATASET &&
+                  modelList.find(({ id }) => id === currentModelId)
+                    ?.imageInputSupported === false;
+                if (unsupported) {
                   throw new Error(
                     intl.formatMessage({
                       id: 'benchmark.form.image.targetUnsupported'

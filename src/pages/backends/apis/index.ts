@@ -1,4 +1,5 @@
 import { request } from '@umijs/max';
+import type { BackendKind } from '../config/backend-kind';
 import { FormData, ListItem } from '../config/types';
 
 export const INFERENCE_BACKEND_API = '/inference-backends';
@@ -9,6 +10,7 @@ export async function queryBackendsList(
   params: Global.SearchParams & {
     community?: number;
     group_router_families?: boolean;
+    backend_kind?: BackendKind;
   }
 ) {
   return request<Global.PageResponse<ListItem>>(`${INFERENCE_BACKEND_API}`, {

@@ -1717,4 +1717,10 @@ test('Encoder is scoped to recorded Encoder members inside benchmark stage monit
   const legacy = data(true);
   legacy.context = { ...legacy.context, instances: [] };
   assert.match(render(legacy, true), /id="benchmark-monitor-encoder"/);
+
+  const loading = data(true);
+  loading.context.instances.push({ id: 4, name: 'encoder-1', role: 'encoder' });
+  loading.runtime = null;
+  loading.loading = true;
+  assert.doesNotMatch(render(loading), /id="benchmark-monitor-encoder"/);
 });

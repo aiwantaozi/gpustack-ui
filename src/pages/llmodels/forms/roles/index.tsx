@@ -90,17 +90,24 @@ const Roles: React.FC<RolesProps> = ({
     form.getFieldValue('roles') ??
     [];
   const intent = Form.useWatch('disaggregation', { form, preserve: true });
-  const previewRouter = previewPlan?.roles?.[RoleValueMap.KVConductor]
-    ? mindieMotorBackend
-    : previewPlan?.router;
+  const previewRouter =
+    previewPlan?.roles?.[RoleValueMap.KVConductor] ||
+    previewPlan?.roles?.kv_conductor
+      ? mindieMotorBackend
+      : previewPlan?.router;
   React.useLayoutEffect(() => {
     const current = form.getFieldValue('roles');
     if (!enabled || !current?.length) return;
-    const next = syncConductorRole(
-      current,
-      form.getFieldValue('disaggregation'),
-      previewRouter
-    );
+    const disaggregation = form.getFieldValue('disaggregation');
+    let next = syncConductorRole(current, disaggregation, previewRouter);
+    if (
+      disaggregation?.topology === 'pd' &&
+      next.some((role: RoleFormItem) => role.name === RoleValueMap.Encoder)
+    ) {
+      next = next.filter(
+        (role: RoleFormItem) => role.name !== RoleValueMap.Encoder
+      );
+    }
     if (next !== current) form.setFieldValue('roles', next);
   }, [enabled, form, intent, previewRouter, roles]);
   const roleNames = RoleOrder.filter((name) =>
@@ -235,7 +242,10 @@ const Roles: React.FC<RolesProps> = ({
               ) : role.name === RoleValueMap.KVConductor ? (
                 <KVConductorForm
                   index={index}
-                  resolved={previewPlan?.roles[RoleValueMap.KVConductor]}
+                  resolved={
+                    previewPlan?.roles[RoleValueMap.KVConductor] ??
+                    previewPlan?.roles.kv_conductor
+                  }
                 />
               ) : (
                 <RoleForm

@@ -30,62 +30,66 @@ const VersionInfoModal: React.FC<VersionInfoModalProps> = ({
   const [versionConfigs, setVersionConfigs] = useState<VersionListItem[]>([]);
 
   useEffect(() => {
-    if (open && currentData) {
-      if (currentData.router_programs) {
-        setVersionConfigs(
-          currentData.router_programs.flatMap(({ backend_name, versions }) =>
-            versions.map((version) => ({
-              ...version,
-              version_no: `${sglangRouterProgramLabel(backend_name)} ${version.version}`,
-              env: version.env ?? {},
-              is_default: false,
-              availableFrameworks: [
-                ...(version.built_in_frameworks || []),
-                ...(version.custom_framework ? [version.custom_framework] : [])
-              ],
-              is_built_in: Boolean(version.built_in_frameworks?.length)
-            }))
-          )
-        );
-        return;
-      }
-      // add is_built_in field to built_in_version_configs
-      const builtInVersions = currentData.built_in_version_configs || {};
-      for (const key in builtInVersions) {
-        if (builtInVersions?.hasOwnProperty(key)) {
-          builtInVersions[key].is_built_in =
-            currentData.backend_source === BackendSourceValueMap.BUILTIN &&
-            currentData.is_built_in;
-        }
-      }
-
-      const versions = {
-        ...builtInVersions,
-        ...currentData.version_configs
-      };
-      const versionList: VersionListItem[] = Object.entries(versions).map(
-        ([key, value]: [string, any]) => ({
-          version_no: key,
-          ..._.pick(value, [
-            'image_name',
-            'run_command',
-            'entrypoint',
-            'env',
-            'backend_source',
-            'kv_conductor',
-            'role_images'
-          ]),
-          is_default: key === currentData.default_version,
-          availableFrameworks: [
-            ...(value.built_in_frameworks || []),
-            ...(value.custom_framework ? [value.custom_framework] : [])
-          ],
-          is_built_in: value.is_built_in || false
-        })
-      );
-
-      setVersionConfigs(versionList);
+    if (!open || !currentData) {
+      setVersionConfigs([]);
+      return;
     }
+
+    if (currentData.router_programs) {
+      setVersionConfigs(
+        currentData.router_programs.flatMap(({ backend_name, versions }) =>
+          versions.map((version) => ({
+            ...version,
+            version_no: `${sglangRouterProgramLabel(backend_name)} ${version.version}`,
+            env: version.env ?? {},
+            is_default: false,
+            availableFrameworks: [
+              ...(version.built_in_frameworks || []),
+              ...(version.custom_framework ? [version.custom_framework] : [])
+            ],
+            is_built_in: Boolean(version.built_in_frameworks?.length)
+          }))
+        )
+      );
+      return;
+    }
+
+    const isBuiltInSource = Boolean(
+      currentData.backend_source === BackendSourceValueMap.BUILTIN &&
+        currentData.is_built_in
+    );
+    const builtInVersions = Object.fromEntries(
+      Object.entries(currentData.built_in_version_configs || {}).map(
+        ([key, value]) => [key, { ...value, is_built_in: isBuiltInSource }]
+      )
+    );
+
+    const versions = {
+      ...builtInVersions,
+      ...currentData.version_configs
+    };
+    const versionList: VersionListItem[] = Object.entries(versions).map(
+      ([key, value]: [string, any]) => ({
+        version_no: key,
+        ..._.pick(value, [
+          'image_name',
+          'run_command',
+          'entrypoint',
+          'env',
+          'backend_source',
+          'role_images',
+          'kv_conductor'
+        ]),
+        is_default: key === currentData.default_version,
+        availableFrameworks: [
+          ...(value.built_in_frameworks || []),
+          ...(value.custom_framework ? [value.custom_framework] : [])
+        ],
+        is_built_in: value.is_built_in || false
+      })
+    );
+
+    setVersionConfigs(versionList);
   }, [open, currentData]);
 
   return (

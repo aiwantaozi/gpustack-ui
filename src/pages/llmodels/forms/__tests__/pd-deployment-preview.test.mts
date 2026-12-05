@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
 import { mock, test, type TestContext } from 'node:test';
-import { act, createElement, useState } from 'react';
+import { act, createElement, useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PDResolvedPlan } from '../../apis/pd-deployments';
 import type { PDPlanCommit } from '../../config/types';
@@ -71,7 +71,17 @@ mock.module('@gpustack/core-ui', {
 });
 mock.module('@umijs/max', {
   namedExports: {
-    useIntl: () => ({ formatMessage: ({ id }: { id: string }) => id }),
+    useIntl: () => ({
+      formatMessage: (
+        { id }: { id: string },
+        values?: Record<string, unknown>
+      ) =>
+        values
+          ? `${id}(${Object.entries(values)
+              .map(([k, v]) => `${k}=${v}`)
+              .join(',')})`
+          : id
+    }),
     request: (
       path: string,
       options: { signal: AbortSignal; data: unknown }
@@ -179,7 +189,10 @@ test('preview expiry tolerates a partial commit and checks signed-token prefixes
   );
 });
 
-async function mount(expectedSavedRevision?: number) {
+async function mount(
+  expectedSavedRevision?: number,
+  evaluationContainer?: HTMLElement | null
+) {
   const root = createRoot(container);
   const planUpdate = mock.fn();
   const catalogUpdate = mock.fn();
@@ -197,6 +210,7 @@ async function mount(expectedSavedRevision?: number) {
           form = instance;
         },
         initialValues: {
+          name: 'test-model',
           backend: 'vLLM',
           cluster_id: 1,
           source: 'local_path',
@@ -212,6 +226,7 @@ async function mount(expectedSavedRevision?: number) {
             disaggregation: { mode }
           }
         }),
+        evaluationContainer,
         onPlanChange: planUpdate,
         onRouterFamiliesChange: catalogUpdate,
         expectedSavedRevision,
@@ -293,7 +308,10 @@ test('automatic preview coalesces fast edits and ignores a late stale response',
     assert.equal(deployment.backend_version, '0.33.0');
     assert.equal(deployment.roles[2].backend_version, '0.1.17');
     await act(async () => latest.resolve(compatible('latest-token')));
-    assert.match(container.textContent!, /preview\.satisfied/);
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'success'
+    );
     await act(async () =>
       initial.resolve({
         status: 'mismatch',
@@ -301,7 +319,10 @@ test('automatic preview coalesces fast edits and ignores a late stale response',
         candidates: []
       })
     );
-    assert.match(container.textContent!, /preview\.satisfied/);
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'success'
+    );
     assert.doesNotMatch(
       container.textContent!,
       /stale result|preview\.checkAgain/
@@ -522,7 +543,10 @@ test('Retry is shown only after a compatibility request fails', async (context) 
     await act(async () => retry()!.click());
     assert.equal(pending.length, 2);
     await act(async () => pending[1].resolve(compatible('retry-token')));
-    assert.match(container.textContent!, /preview\.satisfied/);
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'success'
+    );
     assert.equal(retry(), undefined);
   } finally {
     await unmount();
@@ -530,45 +554,67 @@ test('Retry is shown only after a compatibility request fails', async (context) 
   }
 });
 
-test('Auto is an explicit recipe choice rather than a numeric entry', async () => {
-  const { unmount } = await mount();
-  try {
-    assert.ok(
-      container.querySelector(
-        '[role="combobox"][aria-label$=".preview.revision"]'
-      )
-    );
-    assert.match(container.textContent || '', /common\.options\.auto/);
-  } finally {
-    await unmount();
-  }
-});
-
-test('topology and KV routing precede the revision and its resolved preview', async (context) => {
+test('Recipe Revision dropdown is omitted from the PD form while topology and KV routing remain', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
-  const { unmount } = await mount();
+  const { form, unmount } = await mount();
   try {
     await waitForPreview(context);
     await act(async () => pending[0].resolve(compatible('layout-token')));
+    assert.equal(
+      container.querySelector('[aria-label$=".preview.revision"]'),
+      null
+    );
     const controls = Array.from(
       container.querySelectorAll(
-        '[aria-label$=".preview.topology"], [aria-label$=".preview.kvEvents"], [aria-label$=".preview.revision"]'
+        '[aria-label$=".preview.topology"], [aria-label$=".preview.kvEvents"]'
       ),
       (item) => item.getAttribute('aria-label')?.split('.').at(-1)
     );
-    assert.deepEqual(controls, ['topology', 'kvEvents', 'revision']);
-    const revision = container.querySelector(
-      '[aria-label$=".preview.revision"]'
-    )!;
-    const details = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === 'common.button.detail'
-    )!;
-    assert.ok(
-      revision.compareDocumentPosition(details) &
-        window.Node.DOCUMENT_POSITION_FOLLOWING
+    assert.deepEqual(controls, ['topology', 'kvEvents']);
+    assert.equal(
+      form.getFieldValue(['disaggregation', 'recipe_revision']),
+      undefined
     );
+    assert.doesNotMatch(container.textContent || '', /pd\.recipeRevision/);
   } finally {
     await unmount();
+    pending.length = 0;
+  }
+});
+
+test('Configuration Evaluation renders into evaluationContainer instead of the form body', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const footerSlot = document.createElement('div');
+  document.body.appendChild(footerSlot);
+  const { unmount } = await mount(undefined, footerSlot);
+  try {
+    await waitForPreview(context);
+    assert.match(footerSlot.textContent || '', /preview\.checking/);
+    assert.doesNotMatch(container.textContent || '', /preview\.checking/);
+    await act(async () => pending[0].resolve(compatible('portal-token')));
+    assert.match(footerSlot.textContent || '', /preview\.title/);
+    assert.equal(
+      footerSlot.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'success'
+    );
+    assert.doesNotMatch(footerSlot.textContent || '', /pd\.recipeRevision/);
+    assert.doesNotMatch(container.textContent || '', /preview\.title/);
+    const detailButton = [...footerSlot.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('common.button.detail')
+    )!;
+    assert.ok(detailButton);
+    await act(async () => detailButton.click());
+    const detail = document.querySelector('[role="dialog"]')!;
+    assert.match(detail.textContent || '', /preview\.revision/);
+    const closeCard = footerSlot.querySelector(
+      'button[aria-label="common.button.close"]'
+    ) as HTMLButtonElement | null;
+    assert.ok(closeCard);
+    await act(async () => closeCard!.click());
+    assert.equal(footerSlot.querySelector('[role="status"]'), null);
+  } finally {
+    await unmount();
+    footerSlot.remove();
     pending.length = 0;
   }
 });
@@ -648,7 +694,7 @@ test('a transport without a published E/P/D recipe still disables the option', a
   }
 });
 
-test('KV event preview reports both revisions, Router versions and Conductor presence', async (context) => {
+test('KV event preview reports Router versions and Conductor presence without exposing recipe revisions', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const { form, unmount } = await mount();
   const toggle = container.querySelector<HTMLButtonElement>(
@@ -703,10 +749,7 @@ test('KV event preview reports both revisions, Router versions and Conductor pre
       /0\.1\.15 · .*runnerImage → .*0\.1\.17 · .*standaloneImage/
     );
     assert.doesNotMatch(dialog().textContent!, /Older revision is unavailable/);
-    assert.match(
-      dialog().textContent!,
-      /preview\.revision · models\.revisions\.pd\.recipeRevision → models\.revisions\.pd\.recipeRevision/
-    );
+    assert.doesNotMatch(dialog().textContent!, /pd\.recipeRevision/);
     assert.match(
       dialog().textContent!,
       /preview\.conductorAbsent → .*preview\.conductorAbsent/
@@ -731,57 +774,68 @@ test('KV event preview reports both revisions, Router versions and Conductor pre
   }
 });
 
-test('revision choices retain version ranges without disabling untested Router alternatives', async (context) => {
+test('Save commits directly for mismatch with can_commit true and fallback plan, while blocking plan null', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
-  const revision = (number: number) => ({
-    revision: number,
-    status: 'active' as const,
-    features: {},
-    requires: { prefill: '>=0.30.0' }
-  });
-  recipeItems = [
-    {
-      mode,
-      topology: 'pd',
-      router: 'vLLM Router',
-      revisions: [revision(1), revision(2), revision(3)]
-    },
-    { mode, topology: 'pd', router: 'SGLang Router', revisions: [revision(2)] }
-  ];
-  const { form, unmount } = await mount();
-  const option = (value: number) =>
-    container.querySelector<HTMLOptionElement>(
-      `[aria-label$=".preview.revision"] option[value="${value}"]`
-    )!;
+  const { form, saveReviewRef, unmount } = await mount();
   try {
     await waitForPreview(context);
     await act(async () =>
       pending[0].resolve({
-        ...compatible('token'),
-        candidates: [1, 2].map((number) => ({
-          router: 'vLLM Router',
-          recipe_revision: number,
-          status: 'mismatch',
-          role_versions: {},
-          reasons: [
-            {
-              code: 'version_mismatch',
-              message: 'Version outside supported range'
-            }
-          ]
-        }))
+        status: 'mismatch',
+        can_commit: true,
+        plan: { mode, topology: 'pd', recipe_revision: 2, roles: {} },
+        candidates: [],
+        reasons: [
+          {
+            code: 'version_mismatch',
+            role: 'prefill',
+            message: 'Engine version conflicts with router.'
+          }
+        ],
+        preview_token: 'fallback-token',
+        commit_context: commitContext
       })
     );
-    assert.match(option(1).textContent!, />=0\.30\.0/);
-    assert.match(option(1).textContent!, /Version outside supported range/);
-    assert.equal(option(1).disabled, true);
-    assert.equal(option(2).disabled, false);
-    assert.equal(option(3).disabled, false);
-    await act(async () => form.setFieldValue('backend_version', '0.31.0'));
-    assert.equal(option(1).disabled, false);
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'warning'
+    );
+    assert.match(
+      container.textContent!,
+      /Engine version conflicts with router\./
+    );
+    const allowed = await saveReviewRef.current!.reviewForSave();
+    assert.deepEqual(allowed.commit, {
+      ...commitContext,
+      preview_token: 'fallback-token'
+    });
+
+    await act(async () => form.setFieldValue('backend_version', '0.1.0'));
+    await waitForPreview(context);
+    await act(async () =>
+      pending[1].resolve({
+        status: 'mismatch',
+        can_commit: false,
+        plan: null,
+        candidates: [],
+        reasons: [
+          {
+            code: 'missing_image',
+            role: 'prefill',
+            message: 'No runnable image found.'
+          }
+        ]
+      })
+    );
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'error'
+    );
+    assert.match(container.textContent!, /No runnable image found\./);
+    const blocked = await saveReviewRef.current!.reviewForSave();
+    assert.equal(blocked.commit, undefined);
   } finally {
     await unmount();
-    recipeItems = undefined;
     pending.length = 0;
   }
 });
@@ -862,6 +916,7 @@ test('Motor KV Events keep the editable Conductor draft across preview failure a
       {
         form,
         initialValues: {
+          name: 'test-model',
           backend: 'vLLM',
           cluster_id: 1,
           source: 'local_path',
@@ -1336,13 +1391,11 @@ test('the KV switch uses catalog features for the selected topology and revision
     );
   try {
     await select('epd');
-    assert.equal(toggle().disabled, true);
-    assert.match(
+    assert.equal(toggle(), null);
+    assert.doesNotMatch(
       container.textContent!,
-      /preview\.kvEventsTopologyUnavailable/
+      /preview\.kvEventsTopologyUnavailable|preview\.kvEventsRecipeUnavailable/
     );
-    await act(async () => toggle().click());
-    assert.equal(document.querySelector('[role="dialog"]'), null);
 
     await select('pd');
     assert.equal(toggle().disabled, false);
@@ -1352,14 +1405,633 @@ test('the KV switch uses catalog features for the selected topology and revision
     );
 
     await select('pd', 1);
-    assert.equal(toggle().disabled, true);
-    assert.match(container.textContent!, /preview\.kvEventsRecipeUnavailable/);
+    assert.equal(toggle(), null);
+    assert.doesNotMatch(
+      container.textContent!,
+      /preview\.kvEventsRecipeUnavailable/
+    );
 
     await select('pd', 1, true);
     assert.equal(toggle().disabled, false);
     await act(async () => toggle().click());
     assert.deepEqual(form.getFieldValue(['disaggregation', 'features']), []);
-    assert.equal(toggle().disabled, true);
+    assert.equal(toggle(), null);
+  } finally {
+    await unmount();
+    recipeItems = undefined;
+    pending.length = 0;
+  }
+});
+
+test('automatic preview waits for a non-empty deployment name', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { form, unmount } = await mount();
+  try {
+    await act(async () => form.setFieldValue('name', '   '));
+    await waitForPreview(context);
+    assert.equal(pending.length, 0);
+    await act(async () => form.setFieldValue('name', 'named-model'));
+    await waitForPreview(context);
+    assert.equal(pending.length, 1);
+    assert.equal((pending[0].data as any).deployment.name, 'named-model');
+  } finally {
+    await unmount();
+    pending.length = 0;
+  }
+});
+
+test('switching topology from pd to epd clears unsupported kv_event_routing', async () => {
+  const { form, unmount } = await mount();
+  try {
+    await act(async () =>
+      form.setFieldValue('disaggregation', {
+        mode,
+        topology: 'pd',
+        recipe_revision: 2,
+        features: ['kv_event_routing']
+      })
+    );
+    const control = container.querySelector<HTMLSelectElement>(
+      '[aria-label$=".preview.topology"]'
+    )!;
+    await act(async () => {
+      control.value = 'epd';
+      control.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    assert.deepEqual(form.getFieldValue('disaggregation'), {
+      mode,
+      topology: 'epd',
+      recipe_revision: null,
+      features: []
+    });
+  } finally {
+    await unmount();
+    pending.length = 0;
+  }
+});
+
+test('a supported E/P/D recipe keeps KV event routing across the topology switch', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  recipeItems = [
+    {
+      mode,
+      topology: 'epd',
+      router: 'vLLM Router',
+      revisions: [
+        { revision: 1, status: 'active', features: {} },
+        { revision: 2, status: 'active', features: { kv_event_routing: {} } }
+      ]
+    }
+  ];
+  const { form, unmount } = await mount();
+  try {
+    await act(async () =>
+      form.setFieldValue('disaggregation', {
+        mode,
+        topology: 'pd',
+        features: ['kv_event_routing']
+      })
+    );
+    const topology = container.querySelector<HTMLSelectElement>(
+      '[aria-label$=".preview.topology"]'
+    )!;
+    await act(async () => {
+      topology.value = 'epd';
+      topology.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    const intent = {
+      mode,
+      topology: 'epd',
+      recipe_revision: null,
+      features: ['kv_event_routing']
+    };
+    assert.deepEqual(form.getFieldValue('disaggregation'), intent);
+    const toggle = container.querySelector<HTMLButtonElement>(
+      '[aria-label$=".preview.kvEvents"]'
+    )!;
+    assert.equal(toggle.disabled, false);
+    assert.equal(toggle.getAttribute('aria-checked'), 'true');
+    await waitForPreview(context);
+    assert.deepEqual(
+      (pending.at(-1)!.data as any).deployment.disaggregation,
+      intent
+    );
+  } finally {
+    await unmount();
+    recipeItems = undefined;
+    pending.length = 0;
+  }
+});
+
+test('KV event switch modal explains Router switch to MindIE-Motor, hides manifest digest noise, and groups real warnings', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { unmount } = await mount();
+  const toggle = container.querySelector<HTMLButtonElement>(
+    '[aria-label$=".preview.kvEvents"]'
+  )!;
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
+  try {
+    await act(async () => toggle.click());
+    await act(async () => {
+      pending[0].resolve({
+        status: 'needs_confirmation',
+        can_commit: true,
+        plan: {
+          mode: 'vllm-ascend-mooncake',
+          topology: 'pd',
+          router: 'vLLM Router',
+          recipe_revision: 1,
+          roles: {
+            router: {
+              backend: 'vLLM Router',
+              backend_version: '0.1.17',
+              image_name: 'example/vllm-router:0.1.17',
+              image_source: 'recipe'
+            }
+          }
+        },
+        candidates: [],
+        reasons: [
+          {
+            code: 'image_identity_unconfirmed',
+            role: 'prefill',
+            message:
+              'The image reference has no confirmed platform manifest digest.'
+          }
+        ]
+      });
+      pending[1].resolve({
+        status: 'needs_confirmation',
+        can_commit: true,
+        plan: {
+          mode: 'vllm-ascend-mooncake',
+          topology: 'pd',
+          router: 'MindIE-Motor',
+          recipe_revision: 2,
+          roles: {
+            router: {
+              backend: 'MindIE-Motor',
+              backend_version: '3.3.0',
+              image_name: 'example/mindie-motor:3.3.0',
+              image_source: 'recipe'
+            },
+            kv_conductor: {
+              backend: 'KV Conductor',
+              backend_version: '3.3.0'
+            }
+          }
+        },
+        candidates: [],
+        reasons: [
+          {
+            code: 'image_identity_unconfirmed',
+            role: 'prefill',
+            message:
+              'The image reference has no confirmed platform manifest digest.'
+          },
+          {
+            code: 'image_identity_unconfirmed',
+            role: 'decode',
+            message:
+              'The image reference has no confirmed platform manifest digest.'
+          },
+          {
+            code: 'version_unconfirmed',
+            role: 'decode',
+            message: 'Raw decode custom image message.'
+          },
+          {
+            code: 'version_unconfirmed',
+            role: 'prefill',
+            message: 'Raw prefill custom image message.'
+          },
+          {
+            code: 'version_unconfirmed',
+            role: 'prefill',
+            message: 'Raw prefill custom image message.'
+          }
+        ]
+      });
+    });
+
+    const modalText = dialog().textContent!;
+    assert.match(
+      modalText,
+      /preview\.kvEventsProposalRouterAndConductor\(fromRouter=vLLM Router,toRouter=MindIE-Motor Coordinator\)/
+    );
+    assert.match(
+      modalText,
+      /vLLM Router · 0\.1\.17 · .*standaloneImage → MindIE-Motor Coordinator · 3\.3\.0 · .*standaloneImage/
+    );
+    assert.match(
+      modalText,
+      /preview\.conductorAbsent → .*preview\.conductorIncluded/
+    );
+    assert.doesNotMatch(modalText, /confirmed platform manifest digest/);
+    assert.match(
+      modalText,
+      /models\.form\.roles\.prefill, models\.form\.roles\.decode · models\.form\.pd\.preview\.versionUnconfirmed/
+    );
+    assert.equal(modalText.match(/preview\.versionUnconfirmed/g)?.length, 1);
+    assert.doesNotMatch(
+      modalText,
+      /(?<!roles\.)\b(?:prefill|decode) ·|Raw prefill|Raw decode/
+    );
+  } finally {
+    await unmount();
+    pending.length = 0;
+  }
+});
+
+test('mismatch card hides manifest digest noise inline while keeping it in View details', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { unmount } = await mount();
+  try {
+    await waitForPreview(context);
+    await act(async () =>
+      pending[0].resolve({
+        status: 'mismatch',
+        can_commit: true,
+        plan: {
+          mode,
+          topology: 'pd',
+          router: 'MindIE-Motor',
+          recipe_revision: 2,
+          roles: {
+            prefill: { backend: 'vLLM', backend_version: '0.11.0' },
+            decode: { backend: 'vLLM', backend_version: '0.11.0' },
+            router: { backend: 'MindIE-Motor', backend_version: '3.3.0' }
+          }
+        },
+        candidates: [],
+        reasons: [
+          {
+            code: 'image_identity_unconfirmed',
+            role: 'prefill',
+            message:
+              'The image reference has no confirmed platform manifest digest.'
+          },
+          {
+            code: 'version_mismatch',
+            role: 'prefill',
+            message: 'Engine version conflicts with router.'
+          }
+        ]
+      })
+    );
+
+    assert.match(
+      container.textContent!,
+      /Engine version conflicts with router\./
+    );
+    assert.doesNotMatch(
+      container.textContent!,
+      /confirmed platform manifest digest/
+    );
+
+    const detailButton = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.includes('common.button.detail')
+    )!;
+    assert.ok(detailButton);
+    await act(async () => detailButton.click());
+
+    const detail = document.querySelector('[role="dialog"]')!;
+    assert.match(detail.textContent!, /confirmed platform manifest digest/);
+    assert.match(detail.textContent!, /Engine version conflicts with router\./);
+  } finally {
+    await unmount();
+    pending.length = 0;
+  }
+});
+
+test('enabling KV Event Routing skips modal when Router and KV Conductor do not change', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { form, unmount } = await mount();
+  const toggle = container.querySelector<HTMLButtonElement>(
+    '[aria-label$=".preview.kvEvents"]'
+  )!;
+  const sglangPlan = {
+    mode: 'sglang-nixl',
+    topology: 'pd',
+    router: 'sgl-router',
+    recipe_revision: 3,
+    roles: {
+      prefill: { backend: 'SGLang', backend_version: '0.5.23' },
+      decode: { backend: 'SGLang', backend_version: '0.5.23' },
+      router: {
+        backend: 'sgl-router',
+        backend_version: '0.1.0',
+        image_source: 'role_catalog'
+      }
+    }
+  };
+  try {
+    await act(async () => toggle.click());
+    await act(async () => {
+      pending[0].resolve({
+        status: 'satisfied',
+        can_commit: true,
+        plan: sglangPlan,
+        candidates: [],
+        reasons: []
+      });
+      pending[1].resolve({
+        status: 'satisfied',
+        can_commit: true,
+        plan: { ...sglangPlan, features: ['kv_event_routing'] },
+        candidates: [],
+        reasons: []
+      });
+    });
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+    assert.deepEqual(form.getFieldValue(['disaggregation', 'features']), [
+      'kv_event_routing'
+    ]);
+    assert.equal(
+      container.querySelector('[role="status"]')?.getAttribute('data-status'),
+      'success'
+    );
+  } finally {
+    await unmount();
+    pending.length = 0;
+  }
+});
+
+test('confirming Motor KV Events keeps previewPlan intact when kv-conductor is seeded and invalidates only on custom conductor image/command', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const root = createRoot(container);
+  const roleNames = ['prefill', 'decode', 'router'];
+  const transport = 'vllm-ascend-mooncake';
+  const kvEventArgs = [
+    '--block-size',
+    '128',
+    '--enable-prefix-caching',
+    '--prefix-caching-hash-algo',
+    'sha256_cbor',
+    '--kv-events-config',
+    '{"enable_kv_cache_events":true,"publisher":"zmq"}'
+  ];
+  const baseResponse = {
+    status: 'satisfied',
+    plan: {
+      mode: transport,
+      topology: 'pd',
+      router: 'vLLM Router',
+      recipe_revision: 1,
+      features: [],
+      roles: {
+        prefill: { backend: 'vLLM', backend_version: '0.11.0', required_args: [] },
+        decode: { backend: 'vLLM', backend_version: '0.11.0', required_args: [] },
+        router: { backend: 'vLLM Router', backend_version: '0.1.17' }
+      }
+    },
+    reasons: [],
+    candidates: []
+  };
+  const kvEventsResponse = {
+    status: 'satisfied',
+    can_commit: true,
+    plan: {
+      mode: transport,
+      topology: 'pd',
+      router: 'MindIE-Motor',
+      recipe_revision: 2,
+      features: ['kv_event_routing'],
+      mode_spec: {
+        name: transport,
+        roles: {
+          prefill: {
+            connector: {
+              kv_connector: 'MooncakeConnectorStoreV1',
+              kv_role: 'kv_producer'
+            },
+            args: kvEventArgs
+          },
+          decode: {
+            connector: {
+              kv_connector: 'MooncakeConnectorStoreV1',
+              kv_role: 'kv_consumer'
+            },
+            args: kvEventArgs
+          }
+        }
+      },
+      roles: {
+        prefill: {
+          backend: 'vLLM',
+          backend_version: '0.11.0',
+          required_args: kvEventArgs,
+          launch_preview: ['vllm', 'serve', ...kvEventArgs]
+        },
+        decode: {
+          backend: 'vLLM',
+          backend_version: '0.11.0',
+          required_args: kvEventArgs,
+          launch_preview: ['vllm', 'serve', ...kvEventArgs]
+        },
+        router: {
+          backend: 'MindIE-Motor',
+          backend_version: '3.3.0'
+        },
+        'kv-conductor': {
+          image_name: 'example/mindie-motor:3.3.0',
+          required_args: []
+        }
+      }
+    },
+    reasons: [],
+    candidates: []
+  };
+
+  const planUpdates: (PDResolvedPlan | undefined)[] = [];
+  const noop = () => {};
+  let form!: ReturnType<typeof Form.useForm>[0];
+  function MotorDeploymentForm() {
+    [form] = Form.useForm();
+    const [previewPlan, setPreviewPlan] = useState<PDResolvedPlan>();
+    const handlePlanChange = useCallback((plan?: PDResolvedPlan) => {
+      planUpdates.push(plan);
+      setPreviewPlan(plan);
+    }, []);
+    return createElement(
+      Form,
+      {
+        form,
+        initialValues: {
+          name: 'test-model',
+          backend: 'vLLM',
+          cluster_id: 1,
+          source: 'local_path',
+          local_path: '/models/text',
+          disaggregation: { mode: transport },
+          roles: roleNames.map((name) => ({ name }))
+        }
+      },
+      createElement(Roles, {
+        enabled: true,
+        modeName: transport,
+        previewPlan,
+        pdBody: createElement(PDDeploymentPreview, {
+          buildDraft: () => ({ deployment: form.getFieldsValue(true) }),
+          onPlanChange: handlePlanChange,
+          onRouterFamiliesChange: noop
+        })
+      })
+    );
+  }
+  const toggle = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[aria-label$=".preview.kvEvents"]'
+    )!;
+  const confirm = () =>
+    [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')
+    ].find((button) => button.textContent?.replace(/\s/g, '') === 'OK')!;
+
+  try {
+    await act(async () => root.render(createElement(MotorDeploymentForm)));
+    await waitForPreview(context);
+    await act(async () => pending[0].resolve(baseResponse));
+
+    await act(async () => toggle().click());
+    await act(async () => pending.at(-1)!.resolve(kvEventsResponse));
+
+    const updatesBeforeConfirm = planUpdates.length;
+    await act(async () => confirm().click());
+
+    // Roles' useLayoutEffect seeds kv-conductor into form.roles immediately.
+    assert.deepEqual(
+      form.getFieldValue('roles').map(({ name }: { name: string }) => name),
+      ['prefill', 'decode', 'router', 'kv-conductor']
+    );
+
+    const updatesAfterConfirm = planUpdates.slice(updatesBeforeConfirm);
+    assert.ok(updatesAfterConfirm.length >= 1);
+    assert.ok(
+      updatesAfterConfirm.every((plan) => plan !== undefined),
+      'previewPlan must not drop to undefined when kv-conductor is seeded'
+    );
+    const activePlan = planUpdates.at(-1)!;
+    assert.deepEqual(activePlan.features, ['kv_event_routing']);
+    assert.deepEqual(activePlan.roles.prefill.required_args, kvEventArgs);
+
+    // Customizing kv-conductor's image_name must invalidate the previous rolePlan.
+    await act(async () =>
+      form.setFieldValue(['roles', 3, 'image_name'], 'custom/conductor:dev')
+    );
+    assert.equal(planUpdates.at(-1), undefined);
+  } finally {
+    await act(async () => root.unmount());
+    pending.length = 0;
+  }
+});
+
+test('KV event switch hides when preview reports kv_event_routing unavailable, unless already enabled', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  recipeItems = [
+    {
+      mode,
+      topology: 'pd',
+      router: 'vLLM Router',
+      revisions: [
+        { revision: 1, status: 'active', features: {} },
+        { revision: 2, status: 'active', features: { kv_event_routing: {} } }
+      ]
+    }
+  ];
+  const { form, unmount } = await mount();
+  const toggle = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[aria-label$=".preview.kvEvents"]'
+    );
+  try {
+    await waitForPreview(context);
+    await act(async () =>
+      pending.at(-1)!.resolve({
+        ...compatible('token-no-kv'),
+        available_features: []
+      })
+    );
+    assert.equal(toggle(), null);
+
+    // When backend reports kv_event_routing available, the switch renders.
+    await act(async () => form.setFieldValue('backend_version', '0.32.0'));
+    await waitForPreview(context);
+    await act(async () =>
+      pending.at(-1)!.resolve({
+        ...compatible('token-with-kv'),
+        available_features: ['kv_event_routing']
+      })
+    );
+    assert.ok(toggle());
+
+    // An already-enabled deployment keeps the switch visible so it can be turned off.
+    await act(async () =>
+      form.setFieldValue('disaggregation', {
+        mode,
+        topology: 'pd',
+        features: ['kv_event_routing']
+      })
+    );
+    await waitForPreview(context);
+    await act(async () =>
+      pending.at(-1)!.resolve({
+        ...compatible('token-enabled-unavailable'),
+        available_features: []
+      })
+    );
+    assert.ok(toggle());
+  } finally {
+    await unmount();
+    recipeItems = undefined;
+    pending.length = 0;
+  }
+});
+
+test('KV event switch hides when selected router has no kv_event_routing recipe', async () => {
+  recipeItems = [
+    {
+      mode: 'vllm-ascend-mooncake',
+      topology: 'pd',
+      router: 'vLLM Router',
+      revisions: [{ revision: 1, status: 'active', features: {} }]
+    },
+    {
+      mode: 'vllm-ascend-mooncake',
+      topology: 'pd',
+      router: 'MindIE-Motor',
+      revisions: [
+        { revision: 1, status: 'active', features: { kv_event_routing: {} } }
+      ]
+    }
+  ];
+  const { form, unmount } = await mount();
+  const toggle = () =>
+    container.querySelector<HTMLButtonElement>(
+      '[aria-label$=".preview.kvEvents"]'
+    );
+  try {
+    await act(async () => {
+      form.setFieldValue('disaggregation', {
+        mode: 'vllm-ascend-mooncake',
+        topology: 'pd'
+      });
+      form.setFieldValue('roles', [
+        { name: 'prefill' },
+        { name: 'decode' },
+        { name: 'router', backend: 'vLLM Router' }
+      ]);
+    });
+    assert.equal(toggle(), null);
+
+    await act(async () => {
+      form.setFieldValue('roles', [
+        { name: 'prefill' },
+        { name: 'decode' },
+        { name: 'router', backend: 'MindIE-Motor' }
+      ]);
+    });
+    assert.ok(toggle());
   } finally {
     await unmount();
     recipeItems = undefined;

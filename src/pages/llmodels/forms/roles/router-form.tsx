@@ -12,7 +12,9 @@ import {
 import { isOfficialVLLMRouter } from '../../utils/pd-role-backends';
 import { routerCommandSource } from '../../utils/pd-router-command';
 import BackendParametersList from '../backend-parameters-list';
+import { findBackendOption } from '../find-backend-option';
 import OverrideSection from './override-section';
+import LaunchCommandPreview from './launch-command-preview';
 import {
   commandParameterRows,
   flagLines,
@@ -46,8 +48,9 @@ const RouterForm: React.FC<RouterFormProps> = ({
   const { flatBackendOptions = [] } = useFormContext();
   const roles = Form.useWatch('roles', { form, preserve: true });
   const role = roles?.[index] || form.getFieldValue(['roles', index]);
-  const backend = flatBackendOptions.find(
-    (item) => item.value === (resolved?.backend ?? role?.backend)
+  const backend = findBackendOption(
+    flatBackendOptions,
+    resolved?.backend ?? role?.backend
   );
   const { command: selectedCommand } = routerCommandSource(role, backend);
   const command = resolved?.run_command ?? selectedCommand;
@@ -224,6 +227,7 @@ const RouterForm: React.FC<RouterFormProps> = ({
             }
           ]}
         ></SystemManaged>
+        <LaunchCommandPreview tokens={resolved?.launch_preview} />
       </OverrideSection>
 
       {/* 🔴 Sizing and placement in ONE section, and the switch is over the

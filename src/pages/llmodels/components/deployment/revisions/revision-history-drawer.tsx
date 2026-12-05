@@ -44,8 +44,11 @@ export default function RevisionHistoryDrawer({
     !!review &&
     !history.rollbackRequiresPlan &&
     !review.restartOnRollback &&
-    !!review.preview?.changes.some(
-      ({ field }) => !DO_NOT_NOTIFY_RECREATE.includes(field)
+    Boolean(
+      review.preview?.plan_changed ||
+        review.preview?.changes.some(
+          ({ field }) => !DO_NOT_NOTIFY_RECREATE.includes(field)
+        )
     );
   const text = (key: string, values?: Record<string, any>) =>
     intl.formatMessage({ id: `models.revisions.${key}` }, values);

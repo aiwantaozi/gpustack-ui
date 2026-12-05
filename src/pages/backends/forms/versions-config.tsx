@@ -1,3 +1,4 @@
+import { PageAction } from '@/config';
 import { PageActionType } from '@/config/types';
 import { backendOptionsMap } from '@/pages/llmodels/constants/backend-parameters';
 import { MinusOutlined, PlusOutlined } from '@ant-design/icons';
@@ -14,10 +15,13 @@ import { Button, Form, Tag } from 'antd';
 import React, { useEffect } from 'react';
 import styled from 'styled-components';
 import { BackendSourceValueMap } from '../config';
-import { isBuiltInRoleBackend, isBuiltInRouter } from '../config/backend-kind';
+import { isBuiltInRouter } from '../config/backend-kind';
 import { useFormContext } from '../config/form-context';
 import { ListItem, VersionConfigs } from '../config/types';
-import { newBackendVersion } from '../config/version-fields';
+import {
+  newBackendVersion,
+  shiftCollapseKeysOnRemove
+} from '../config/version-fields';
 import VersionInheritancePreview from './version-inheritance-preview';
 import VersionRouter from './version-router';
 import VersionRuntime from './version-runtime';
@@ -85,7 +89,9 @@ const VersionsForm: React.FC<AddModalProps> = ({
   const defaultCollapseKey =
     action === 'edit' ? new Set<number>() : new Set([0]);
   const form = Form.useFormInstance();
-  const { backendSource, showCustomSuffix } = useFormContext();
+  const { backendSource, showCustomSuffix, backendKind } = useFormContext();
+  const builtInRouter = isBuiltInRouter(currentData);
+  const isRouter = backendKind === 'router' || builtInRouter;
   const version_configs: VersionConfigs[] =
     Form.useWatch('version_configs', form) || [];
   const [collapseKey, setCollapseKey] =
@@ -108,7 +114,12 @@ const VersionsForm: React.FC<AddModalProps> = ({
 
   const add = () => {
     const versions = form.getFieldValue('version_configs') || [];
-    form.setFieldValue('version_configs', [...versions, newBackendVersion()]);
+    form.setFieldValue('version_configs', [
+      ...versions,
+      newBackendVersion(isRouter ? 'router' : 'engine', {
+        isBuiltIn: builtInRouter
+      })
+    ]);
   };
 
   const handleAdd = async () => {
@@ -117,9 +128,10 @@ const VersionsForm: React.FC<AddModalProps> = ({
         recursive: true
       });
       if (isValid) {
+        const nextIndex = (form.getFieldValue('version_configs') || []).length;
         add();
         setTimeout(() => {
-          setCollapseKey(new Set([version_configs?.length]));
+          setCollapseKey(new Set([nextIndex]));
         }, 100);
       }
     } catch (error) {
@@ -159,11 +171,15 @@ const VersionsForm: React.FC<AddModalProps> = ({
     const versions = form.getFieldValue('version_configs') || [];
 
     if (
-      !isBuiltInRoleBackend(currentData) &&
+      !builtInRouter &&
       Array.isArray(versions) &&
       versions.length === 0
     ) {
-      form.setFieldValue('version_configs', [newBackendVersion()]);
+      form.setFieldValue('version_configs', [
+        newBackendVersion(isRouter ? 'router' : 'engine', {
+          isBuiltIn: builtInRouter
+        })
+      ]);
     }
   }, []);
 
@@ -251,183 +267,217 @@ const VersionsForm: React.FC<AddModalProps> = ({
             { add, remove }
           ) => {
             const versionConfigs = form.getFieldValue('version_configs');
-            return fields?.map(({ key, name }) => (
-              <div
-                key={name}
-                style={{
-                  borderRadius: 'var(--ant-border-radius-lg)'
-                }}
-              >
-                <CollapseContainer
-                  collapsible={true}
-                  showExpandIcon={true}
-                  key={name}
-                  defaultOpen
-                  styles={{
-                    body: collapseKey.has(name)
-                      ? {
-                          paddingInline: 16,
-                          paddingBlock: '16px 0',
-                          marginTop: 1,
-                          backgroundColor: 'var(--ant-color-bg-elevated)'
+            return (
+              <>
+                {fields?.map(({ key, name }) => (
+                  <div
+                    key={key}
+                    style={{
+                      borderRadius: 'var(--ant-border-radius-lg)'
+                    }}
+                  >
+                    <CollapseContainer
+                      collapsible={true}
+                      showExpandIcon={true}
+                      defaultOpen
+                      styles={{
+                        body: collapseKey.has(name)
+                          ? {
+                              paddingInline: 16,
+                              paddingBlock: '16px 0',
+                              marginTop: 1,
+                              backgroundColor: 'var(--ant-color-bg-elevated)'
+                            }
+                          : { backgroundColor: 'var(--ant-color-bg-elevated)' },
+                        content: { paddingTop: 0 },
+                        header: {
+                          backgroundColor: 'unset'
                         }
-                      : { backgroundColor: 'var(--ant-color-bg-elevated)' },
-                    content: { paddingTop: 0 },
-                    header: {
-                      backgroundColor: 'unset'
-                    }
-                  }}
-                  open={collapseKey.has(name)}
-                  title={
-                    <Label>
-                      <span>
-                        {intl.formatMessage({ id: 'backend.version' })}:
-                      </span>
-                      <span>{versionConfigs[name]?.version_no}</span>
-                      {versionConfigs[name]?.is_default && (
-                        <DefaultTag>
-                          {intl.formatMessage({ id: 'backend.isDefault' })}
-                        </DefaultTag>
-                      )}
-                    </Label>
-                  }
-                  onToggle={(open: boolean) => onToggle(open, name)}
-                  deleteBtn={false}
-                  right={
-                    <div className="flex-center gap-8">
-                      <span
-                        className="flex-center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {!isBuiltin && (
-                          <Form.Item
-                            name={[name, 'is_default']}
-                            valuePropName="checked"
-                            initialValue={false}
-                            noStyle
-                          ></Form.Item>
-                        )}
-                      </span>
-                      {(fields.length > 1 || isBuiltin || isCommunity) && (
-                        <Button
-                          size="small"
-                          shape="circle"
-                          onClick={(e: any) => remove(name)}
+                      }}
+                      open={collapseKey.has(name)}
+                      title={
+                        <Label>
+                          <span>
+                            {intl.formatMessage({ id: 'backend.version' })}:
+                          </span>
+                          <span>{versionConfigs?.[name]?.version_no}</span>
+                          {versionConfigs?.[name]?.is_default && (
+                            <DefaultTag>
+                              {intl.formatMessage({ id: 'backend.isDefault' })}
+                            </DefaultTag>
+                          )}
+                        </Label>
+                      }
+                      onToggle={(open: boolean) => onToggle(open, name)}
+                      deleteBtn={false}
+                      right={
+                        <div className="flex-center gap-8">
+                          <span
+                            className="flex-center"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {!isBuiltin && (
+                              <Form.Item
+                                name={[name, 'is_default']}
+                                valuePropName="checked"
+                                initialValue={false}
+                                noStyle
+                              ></Form.Item>
+                            )}
+                          </span>
+                          {(fields.length > 1 || isBuiltin || isCommunity) && (
+                            <Button
+                              size="small"
+                              shape="circle"
+                              onClick={(e: any) => {
+                                e.stopPropagation();
+                                setCollapseKey((prev) =>
+                                  shiftCollapseKeysOnRemove(prev, name)
+                                );
+                                remove(name);
+                              }}
+                            >
+                              <MinusOutlined />
+                            </Button>
+                          )}
+                        </div>
+                      }
+                    >
+                      <Box>
+                        <Form.Item
+                          name={[name, 'version_no']}
+                          rules={[
+                            {
+                              required: true,
+                              message: getRuleMessage(
+                                `input`,
+                                'backend.version'
+                              )
+                            }
+                          ]}
                         >
-                          <MinusOutlined />
-                        </Button>
+                          <CInput.Input
+                            trim
+                            autoFocus={name === initialVersionIndex}
+                            addAfter={showCustomSuffix ? '-custom' : null}
+                            label={intl.formatMessage({
+                              id: 'backend.version'
+                            })}
+                            required
+                          ></CInput.Input>
+                        </Form.Item>
+                        <Form.Item
+                          name={[name, 'image_name']}
+                          rules={[
+                            {
+                              required: true,
+                              message: getRuleMessage(
+                                `input`,
+                                'backend.imageName'
+                              )
+                            }
+                          ]}
+                        >
+                          <CInput.Input
+                            trim
+                            required
+                            placeholder={intl.formatMessage(
+                              { id: 'common.help.eg' },
+                              {
+                                content: isRouter
+                                  ? 'vllm/vllm-router:latest'
+                                  : 'vllm/vllm-openai:v0.12.0'
+                              }
+                            )}
+                            label={intl.formatMessage({
+                              id: 'backend.imageName'
+                            })}
+                          ></CInput.Input>
+                        </Form.Item>
+                      </Box>
+                      <VersionRuntime
+                        index={name}
+                        isRouter={isRouter}
+                        optionRender={optionRender}
+                      />
+                      <Form.Item name={[name, 'entrypoint']}>
+                        <CInput.TextArea
+                          allowClear
+                          alwaysFocus={true}
+                          description={intl.formatMessage({
+                            id: 'backend.entrypoint.tips'
+                          })}
+                          label={intl.formatMessage({
+                            id: 'backend.replaceEntrypoint'
+                          })}
+                          placeholder={
+                            getDefaultHolder(
+                              backendHolder[backend as string]?.defaultEntry
+                            ) ||
+                            intl.formatMessage(
+                              { id: 'common.help.eg' },
+                              {
+                                content: isRouter ? '/bin/sh -c' : 'vllm serve'
+                              }
+                            )
+                          }
+                        ></CInput.TextArea>
+                      </Form.Item>
+                      <Form.Item name={[name, 'run_command']}>
+                        <SealTextArea
+                          allowClear
+                          alwaysFocus={true}
+                          description={
+                            isRouter
+                              ? undefined
+                              : intl.formatMessage({
+                                  id: 'backend.form.defaultExecuteCommand.tips'
+                                })
+                          }
+                          placeholder={
+                            getDefaultHolder(
+                              backendHolder[backend as string]?.defaultCommand
+                            ) ||
+                            intl.formatMessage(
+                              { id: 'common.help.eg' },
+                              {
+                                content: isRouter
+                                  ? '--host {{worker_ip}} --port {{port}}'
+                                  : '{{model_path}} --port {{port}} --host {{worker_ip}} --served-model-name {{model_name}}'
+                              }
+                            )
+                          }
+                          label={intl.formatMessage({
+                            id: 'backend.runCommand'
+                          })}
+                        ></SealTextArea>
+                      </Form.Item>
+                      <Form.Item name={[name, 'env']}>
+                        <LabelSelector
+                          label={intl.formatMessage({
+                            id: 'models.form.env'
+                          })}
+                          btnText={intl.formatMessage({
+                            id: 'common.button.vars'
+                          })}
+                        ></LabelSelector>
+                      </Form.Item>
+                      {isRouter && (
+                        <VersionRouter
+                          index={name}
+                          builtInRouter={builtInRouter}
+                          backendName={backend}
+                          defaultOpenRouter={
+                            action === PageAction.CREATE && !builtInRouter
+                          }
+                        />
                       )}
-                    </div>
-                  }
-                >
-                  <Box>
-                    <Form.Item
-                      name={[name, 'version_no']}
-                      rules={[
-                        {
-                          required: true,
-                          message: getRuleMessage(`input`, 'backend.version')
-                        }
-                      ]}
-                    >
-                      <CInput.Input
-                        trim
-                        autoFocus={name === initialVersionIndex}
-                        addAfter={showCustomSuffix ? '-custom' : null}
-                        label={intl.formatMessage({ id: 'backend.version' })}
-                        required
-                      ></CInput.Input>
-                    </Form.Item>
-                    <Form.Item
-                      name={[name, 'image_name']}
-                      rules={[
-                        {
-                          required: true,
-                          message: getRuleMessage(`input`, 'backend.imageName')
-                        }
-                      ]}
-                    >
-                      <CInput.Input
-                        trim
-                        required
-                        placeholder={intl.formatMessage(
-                          { id: 'common.help.eg' },
-                          { content: 'vllm/vllm-openai:v0.12.0' }
-                        )}
-                        label={intl.formatMessage({ id: 'backend.imageName' })}
-                      ></CInput.Input>
-                    </Form.Item>
-                  </Box>
-                  <VersionRuntime
-                    index={name}
-                    builtInConductor={
-                      currentData?.is_built_in &&
-                      currentData?.backend_kind === 'kv-conductor'
-                    }
-                    builtInRouter={isBuiltInRouter(currentData)}
-                    optionRender={optionRender}
-                  />
-                  <Form.Item name={[name, 'entrypoint']}>
-                    <CInput.TextArea
-                      allowClear
-                      alwaysFocus={true}
-                      description={intl.formatMessage({
-                        id: 'backend.entrypoint.tips'
-                      })}
-                      label={intl.formatMessage({
-                        id: 'backend.replaceEntrypoint'
-                      })}
-                      placeholder={
-                        getDefaultHolder(
-                          backendHolder[backend as string]?.defaultEntry
-                        ) ||
-                        intl.formatMessage(
-                          { id: 'common.help.eg' },
-                          {
-                            content: 'vllm serve'
-                          }
-                        )
-                      }
-                    ></CInput.TextArea>
-                  </Form.Item>
-                  <Form.Item name={[name, 'run_command']}>
-                    <SealTextArea
-                      allowClear
-                      alwaysFocus={true}
-                      description={intl.formatMessage({
-                        id: 'backend.form.defaultExecuteCommand.tips'
-                      })}
-                      placeholder={
-                        getDefaultHolder(
-                          backendHolder[backend as string]?.defaultCommand
-                        ) ||
-                        intl.formatMessage(
-                          { id: 'common.help.eg' },
-                          {
-                            content:
-                              '{{model_path}} --port {{port}} --host {{worker_ip}} --served-model-name {{model_name}}'
-                          }
-                        )
-                      }
-                      label={intl.formatMessage({ id: 'backend.runCommand' })}
-                    ></SealTextArea>
-                  </Form.Item>
-                  <Form.Item name={[name, 'env']}>
-                    <LabelSelector
-                      label={intl.formatMessage({
-                        id: 'models.form.env'
-                      })}
-                      btnText={intl.formatMessage({ id: 'common.button.vars' })}
-                    ></LabelSelector>
-                  </Form.Item>
-                  <VersionRouter
-                    index={name}
-                    builtInRouter={isBuiltInRouter(currentData)}
-                  />
-                  <VersionInheritancePreview index={name} />
-                </CollapseContainer>
-              </div>
-            ));
+                      <VersionInheritancePreview index={name} />
+                    </CollapseContainer>
+                  </div>
+                ))}
+              </>
+            );
           }}
         </Form.List>
       </div>

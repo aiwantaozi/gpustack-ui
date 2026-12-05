@@ -119,13 +119,10 @@ const PDMonitoringTab = forwardRef<MonitoringTabHandle>((_props, ref) => {
   );
   const router =
     model.data?.pd_running_plan?.roles?.router?.backend ??
-    configuredRouter?.backend;
-  const showRouterTiming =
-    router === mindieMotorBackend ||
-    (instances.data || []).some(
-      (instance) =>
-        instance.role === 'router' && instance.backend === mindieMotorBackend
-    );
+    configuredRouter?.backend ??
+    (instances.data || []).find((instance) => instance.role === 'router')
+      ?.backend;
+  const showRouterTiming = router !== mindieMotorBackend;
   const groups = monitoringObservationGroups(
     metrics,
     true,

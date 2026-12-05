@@ -29,6 +29,9 @@ export default {
   'models.form.pd.preview.conductorAbsent': 'Не включён',
   'models.form.pd.preview.detailsTitle': 'Детали плана PD',
   'models.form.pd.preview.runtime': 'Компоненты запуска',
+  'models.form.pd.preview.launchCommand': 'Предпросмотр команды запуска',
+  'models.form.pd.preview.launchCommandNote':
+    'IP-адреса, порты, путь к модели и определяемый планировщиком параллелизм назначаются при запуске и здесь не отображаются.',
   'models.form.pd.preview.checks': 'Проверки совместимости',
   'models.form.pd.preview.sameChecks':
     'Результаты проверок совпадают с выбранным планом.',
@@ -42,15 +45,32 @@ export default {
     'Образ Prefill должен публиковать события KV и предоставлять адрес подписки. Выберите подходящий образ на вкладке Prefill.',
   'models.form.pd.preview.kvEventsHelp':
     'Перед включением можно проверить изменения Router и дополнительные службы.',
+  'models.form.pd.preview.kvEventsProposalRouterAndConductor':
+    'Текущий {fromRouter} не поддерживает маршрутизацию по событиям KV в этой среде. После подтверждения Router переключится на {toRouter} и будет добавлен сервис KV Conductor для отслеживания расположения кэша Prefill.',
+  'models.form.pd.preview.kvEventsProposalRouterSwitch':
+    'Текущий {fromRouter} не поддерживает маршрутизацию по событиям KV в этой среде. После подтверждения Router переключится на {toRouter}.',
+  'models.form.pd.preview.kvEventsProposalConductorOnly':
+    'После подтверждения будет добавлен сервис KV Conductor для отслеживания расположения кэша Prefill при маршрутизации по событиям KV.',
+  'models.form.pd.preview.kvEventsProposalRouterVersion':
+    'После подтверждения версия Router будет автоматически обновлена до совместимой с маршрутизацией по событиям KV.',
   'models.form.pd.preview.relatedTests': 'Связанные испытания',
   'models.form.pd.preview.relatedTestFailed': 'Испытание не пройдено',
   'models.form.pd.bindingRequired': 'Для сохранения нужен совместимый план PD.',
   'models.form.pd.recipeDefault': 'Рецепт',
   'models.form.pd.backendDefault': 'Значение бэкенда по умолчанию',
   'models.form.pd.userValue': 'Переопределение пользователя',
+  'models.form.pd.preview.title': 'Оценка конфигурации',
   'models.form.pd.preview.satisfied': 'Совместимо',
+  'models.form.pd.preview.reviewWarning': 'Есть риски, проверьте конфигурацию',
+  'models.form.pd.preview.unresolvable': 'Не удалось сформировать конфигурацию',
   'models.form.pd.preview.mismatch': 'Конфликты конфигурации',
   'models.form.pd.preview.needs_confirmation': 'Требуется проверка',
+  'models.form.pd.preview.versionUnconfirmed':
+    'Используется пользовательский образ, возможна несовместимость. Проверьте конфигурацию.',
+  'models.form.pd.preview.versionUnverifiedRange':
+    'Выбранная версия выходит за пределы проверенного диапазона и может быть несовместима. Проверьте конфигурацию.',
+  'models.form.pd.preview.sglangEventsEngineUnverified':
+    'Маршрутизация по событиям KV в SGLang проверена только на официальных образах SGLang Runner. Проверьте конфигурацию.',
   'models.form.roles.encoder': 'Encoder',
   'models.form.pd.backendCommand': 'Команда бэкенда',
   'models.form.pd.platformBinding': 'Привязка платформы',
@@ -81,6 +101,12 @@ export default {
   'models.form.roles.conductor.startOrder': 'Порядок запуска',
   'models.form.roles.conductor.description':
     'GPUStack запускает этот сервис на CPU. Он отслеживает расположение KV-кэша Prefill для MindIE-Motor.',
+  'models.form.roles.conductor.imageSource': 'Источник образа',
+  'models.form.roles.conductor.imageAuto':
+    'Использовать образ MindIE-Motor (Авто)',
+  'models.form.roles.conductor.imageAutoHint':
+    'Автоматически использует образ MindIE-Motor.',
+  'models.form.roles.conductor.customImage': 'Пользовательский образ',
   'models.instance.workloads.state.pending': 'В ожидании',
   'models.instance.workloads.state.running': 'Выполняется',
   'models.instance.workloads.state.stopped': 'Остановлено',
@@ -351,7 +377,7 @@ export default {
   'models.form.restart.onerror.tips':
     'При возникновении ошибки система автоматически попытается перезапуститься.',
   'models.form.check.params': 'Проверка конфигурации...',
-  'models.form.check.pdResourceEstimate': 'Оценка ресурсов PD',
+  'models.form.check.pdResourceEstimate': 'Оценка ресурсов',
   'models.form.check.passed': 'Проверка совместимости пройдена',
   'models.form.check.claims':
     'Модель требует примерно {vram} VRAM и {ram} RAM.',

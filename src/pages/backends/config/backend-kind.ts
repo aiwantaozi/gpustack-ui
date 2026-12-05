@@ -1,7 +1,6 @@
-export type BackendKind = 'engine' | 'router' | 'kv-conductor';
+export type BackendKind = 'engine' | 'router';
 
 export const mindieMotorBackend = 'MindIE-Motor';
-export const kvConductorBackend = 'KV Conductor';
 
 export function backendDisplayName(name: string, kind?: BackendKind) {
   if (kind !== 'router') return name;
@@ -15,16 +14,6 @@ export function isBuiltInRouter(record?: {
   is_built_in?: boolean;
 }) {
   return record?.backend_kind === 'router' && !!record.is_built_in;
-}
-
-export function isBuiltInRoleBackend(record?: {
-  backend_kind?: BackendKind;
-  is_built_in?: boolean;
-}) {
-  return (
-    isBuiltInRouter(record) ||
-    (record?.backend_kind === 'kv-conductor' && !!record.is_built_in)
-  );
 }
 
 export const isEngineBackend = (kind?: BackendKind) =>

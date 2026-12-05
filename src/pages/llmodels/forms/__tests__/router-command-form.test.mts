@@ -234,3 +234,47 @@ for (const backend of ['vLLM', 'router-custom']) {
     }
   });
 }
+
+test('RouterForm renders read-only launch_preview when resolved includes launch_preview', async () => {
+  const root = createRoot(dom.window.document.getElementById('root')!);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(
+          Form,
+          { initialValues: { roles: [{ name: 'router' }] } },
+          createElement(RouterForm, {
+            index: 0,
+            mode,
+            resolved: {
+              backend: 'vLLM Router',
+              command_source: 'recipe',
+              required_args: ['--vllm-pd-disaggregation'],
+              launch_preview: [
+                'vllm-router',
+                '--vllm-pd-disaggregation',
+                '--policy',
+                'cache_aware'
+              ]
+            }
+          } as any)
+        )
+      )
+    );
+    const previewBox = dom.window.document.querySelector(
+      '[data-launch-command-preview]'
+    )!;
+    assert.ok(previewBox);
+    const toggle = previewBox.querySelector<HTMLButtonElement>(
+      'button[aria-expanded]'
+    )!;
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    await act(async () => toggle.click());
+    const pre = previewBox.querySelector('pre')!;
+    assert.match(pre.textContent || '', /vllm-router/);
+    assert.match(pre.textContent || '', /--vllm-pd-disaggregation/);
+    assert.match(pre.textContent || '', /--policy cache_aware/);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

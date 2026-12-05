@@ -1,5 +1,6 @@
 import { PageAction } from '@/config';
 import useTableFetch from '@/hooks/use-table-fetch';
+import { PlusOutlined } from '@ant-design/icons';
 import {
   DeleteModal,
   FilterBar,
@@ -9,7 +10,7 @@ import {
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import useMemoizedFn from 'ahooks/lib/useMemoizedFn';
-import { App } from 'antd';
+import { App, Tabs } from 'antd';
 import _ from 'lodash';
 import { useState } from 'react';
 import PageBox from '../_components/page-box';
@@ -33,13 +34,15 @@ import {
   json2Yaml,
   yaml2Json
 } from './config';
-import { isBuiltInRoleBackend } from './config/backend-kind';
+import { type BackendKind, isBuiltInRouter } from './config/backend-kind';
 import {
   findRouterProgramBackend,
+  resolveBackendDeleteTarget,
   routerBackendUpdate,
   routerBackendYamlConfig
 } from './config/router-management';
 import { FormData, ListItem } from './config/types';
+import { normalizeHealthCheckPath } from './config/version-fields';
 import useCreateBackend from './hooks/use-create-backend';
 import useExportYAML from './hooks/use-export-yaml';
 import useEnableBackend from './services/use-enable-backend';
@@ -47,6 +50,7 @@ import useEnableBackend from './services/use-enable-backend';
 const BackendList = () => {
   const intl = useIntl();
   const { message } = App.useApp();
+  const [activeTab, setActiveTab] = useState<BackendKind>('engine');
 
   const {
     dataSource,
@@ -59,14 +63,18 @@ const BackendList = () => {
     handleNameChange
   } = useTableFetch<ListItem>({
     fetchAPI: (params) =>
-      queryBackendsList({ ...params, group_router_families: true }),
+      queryBackendsList({
+        ...params,
+        group_router_families: params.backend_kind === 'router'
+      }),
     deleteAPI: deleteBackend,
     API: INFERENCE_BACKEND_API,
     watch: false,
     isInfiniteScroll: true,
     contentForDelete: 'backends.title',
     defaultQueryParams: {
-      perPage: 24
+      perPage: 24,
+      backend_kind: 'engine'
     }
   });
   const { exportYAML } = useExportYAML();
@@ -87,24 +95,43 @@ const BackendList = () => {
   const handleOnSubmit = async (values: FormData) => {
     try {
       if (openBackendModalStatus.action === 'create') {
-        await createBackend({ data: values });
-      } else if (isBuiltInRoleBackend(openBackendModalStatus.currentData)) {
+        await createBackend({
+          data: {
+            ...values,
+            health_check_path: normalizeHealthCheckPath(
+              values.health_check_path
+            )
+          }
+        });
+      } else if (isBuiltInRouter(openBackendModalStatus.currentData)) {
         await updateBackend(openBackendModalStatus.currentData!.id, {
           data: routerBackendUpdate(values)
         });
       } else {
-        const omitFields =
+        const isBuiltIn =
           openBackendModalStatus.currentData?.backend_source ===
-          BackendSourceValueMap.BUILTIN
-            ? ['built_in_version_configs', 'default_version']
-            : ['built_in_version_configs'];
+          BackendSourceValueMap.BUILTIN;
+        const omitFields = isBuiltIn
+          ? ['built_in_version_configs', 'default_version']
+          : ['built_in_version_configs'];
+        const defaultEntrypoint =
+          values.default_entrypoint !== undefined
+            ? values.default_entrypoint
+            : isBuiltIn
+              ? openBackendModalStatus.currentData?.default_entrypoint
+              : undefined;
 
         await updateBackend(openBackendModalStatus.currentData!.id!, {
           data: {
             built_in_version_configs:
               openBackendModalStatus.currentData?.built_in_version_configs,
             ..._.omit(values, omitFields),
-            health_check_path: values.health_check_path || null
+            ...(defaultEntrypoint !== undefined
+              ? { default_entrypoint: defaultEntrypoint }
+              : {}),
+            health_check_path: normalizeHealthCheckPath(
+              values.health_check_path
+            )
           }
         });
       }
@@ -118,7 +145,7 @@ const BackendList = () => {
     try {
       if (openBackendModalStatus.action === 'create') {
         await createBackendFromYAML({ data: values });
-      } else if (isBuiltInRoleBackend(openBackendModalStatus.currentData)) {
+      } else if (isBuiltInRouter(openBackendModalStatus.currentData)) {
         await updateBackendFromYAML(openBackendModalStatus.currentData!.id, {
           data: values
         });
@@ -149,6 +176,15 @@ const BackendList = () => {
     });
   };
 
+  const handleTabChange = (key: string) => {
+    const nextTab = key as BackendKind;
+    setActiveTab(nextTab);
+    handleQueryChange({
+      backend_kind: nextTab,
+      page: 1
+    });
+  };
+
   const handleOpenCommunity = () => {
     addBackend('community');
   };
@@ -175,6 +211,43 @@ const BackendList = () => {
     data: ListItem;
     program?: string;
   }) => {
+    // ================ Delete ================
+    if (item.action === 'delete') {
+      const target = resolveBackendDeleteTarget(item.data, item.program);
+      if (!target) {
+        return;
+      }
+      // Platform community rows aren't actually deletable — the
+      // "delete" action there is a soft-disable on the admin-curated
+      // catalog. An org-scoped row of any source (including an org's
+      // override of a community backend or grouped SGLang Router program)
+      // IS owner-mutable data and gets a real DELETE.
+      if (target.isPlatformCommunity) {
+        modalRef.current?.show({
+          content: 'backends.title',
+          operation: 'common.delete.single.confirm',
+          name: target.backend_name,
+          async onOk() {
+            handleDisableCommunityBackend(item);
+          }
+        });
+      } else {
+        handleDelete(
+          {
+            ...item.data,
+            id: target.id,
+            backend_name: target.backend_name,
+            owner_principal_id: target.owner_principal_id,
+            name: target.backend_name
+          },
+          {
+            name: target.backend_name
+          }
+        );
+      }
+      return;
+    }
+
     if (item.program) {
       try {
         const { items } = await queryBackendsList({
@@ -200,7 +273,7 @@ const BackendList = () => {
         PageAction.EDIT,
         '',
         item.data,
-        isBuiltInRoleBackend(item.data)
+        isBuiltInRouter(item.data)
       );
       return;
     }
@@ -208,39 +281,10 @@ const BackendList = () => {
       editBackend(PageAction.EDIT, '', item.data);
       return;
     }
-    // ================ Delete ================
-    if (item.action === 'delete') {
-      // Platform community rows aren't actually deletable — the
-      // "delete" action there is a soft-disable on the admin-curated
-      // catalog. An org-scoped row of any source (including an org's
-      // override of a community backend) IS owner-mutable data and
-      // gets a real DELETE.
-      const isPlatformCommunity =
-        item.data.backend_source === BackendSourceValueMap.COMMUNITY &&
-        item.data.owner_principal_id == null;
-      if (isPlatformCommunity) {
-        modalRef.current?.show({
-          content: 'backends.title',
-          operation: 'common.delete.single.confirm',
-          name: item.data.backend_name,
-          async onOk() {
-            handleDisableCommunityBackend(item);
-          }
-        });
-      } else {
-        handleDelete(
-          { ...item.data, name: item.data.backend_name },
-          {
-            name: item.data.backend_name
-          }
-        );
-      }
-      return;
-    }
 
     // ================ Export YAML ================
     if (item.action === 'export') {
-      if (isBuiltInRoleBackend(item.data)) {
+      if (isBuiltInRouter(item.data)) {
         exportYAML(routerBackendYamlConfig(item.data));
         return;
       }
@@ -290,8 +334,43 @@ const BackendList = () => {
     fetchData({ query: { ...queryParams, page: 1 } });
   };
 
+  const isRouterTab = activeTab === 'router';
+  const modalBackendKind: BackendKind =
+    openBackendModalStatus.action === PageAction.CREATE
+      ? activeTab
+      : (openBackendModalStatus.currentData?.backend_kind ?? activeTab);
+  const modalTitle =
+    openBackendModalStatus.action === PageAction.CREATE
+      ? intl.formatMessage({
+          id:
+            modalBackendKind === 'router'
+              ? 'backend.button.addRouter'
+              : 'backend.button.addEngine'
+        })
+      : intl.formatMessage({
+          id:
+            modalBackendKind === 'router'
+              ? 'backend.button.editRouter'
+              : 'backend.button.editEngine'
+        });
+
   return (
     <PageBox>
+      <Tabs
+        activeKey={activeTab}
+        onChange={handleTabChange}
+        tabBarStyle={{ marginTop: -12, marginBottom: 16 }}
+        items={[
+          {
+            key: 'engine',
+            label: intl.formatMessage({ id: 'backend.tab.engines' })
+          },
+          {
+            key: 'router',
+            label: intl.formatMessage({ id: 'backend.tab.routers' })
+          }
+        ]}
+      />
       <FilterBar
         styles={{
           root: { flexWrap: 'wrap', gap: 'var(--ant-margin)' },
@@ -313,6 +392,7 @@ const BackendList = () => {
         }))}
         right={
           <RightActions
+            backendKind={activeTab}
             onOpenCommunity={handleOpenCommunity}
             onAddBackend={() => addBackend('custom')}
             onSourceSaved={handleSearch}
@@ -341,32 +421,45 @@ const BackendList = () => {
           loadend={dataSource.loadend}
           dataSource={dataSource.dataList}
           image={<IconFont type="icon-models" />}
-          filters={_.omit(queryParams, ['sort_by'])}
+          filters={_.omit(queryParams, ['sort_by', 'backend_kind'])}
           noFoundText={intl.formatMessage({
-            id: 'noresult.backend.nofound'
+            id: isRouterTab
+              ? 'noresult.backend.router.nofound'
+              : 'noresult.backend.engine.nofound'
           })}
-          title={intl.formatMessage({ id: 'noresult.backend.title' })}
-          subTitle={intl.formatMessage({ id: 'noresult.backend.subTitle' })}
-          onClick={handleOpenCommunity}
+          title={intl.formatMessage({
+            id: isRouterTab
+              ? 'noresult.backend.router.title'
+              : 'noresult.backend.engine.title'
+          })}
+          subTitle={intl.formatMessage({
+            id: isRouterTab
+              ? 'noresult.backend.router.subTitle'
+              : 'noresult.backend.engine.subTitle'
+          })}
+          onClick={
+            isRouterTab ? () => addBackend('custom') : handleOpenCommunity
+          }
           buttonText={intl.formatMessage({
-            id: 'backend.button.browseMarketplace'
+            id: isRouterTab
+              ? 'backend.button.addRouter'
+              : 'backend.button.browseMarketplace'
           })}
-          buttonIcon={<IconFont type="icon-public" />}
+          buttonIcon={
+            isRouterTab ? <PlusOutlined /> : <IconFont type="icon-public" />
+          }
         ></NoResult>
       </InfiniteScrollerProvider>
       <AddModal
         action={openBackendModalStatus.action}
+        backendKind={modalBackendKind}
         onClose={() => closeBackendModal('custom')}
         onSubmit={handleOnSubmit}
         onSubmitYaml={handleOnSubmitYaml}
         currentData={openBackendModalStatus.currentData as ListItem}
         open={openBackendModalStatus.open}
         startWithNewVersion={openBackendModalStatus.startWithNewVersion}
-        title={
-          openBackendModalStatus.action === PageAction.CREATE
-            ? intl.formatMessage({ id: 'backend.button.add' })
-            : intl.formatMessage({ id: 'backend.button.edit' })
-        }
+        title={modalTitle}
       ></AddModal>
       <AddCommunityModal
         open={openCommunityModalStatus.open}

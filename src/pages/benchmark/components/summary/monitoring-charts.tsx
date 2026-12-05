@@ -951,7 +951,7 @@ const MonitoringCharts = forwardRef<MonitoringChartsHandle, Props>(
             </Typography.Text>
           )}
           {pd && pdContent}
-          {waitingForRuntime && encoderSection}
+          {waitingForRuntime && !data.loading && encoderSection}
           {sections.map((section) => (
             <MonitoringSectionCard
               key={section.key}

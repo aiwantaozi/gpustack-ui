@@ -11,6 +11,15 @@ export interface CommonParameterDefinition {
 
 export type CommonParameter = string | CommonParameterDefinition;
 
+export interface MotorKVConductorConfig {
+  version?: string | null;
+  image_name?: string | null;
+  entrypoint?: string | null;
+  run_command?: string | null;
+  default_backend_param?: string[] | null;
+  env?: Record<string, string> | null;
+}
+
 export interface BackendVersionDefinition {
   image_name?: string | null;
   run_command?: string | null;
@@ -34,9 +43,7 @@ export interface BackendVersionDefinition {
     compatible_with: string | null;
     upstream_version?: string | null;
   } | null;
-  kv_conductor?: {
-    platform: 'linux/arm64' | 'linux/amd64';
-  } | null;
+  kv_conductor?: MotorKVConductorConfig | null;
   role_images?: { image: string; platform: string }[] | null;
   bundles?: Record<
     string,
@@ -66,6 +73,8 @@ export interface VersionListItem extends VersionConfigs {
 }
 
 export interface RouterProgram {
+  id?: number | null;
+  owner_principal_id?: number | null;
   backend_name: string;
   versions: (BackendVersionDefinition & {
     version: string;
@@ -80,9 +89,9 @@ export interface FormData {
   backend_name: string;
   description?: string;
   version_configs?: VersionConfigs[];
-  default_run_command?: string;
-  default_entrypoint?: string;
-  health_check_path?: string;
+  default_run_command?: string | null;
+  default_entrypoint?: string | null;
+  health_check_path?: string | null;
   default_version?: string;
   default_backend_param?: string[];
   allowed_proxy_uris?: string[];

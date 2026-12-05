@@ -941,13 +941,14 @@ test('bound rollback passes restart with the revision in one request', async () 
   }
 });
 
-test('a versioned deployment can review but not roll back to a revision without a saved plan', async () => {
+test('a versioned deployment can review but not roll back to a PD revision without a saved plan', async () => {
   const h = await harness();
   calls.getRevisionModel.mock.mockImplementation(async () => boundModel);
   calls.previewRollback.mock.mockImplementation(async (_, target_revision) => ({
     current_revision: 21,
     target_revision,
     changed: true,
+    desired: { disaggregation: { mode: 'vllm-nixl' } },
     current_plan: {
       mode: 'vllm-nixl',
       topology: 'pd',
@@ -962,10 +963,103 @@ test('a versioned deployment can review but not roll back to a revision without 
     await act(async () => h.controller.select(19));
     await act(async () => h.controller.reviewRollback(19));
     assert.equal(h.controller.state.rollback?.preview?.target_plan, null);
+    assert.equal(h.controller.rollbackRequiresPlan, true);
     await act(async () => h.controller.confirmRollback());
     assert.equal(calls.rollbackRevision.mock.callCount(), 0);
     assert.equal(calls.restartModel.mock.callCount(), 0);
     assert.ok(h.controller.state.rollback);
+  } finally {
+    await h.dispose();
+  }
+});
+
+test('a versioned PD deployment can roll back to a plain non-PD revision without a target plan', async () => {
+  const h = await harness();
+  calls.getRevisionModel.mock.mockImplementation(async () => boundModel);
+  calls.previewRollback.mock.mockImplementation(async (_, target_revision) => ({
+    current_revision: 21,
+    target_revision,
+    changed: true,
+    desired: { disaggregation: null },
+    current_plan: {
+      mode: 'vllm-nixl',
+      topology: 'pd',
+      recipe_revision: 2,
+      router: 'vLLM Router',
+      roles: {}
+    },
+    target_plan: null
+  }));
+  try {
+    await act(async () => h.controller.open(boundModel as any));
+    await act(async () => h.controller.select(19));
+    await act(async () => h.controller.reviewRollback(19));
+    assert.equal(h.controller.rollbackRequiresPlan, false);
+    await act(async () => h.controller.confirmRollback());
+    assert.equal(calls.rollbackRevision.mock.callCount(), 1);
+  } finally {
+    await h.dispose();
+  }
+});
+
+test('stopped versioned PD deployments allow catalog update review while legacy or active target revisions block it', async () => {
+  const h = await harness();
+  const stopped = {
+    ...boundModel,
+    pd_revision_status: {
+      saved_revision: 21,
+      running_revision: null,
+      target_revision: null,
+      last_successful_revision: 21
+    }
+  };
+  calls.getRevisionModel.mock.mockImplementation(async () => stopped);
+  calls.previewCatalogUpdate.mock.mockImplementation(
+    async () => catalogPreview
+  );
+  try {
+    await act(async () => h.controller.open(stopped as any));
+    assert.equal(h.controller.catalogUpdateBlocked, false);
+    await act(async () => h.controller.reviewCatalogUpdate());
+    assert.equal(calls.previewCatalogUpdate.mock.callCount(), 1);
+
+    const legacyPending = {
+      ...stopped,
+      pd_legacy_status: { status: 'incomplete', known: [], missing: [] }
+    };
+    calls.getRevisionModel.mock.mockImplementation(async () => legacyPending);
+    await act(async () => h.controller.open(legacyPending as any));
+    assert.equal(h.controller.catalogUpdateBlocked, true);
+  } finally {
+    await h.dispose();
+  }
+});
+
+test('suggested catalog update revision is not carried over for pinned or stale deployments', async () => {
+  const h = await harness();
+  try {
+    const pinned = {
+      ...boundModel,
+      disaggregation: { mode: 'vllm-nixl', recipe_revision: 1 }
+    };
+    calls.getRevisionModel.mock.mockImplementation(async () => pinned);
+    await act(async () =>
+      h.controller.open({ ...pinned, pd_catalog_update_revision: 2 } as any)
+    );
+    assert.equal(
+      h.controller.state.model?.pd_catalog_update_revision,
+      undefined
+    );
+
+    const stale = { ...boundModel, stale: true };
+    calls.getRevisionModel.mock.mockImplementation(async () => stale);
+    await act(async () =>
+      h.controller.open({ ...stale, pd_catalog_update_revision: 2 } as any)
+    );
+    assert.equal(
+      h.controller.state.model?.pd_catalog_update_revision,
+      undefined
+    );
   } finally {
     await h.dispose();
   }

@@ -1,10 +1,12 @@
 import { PageActionType } from '@/config/types';
 import { createContext, useContext } from 'react';
+import type { BackendKind } from './backend-kind';
 
 interface FormContextProps {
   action: PageActionType;
   backendSource: string;
   showCustomSuffix: boolean;
+  backendKind: BackendKind;
 }
 
 export const FormContext = createContext<FormContextProps | null>(

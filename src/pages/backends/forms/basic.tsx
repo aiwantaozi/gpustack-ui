@@ -14,7 +14,8 @@ import { Form } from 'antd';
 import { useEffect } from 'react';
 import { BackendSourceValueMap } from '../config';
 import { useFormContext } from '../config/form-context';
-import { FormData } from '../config/types';
+import { CommonParameter, FormData } from '../config/types';
+import { validateCommonParameterFlag } from '../config/version-fields';
 import formStyles from '../styles/form.less';
 import CommonParameters from './common-parameters';
 
@@ -35,7 +36,8 @@ const BasicForm = () => {
   const form = Form.useFormInstance();
   const intl = useIntl();
   const { getRuleMessage } = useAppUtils();
-  const { action, backendSource } = useFormContext();
+  const { action, backendSource, backendKind } = useFormContext();
+  const isRouter = backendKind === 'router';
   const backendName = Form.useWatch('backend_name', form);
 
   const showBuiltinPreset =
@@ -85,7 +87,7 @@ const BasicForm = () => {
           >
             <CInput.Input
               trim
-              placeholder={`/v1/models`}
+              placeholder={isRouter ? `/health` : `/v1/models`}
               label={intl.formatMessage({ id: 'backend.form.healthCheckPath' })}
             ></CInput.Input>
           </Form.Item>
@@ -100,14 +102,19 @@ const BasicForm = () => {
             <SealTextArea
               scaleSize={false}
               alwaysFocus={true}
-              description={intl.formatMessage({
-                id: 'backend.form.defaultExecuteCommand.tips'
-              })}
+              description={
+                isRouter
+                  ? undefined
+                  : intl.formatMessage({
+                      id: 'backend.form.defaultExecuteCommand.tips'
+                    })
+              }
               placeholder={intl.formatMessage(
                 { id: 'common.help.eg' },
                 {
-                  content:
-                    '{{model_path}} --port {{port}} --host {{worker_ip}} --served-model-name {{model_name}}'
+                  content: isRouter
+                    ? '--host {{worker_ip}} --port {{port}}'
+                    : '{{model_path}} --port {{port}} --host {{worker_ip}} --served-model-name {{model_name}}'
                 }
               )}
               autoSize={{ minRows: 2, maxRows: 5 }}
@@ -187,14 +194,22 @@ const BasicForm = () => {
         name="common_parameters"
         rules={[
           {
-            validator: async (_, items) => {
-              if (
-                items?.some((item: string | { flag: string }) =>
-                  typeof item === 'string' ? !item.trim() : !item.flag?.trim()
-                )
-              ) {
+            validator: async (_, items: CommonParameter[] | undefined) => {
+              const error = items
+                ?.map((item) => validateCommonParameterFlag(item))
+                .find(Boolean);
+              if (error === 'required') {
                 throw new Error(
                   intl.formatMessage({ id: 'backend.router.flagRequired' })
+                );
+              }
+              if (error === 'invalid') {
+                throw new Error(
+                  intl.formatMessage({
+                    id: 'backend.router.flagInvalid',
+                    defaultMessage:
+                      'Flag must start with - or -- and contain only letters, numbers, underscores, or hyphens.'
+                  })
                 );
               }
             }

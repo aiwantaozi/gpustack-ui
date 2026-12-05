@@ -139,7 +139,9 @@ export default function CommonParameters({ value, onChange }: Props) {
                   wrap
                   style={{ minWidth: 0 }}
                 >
-                  <span className={styles.flag}>{item.flag || '--flag'}</span>
+                  <span className={styles.flag}>
+                    {item.flag?.trim() || '--flag'}
+                  </span>
                   {(item.value_type || range) && (
                     <Flex component="span" align="center" gap="small" wrap>
                       {item.value_type && (
@@ -173,6 +175,12 @@ export default function CommonParameters({ value, onChange }: Props) {
                         onChange={(event) =>
                           update(index, { flag: event.target.value })
                         }
+                        onBlur={(event) => {
+                          const trimmed = event.target.value.trim();
+                          if (trimmed !== event.target.value) {
+                            update(index, { flag: trimmed });
+                          }
+                        }}
                       />
                     </Flex>
                     <Flex vertical gap={4} flex="1 1 100px">

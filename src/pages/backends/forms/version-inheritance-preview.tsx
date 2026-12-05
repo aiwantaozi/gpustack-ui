@@ -10,7 +10,7 @@ export default function VersionInheritancePreview({
   const intl = useIntl();
   const form = Form.useFormInstance<FormData>();
   const inherited = Form.useWatch(
-    (values: FormData): [id: string, value: string | undefined][] => {
+    (values: FormData): [id: string, value: string | null | undefined][] => {
       const version = values.version_configs?.[index];
       if (!version) return [];
 
@@ -19,7 +19,7 @@ export default function VersionInheritancePreview({
       const envKeys = Object.keys(values.default_env ?? {}).filter(
         (key) => !Object.hasOwn(version.env ?? {}, key)
       );
-      const fields: [string, string | undefined][] = [
+      const fields: [string, string | null | undefined][] = [
         [
           'backend.form.defaultEntrypoint',
           version.entrypoint ? undefined : values.default_entrypoint

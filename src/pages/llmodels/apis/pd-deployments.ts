@@ -46,6 +46,7 @@ export interface PDResolvedRole {
   } | null;
   capabilities: string[];
   common_parameters: CommonParameter[];
+  launch_preview?: string[];
 }
 
 export interface PDResolvedPlan {
@@ -87,6 +88,7 @@ export interface PDDeploymentResolution {
     outcome?: 'passed' | 'failed';
     results: string[];
   }[];
+  available_features?: string[];
   can_commit?: boolean;
   preview_token?: string | null;
   commit_context?: PDCommitContext | null;

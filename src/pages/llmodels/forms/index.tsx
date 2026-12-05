@@ -16,7 +16,11 @@ import React, {
   useImperativeHandle,
   useMemo
 } from 'react';
-import type { PDDeploymentDraft, PDResolvedPlan } from '../apis/pd-deployments';
+import type {
+  PDDeploymentDraft,
+  PDResolvedPlan,
+  queryPDRecipes
+} from '../apis/pd-deployments';
 import { getCatalogFormValues } from '../components/deployment/catalog-form-values';
 import {
   DeployFormKeyMap,
@@ -37,6 +41,7 @@ import {
   FormData,
   LoraListItem,
   PDMode,
+  RoleFormItem,
   RuntimeChoice,
   SourceType
 } from '../config/types';
@@ -70,6 +75,8 @@ import { useRuntimeChoiceMode } from './use-runtime-choice-mode';
 
 const baseRequiredFields = ['name', 'source'];
 
+const pdRequiredFields = ['disaggregation', 'roles'];
+
 const advancedRequiredFields = ['backend', 'image_name', 'run_command'];
 
 const scheduleRequiredFields = [
@@ -97,6 +104,7 @@ interface DataFormProps {
   modelId?: number;
   deploymentReplicas?: number;
   expectedSavedRevision?: number;
+  pdEvaluationContainer?: HTMLElement | null;
   pdPlanRequired?: boolean;
   legacyPDRecipe?: boolean;
   startAfterPreview?: boolean;
@@ -205,6 +213,8 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     };
   });
   const [previewPlan, setPreviewPlan] = React.useState<PDResolvedPlan>();
+  const [pdRecipes, setPDRecipes] =
+    React.useState<Awaited<ReturnType<typeof queryPDRecipes>>['items']>();
   const pdPlanReviewRef = React.useRef<PDPlanReview>(null);
   const openedSavedRevision = React.useRef(props.expectedSavedRevision);
   const pdSaveInFlight = React.useRef(false);
@@ -643,22 +653,29 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
       // makes the transform discard the Conductor as if the switch were off.
       const roles = rolesFormToPayload(form.getFieldValue('roles'), {
         ...data,
+        backend_parameters: [],
+        worker_selector: {},
         disaggregation: allValues.disaggregation
       });
       // Model-level performance fields are unmounted under PD. Read them
       // from the store so pre-existing defaults and explicit clears survive.
       allValues.extended_kv_cache = form.getFieldValue('extended_kv_cache');
       allValues.speculative_config = form.getFieldValue('speculative_config');
-      if (allValues.speculative_config?.enabled) {
-        const encoder = roles?.find(
-          (role) => role.name === RoleValueMap.Encoder
-        );
-        if (encoder) encoder.speculative_config = { enabled: false };
+      const encoder = roles?.find((role) => role.name === RoleValueMap.Encoder);
+      if (encoder) {
+        if (allValues.speculative_config?.enabled) {
+          encoder.speculative_config = { enabled: false };
+        }
+        if (allValues.extended_kv_cache?.enabled) {
+          encoder.extended_kv_cache = { enabled: false };
+        }
       }
       allValues.roles = roles;
-      // Unmounted fields are absent from onFinish. An explicit empty list
-      // clears stored adapters; omitting the field preserves them on update.
+      // Unmounted fields are absent from onFinish. Explicit empty values
+      // clear stored top-level settings; omitting them preserves them on PUT.
       allValues.lora_list = [];
+      allValues.backend_parameters = [];
+      allValues.worker_selector = {};
     } else {
       allValues.roles = null;
       allValues.disaggregation = null;
@@ -688,10 +705,11 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         ? pdPlanReviewRef.current
         : null;
     const bindingRequired =
-      (adoptedPDRecipe && Boolean(payload.disaggregation)) ||
-      requiresPDBinding(payload) ||
-      props.pdPlanRequired ||
-      (props.modelId != null && requiresPDBinding(initialValues));
+      Boolean(payload.disaggregation) &&
+      (adoptedPDRecipe ||
+        requiresPDBinding(payload) ||
+        props.pdPlanRequired ||
+        (props.modelId != null && requiresPDBinding(initialValues)));
     if (bindingRequired || review?.attempted) {
       pdSaveInFlight.current = true;
       try {
@@ -740,6 +758,52 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     const isDocker =
       clusterList.find((item) => item.value === value)?.provider ===
       ProviderValueMap.Docker;
+    const disaggregation = form.getFieldValue('disaggregation');
+    if (disaggregation) {
+      form.setFieldValue('disaggregation', {
+        ...disaggregation,
+        vendor: undefined,
+        ...(disaggregation.recipe_revision != null
+          ? { recipe_revision: null }
+          : {})
+      });
+    }
+    const roles: RoleFormItem[] | null | undefined =
+      form.getFieldValue('roles');
+    if (roles?.length) {
+      form.setFieldValue(
+        'roles',
+        roles.map((role) => {
+          const cache = role.extended_kv_cache;
+          const cacheStale =
+            cache?.mode === 'shared' &&
+            cache.cache_service_id != null &&
+            !knownCacheService(value, cache.cache_service_id);
+          return {
+            ...role,
+            gpu_selector: null,
+            gpu_type_selector: null,
+            worker_selector: null,
+            ...(role.name === RoleValueMap.Router ||
+            role.name === RoleValueMap.KVConductor
+              ? { scheduleType: ScheduleValueMap.Auto }
+              : isDocker
+                ? { manualGpuMode: ManualGPUModeMap.FullGPU }
+                : {}),
+            ...(cacheStale
+              ? {
+                  extended_kv_cache: {
+                    ...cache,
+                    enabled: false,
+                    mode: 'local',
+                    cache_service_id: null
+                  }
+                }
+              : {})
+          };
+        })
+      );
+    }
     form.setFieldsValue({
       gpu_selector: null,
       gpu_type_selector: null,
@@ -895,6 +959,14 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         baseRequiredFields.includes(name)
       );
 
+      const isPDRequired = names.some((name: string) =>
+        pdRequiredFields.includes(name)
+      );
+
+      if (isPDRequired) {
+        collapseKeys.push(TABKeysMap.PD);
+      }
+
       if (isScheduleRequired) {
         collapseKeys.push(TABKeysMap.SCHEDULING);
       }
@@ -909,6 +981,8 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
 
       if (isBaseRequired) {
         scrollTabsRef.current?.handleTargetChange(TABKeysMap.BASIC);
+      } else if (isPDRequired) {
+        scrollTabsRef.current?.handleTargetChange(TABKeysMap.PD);
       } else if (isScheduleRequired) {
         scrollTabsRef.current?.handleTargetChange(TABKeysMap.SCHEDULING);
       } else if (isPerformanceRequired) {
@@ -962,7 +1036,10 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         const activeFields = pdActive
           ? {
               ...getCatalogModelFields({}),
-              env: _.omitBy(env, (value, key) => envBeforePD?.[key] === value),
+              env: _.omitBy(
+                env,
+                (value: any, key: string) => envBeforePD?.[key] === value
+              ),
               placement_strategy: undefined
             }
           : modelFields;
@@ -1124,6 +1201,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         >
           <BasicForm
             pdActive={pdEffects.enabled}
+            deploymentReplicas={props.deploymentReplicas}
             sourceList={sourceList}
             clusterList={clusterList}
             sourceDisable={sourceDisable}
@@ -1203,6 +1281,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
                                     schedulingCleared={
                                       pdEffects.schedulingCleared
                                     }
+                                    recipes={pdRecipes}
                                     // The transport picker is in here, so the
                                     // choice is made here — but the switch above
                                     // owns `enabled`. Only the choice comes back,
@@ -1249,11 +1328,15 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
                                   ) : (
                                     <PDDeploymentPreview
                                       buildDraft={buildPDDraft}
+                                      evaluationContainer={
+                                        props.pdEvaluationContainer
+                                      }
                                       expectedSavedRevision={
                                         openedSavedRevision.current
                                       }
                                       saveReviewRef={pdPlanReviewRef}
                                       onPlanChange={setPreviewPlan}
+                                      onRecipesChange={setPDRecipes}
                                       onRouterFamiliesChange={setRouterFamilies}
                                       onTopologyChange={(topology) =>
                                         handleOnValuesChange(

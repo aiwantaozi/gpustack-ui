@@ -1,6 +1,12 @@
+import {
+  CheckCircleFilled,
+  CloseCircleFilled,
+  CloseOutlined,
+  ExclamationCircleFilled
+} from '@ant-design/icons';
 import { backendDisplayName } from '@/pages/backends/config/backend-kind';
 import { useIntl } from '@umijs/max';
-import { Badge, Button, Flex, Modal, Typography } from 'antd';
+import { Button, Flex, Modal, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import type {
   PDDeploymentResolution,
@@ -9,20 +15,39 @@ import type {
   PDResolvedRole
 } from '../apis/pd-deployments';
 import { RoleLabelMap, RoleOrder } from '../config';
+import LaunchCommandPreview from './roles/launch-command-preview';
 
 const summaryLimit = 3;
-const statusStyle = {
-  satisfied: 'success',
-  mismatch: 'error'
-} as const;
 const wrapText = { minWidth: 0, overflowWrap: 'anywhere' } as const;
 
 const inlineAdvisoryCodes = new Set([
   'image_input_unconfirmed',
   'image_input_unsupported',
   'router_declared_version_mismatch',
-  'router_compatibility_unverified'
+  'router_compatibility_unverified',
+  'version_unconfirmed',
+  'version_unverified_range'
 ]);
+
+const advisoryMessageKeys: Record<string, string> = {
+  image_input_unsupported: 'epdImageUnsupported',
+  version_unconfirmed: 'versionUnconfirmed',
+  version_unverified_range: 'versionUnverifiedRange',
+  sglang_events_engine_unverified: 'sglangEventsEngineUnverified'
+};
+
+const lowNoiseMetadataCodes = new Set([
+  'image_identity_unconfirmed',
+  'router_bundle_unconfirmed',
+  'connector_dependency_unconfirmed',
+  'sglang_gateway_cli_unconfirmed'
+]);
+
+export const isLowNoisePDMetadata = ({ code }: PDResolutionReason) =>
+  lowNoiseMetadataCodes.has(code);
+
+export const getPDAdvisoryMessageKey = (code: string) =>
+  advisoryMessageKeys[code];
 
 export const isInlinePDAdvisory = ({ code }: PDResolutionReason) =>
   inlineAdvisoryCodes.has(code);
@@ -118,6 +143,7 @@ function roleRuntimes(roles: Record<string, PDResolvedRole>) {
         platform: role.artifact?.platform,
         bundled: ['engine', 'runner'].includes(role.image_source ?? ''),
         program: [backend, version].filter(Boolean).join(' '),
+        launchPreview: role.launch_preview,
         summaryKey: JSON.stringify(
           role.backend && version ? [role.backend, version, backend] : [name]
         )
@@ -213,12 +239,14 @@ interface Props {
   resolution: PDDeploymentResolution;
   detailsOpen: boolean;
   onDetailsOpenChange: (open: boolean) => void;
+  onClose?: () => void;
 }
 
 export default function PDPreviewResult({
   resolution,
   detailsOpen,
-  onDetailsOpenChange
+  onDetailsOpenChange,
+  onClose
 }: Props) {
   const intl = useIntl();
   const label = (key: string) =>
@@ -236,14 +264,30 @@ export default function PDPreviewResult({
     name ? backendDisplayName(name, 'router') : undefined;
   const displayChecks = (reasons: PDResolutionReason[]) =>
     groupReasons(
-      reasons.map((reason) =>
-        reason.code === 'image_input_unsupported'
-          ? { ...reason, message: label('epdImageUnsupported') }
-          : reason
-      )
+      reasons.map((reason) => {
+        if (
+          reason.code === 'feature_capability_unavailable' &&
+          reason.role === 'prefill' &&
+          reason.setting === 'kv_event_routing'
+        ) {
+          return {
+            ...reason,
+            setting: '',
+            message: label('kvEventsPrefillRequired')
+          };
+        }
+        const messageKey = getPDAdvisoryMessageKey(reason.code);
+        return messageKey ? { ...reason, message: label(messageKey) } : reason;
+      })
     );
 
   const { plan, candidates, status } = resolution;
+  const committable =
+    !!plan &&
+    (resolution.can_commit === true ||
+      (status === 'satisfied' && resolution.can_commit !== false));
+  const blockedConfirmation = status === 'needs_confirmation' && !committable;
+  const blockedMismatch = status === 'mismatch' && !committable;
   const chosen = plan
     ? candidates.find(
         ({ router, recipe_revision }) =>
@@ -255,10 +299,68 @@ export default function PDPreviewResult({
     ? resolution.reasons
     : (chosen?.reasons ?? []);
   const checks = displayChecks(reasons);
+  const nonLowNoiseReasons = reasons.filter(
+    (reason) => !isLowNoisePDMetadata(reason)
+  );
   const inlineChecks =
-    status === 'mismatch'
-      ? checks
+    status === 'mismatch' || blockedConfirmation
+      ? nonLowNoiseReasons.length > 0
+        ? displayChecks(nonLowNoiseReasons)
+        : !committable
+          ? checks
+          : new Map<string, GroupedReason>()
       : displayChecks(reasons.filter(isInlinePDAdvisory));
+  const statusType: 'success' | 'warning' | 'error' =
+    status === 'satisfied' ||
+    (status === 'needs_confirmation' && committable && inlineChecks.size === 0)
+      ? 'success'
+      : blockedMismatch
+        ? 'error'
+        : 'warning';
+  const statusIcon =
+    statusType === 'error' ? (
+      <CloseCircleFilled
+        style={{
+          color: 'var(--ant-color-error)',
+          fontSize: 16,
+          lineHeight: '22px',
+          flexShrink: 0
+        }}
+      />
+    ) : statusType === 'warning' ? (
+      <ExclamationCircleFilled
+        style={{
+          color: 'var(--ant-color-warning)',
+          fontSize: 16,
+          lineHeight: '22px',
+          flexShrink: 0
+        }}
+      />
+    ) : (
+      <CheckCircleFilled
+        style={{
+          color: 'var(--ant-color-success)',
+          fontSize: 16,
+          lineHeight: '22px',
+          flexShrink: 0
+        }}
+      />
+    );
+  const cardColors =
+    statusType === 'error'
+      ? {
+          border: '1px solid var(--ant-color-error-border)',
+          background: 'var(--ant-color-error-bg)'
+        }
+      : statusType === 'warning'
+        ? {
+            border: '1px solid var(--ant-color-warning-border)',
+            background: 'var(--ant-color-warning-bg)'
+          }
+        : {
+            border: '1px solid var(--ant-color-success-border)',
+            background: 'var(--ant-color-success-bg)'
+          };
   const alternatives = candidates
     .filter((candidate) => candidate !== chosen)
     .map((candidate) => {
@@ -296,79 +398,103 @@ export default function PDPreviewResult({
   return (
     <>
       <Flex
-        vertical
-        gap={8}
+        gap={10}
+        align="start"
+        role="status"
+        data-status={statusType}
         style={{
-          border: '1px solid var(--ant-color-border)',
+          ...cardColors,
           borderRadius: 'var(--ant-border-radius-lg)',
-          background: 'var(--ant-color-bg-container)',
-          padding: 'var(--ant-padding-sm)'
+          padding: '8px 12px'
         }}
       >
-        <Flex gap={8} align="center" justify="space-between" wrap>
-          <Flex gap="small" align="center" wrap role="status" style={wrapText}>
-            {status !== 'needs_confirmation' && (
-              <Badge
-                status={statusStyle[status]}
-                text={<Typography.Text strong>{label(status)}</Typography.Text>}
-              />
-            )}
-            {revision != null && (
-              <Typography.Text type="secondary">
-                {revisionLabel(revision)}
-              </Typography.Text>
-            )}
-            {!plan && chosen?.router && (
-              <Typography.Text type="secondary" style={wrapText}>
-                {routerLabel(chosen.router)}
-              </Typography.Text>
-            )}
+        <div style={{ paddingTop: 2 }}>{statusIcon}</div>
+        <Flex vertical gap={4} style={{ flex: '1 1 0', minWidth: 0 }}>
+          <Flex gap={8} align="center" justify="space-between" wrap>
+            <Flex gap="small" align="center" wrap style={wrapText}>
+              <Typography.Text strong>{label('title')}</Typography.Text>
+              {!plan && chosen?.router && (
+                <Typography.Text type="secondary" style={wrapText}>
+                  {routerLabel(chosen.router)}
+                </Typography.Text>
+              )}
+            </Flex>
+            <Flex gap={4} align="center" style={{ flexShrink: 0 }}>
+              {hasDetails && (
+                <Button
+                  type="link"
+                  size="small"
+                  style={{ paddingInline: 4, height: 22 }}
+                  onClick={() => onDetailsOpenChange(true)}
+                >
+                  {intl.formatMessage({ id: 'common.button.detail' })}
+                </Button>
+              )}
+              {onClose && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<CloseOutlined />}
+                  aria-label={intl.formatMessage({ id: 'common.button.close' })}
+                  style={{ width: 22, height: 22, minWidth: 22 }}
+                  onClick={onClose}
+                />
+              )}
+            </Flex>
           </Flex>
-          {hasDetails && (
-            <Button
-              type="link"
-              size="small"
-              onClick={() => onDetailsOpenChange(true)}
+          {runtimeSummary.size > 0 && (
+            <Flex
+              component="dl"
+              aria-label={label('runtime')}
+              gap="2px 12px"
+              wrap
+              style={{
+                margin: 0,
+                fontSize: 'var(--font-size-small, 12px)'
+              }}
             >
-              {intl.formatMessage({ id: 'common.button.detail' })}
-            </Button>
+              {Array.from(runtimeSummary, ([key, { names, program }]) => (
+                <Flex key={key} gap={4} align="baseline" wrap style={wrapText}>
+                  <dt
+                    style={{
+                      ...wrapText,
+                      color: 'var(--ant-color-text-secondary)'
+                    }}
+                  >
+                    {names.map(roleLabel).join(' / ')}
+                  </dt>
+                  <dd style={{ ...wrapText, margin: 0 }}>
+                    {program || unknown}
+                  </dd>
+                </Flex>
+              ))}
+            </Flex>
+          )}
+          {inlineChecks.size > 0 && (
+            <Flex
+              vertical
+              gap={2}
+              style={{ fontSize: 'var(--font-size-small, 12px)' }}
+            >
+              {Array.from(inlineChecks)
+                .slice(0, summaryLimit)
+                .map(([key, { message, setting, roles }]) => {
+                  const scope = [
+                    !roles.has(null) &&
+                      Array.from(roles, (name) => roleLabel(name!)).join(', '),
+                    setting && !message.includes(setting) && setting
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return (
+                    <Typography.Text key={key} style={wrapText}>
+                      {scope ? `${scope}: ${message}` : message}
+                    </Typography.Text>
+                  );
+                })}
+            </Flex>
           )}
         </Flex>
-        {runtimeSummary.size > 0 && (
-          <Flex
-            component="dl"
-            aria-label={label('runtime')}
-            gap="4px 12px"
-            wrap
-            style={{
-              margin: 0,
-              fontSize: 'var(--ant-font-size-sm)'
-            }}
-          >
-            {Array.from(runtimeSummary, ([key, { names, program }]) => (
-              <Flex key={key} gap={6} align="baseline" wrap style={wrapText}>
-                <dt
-                  style={{
-                    ...wrapText,
-                    color: 'var(--ant-color-text-secondary)'
-                  }}
-                >
-                  {names.map(roleLabel).join(' / ')}
-                </dt>
-                <dd style={{ ...wrapText, margin: 0 }}>{program || unknown}</dd>
-              </Flex>
-            ))}
-          </Flex>
-        )}
-        {inlineChecks.size > 0 && (
-          <Flex vertical gap={4}>
-            <Typography.Text strong>{label('checks')}</Typography.Text>
-            <CheckList
-              reasons={new Map(Array.from(inlineChecks).slice(0, summaryLimit))}
-              roleLabel={roleLabel}
-            />
-          </Flex>
-        )}
       </Flex>
 
       <Modal
@@ -420,7 +546,14 @@ export default function PDPreviewResult({
               <PlanRows
                 label={label('runtime')}
                 rows={runtimes.map(
-                  ({ name, image, platform, bundled, program }) => ({
+                  ({
+                    name,
+                    image,
+                    platform,
+                    bundled,
+                    program,
+                    launchPreview
+                  }) => ({
                     key: name,
                     label: roleLabel(name),
                     value: (
@@ -454,6 +587,12 @@ export default function PDPreviewResult({
                             )}
                           </Flex>
                         )}
+                        {launchPreview?.length ? (
+                          <LaunchCommandPreview
+                            tokens={launchPreview}
+                            compact
+                          />
+                        ) : null}
                       </Flex>
                     )
                   })

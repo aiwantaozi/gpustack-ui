@@ -80,6 +80,8 @@ export default {
     'Quantiles exceed the histogram range; an exact curve is unavailable.',
   'modelMonitoring.state.histogram_bounds_unavailable':
     'Some quantile bounds could not be verified. Retry the query.',
+  'modelMonitoring.state.histogram_first_bucket_unresolved':
+    'Quantiles fall within the first histogram bucket; an exact curve is unavailable.',
 
   'modelMonitoring.state.no_gateway_samples':
     'No gateway request samples in the selected interval.',

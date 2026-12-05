@@ -646,7 +646,7 @@ test('a running plan exposes KV Conductor even when it is absent from the editab
   context.kvConductor.error = new Error('status request failed');
   openSections = ['kv-conductor'];
   const html = renderToStaticMarkup(createElement(MonitoringTab));
-  assert.equal(pdProps.showRouterTiming, true);
+  assert.equal(pdProps.showRouterTiming, false);
   assert.match(html, /id="model-monitor-kv-conductor"/);
   assert.match(html, /conductor-a/);
   const history = charts.find(
@@ -663,4 +663,47 @@ test('a running plan exposes KV Conductor even when it is absent from the editab
     (column: any) => column.dataIndex === 'dp_rank'
   )?.title as keyof typeof monitoringEnglish;
   assert.equal(monitoringEnglish[dpRankLabel], 'DP rank');
+});
+
+test('non-MindIE-Motor routers enable router timing while KV Conductor sampled_at 0 renders unknown and observation notes localize new metrics', () => {
+  prepare(true);
+  context.model.data.pd_running_plan = {
+    roles: { router: { backend: 'vLLM Router' }, 'kv-conductor': {} }
+  };
+  Object.assign(context.runtime.data.metrics, {
+    router_endpoint_inflight: absent(),
+    router_endpoint_load: absent(),
+    kv_conductor_index_blocks: absent()
+  });
+  context.kvConductor.data = {
+    model_id: 1,
+    instances: [
+      {
+        instance_id: 8,
+        instance_name: 'conductor-zero',
+        health: 'unknown',
+        status: 'unavailable',
+        sampled_at: 0,
+        registered_prefills: null,
+        registered_dp: null,
+        index_blocks: null,
+        publishers: []
+      }
+    ]
+  };
+  openSections = ['kv-conductor'];
+  const html = renderToStaticMarkup(createElement(MonitoringTab));
+  assert.equal(pdProps.showRouterTiming, true);
+  assert.match(html, /modelMonitoring\.unknown/);
+  assert.doesNotMatch(html, /1970/);
+  const notes = popovers.find((props) => props['data-observation-notes']);
+  assert.ok(notes);
+  const content = renderToStaticMarkup(notes.content);
+  assert.match(content, /modelMonitoring\.pd\.routerInflight/);
+  assert.match(content, /modelMonitoring\.pd\.routerLoad/);
+  assert.match(content, /modelMonitoring\.kvConductor\.indexBlocks/);
+  assert.doesNotMatch(
+    content,
+    /modelMonitoring\.metric\.(router_endpoint_inflight|router_endpoint_load|kv_conductor_index_blocks)/
+  );
 });

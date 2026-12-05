@@ -42,6 +42,7 @@ import {
   officialVLLMRouter
 } from '../utils/pd-role-backends';
 import EnvsOverridePopover from './envs-override-popover';
+import { findBackendOption } from './find-backend-option';
 import RouterCommandHelp from './router-command-help';
 import useRouterCommandHelp from './use-router-command-help';
 
@@ -160,9 +161,10 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
     form,
     preserve: true
   });
+  const isRouterRole =
+    canInherit && form.getFieldValue(path('name')) === 'router';
   const selectedOfficialRouter =
-    canInherit &&
-    form.getFieldValue(path('name')) === 'router' &&
+    isRouterRole &&
     isOfficialVLLMRouter({
       backend: ownBackend,
       image_name: imageName,
@@ -192,26 +194,28 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
   const isInherited = canInherit && !hasOverrides;
   const backend =
     canInherit && !isInherited ? (ownBackend ?? parentBackend) : ownBackend;
-  const sglangFamily = routerFamilies
-    ? flatBackendOptions.find(
-        (option) =>
-          option.value === sglangRouterFamily && option.router_programs
-      )
-    : undefined;
+  const sglangFamily =
+    routerFamilies || isRouterRole
+      ? flatBackendOptions.find(
+          (option) =>
+            option.value === sglangRouterFamily && option.router_programs
+        )
+      : undefined;
   const usesSGLangFamily =
     !!sglangFamily &&
     (ownBackend === sglangRouterFamily || isSGLangRouterProgram(ownBackend));
   const familyVersions = sglangRouterVersionOptions(
     sglangFamily?.router_programs ?? [],
-    routerFamilies ?? [],
+    routerFamilies ??
+      (sglangFamily?.router_programs?.map((program) => program.backend_name) ??
+        []),
     usesSGLangFamily && isSGLangRouterProgram(ownBackend)
       ? { backend: ownBackend, version: backendVersion || null }
       : undefined
   );
   const autoVersionLabel = intl.formatMessage({ id: 'common.options.auto' });
-  const isRouterBackend = flatBackendOptions.some(
-    (item) => item.value === backend && item.backend_kind === 'router'
-  );
+  const selectedBackendOption = findBackendOption(flatBackendOptions, backend);
+  const isRouterBackend = selectedBackendOption?.backend_kind === 'router';
   const showBackendDetails =
     !isInherited &&
     !selectedOfficialRouter &&
@@ -323,9 +327,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       };
     }
 
-    const selectedBackend = flatBackendOptions.find(
-      (item) => item.value === backend
-    );
+    const selectedBackend = findBackendOption(flatBackendOptions, backend);
 
     const versions = (selectedBackend?.versions || []).filter(
       (item) =>
@@ -417,6 +419,9 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
               : (form.getFieldValue(field) ?? null)
           );
         });
+        if (namePrefix) {
+          form.setFieldValue(path('default_suppressions'), undefined);
+        }
         notifyValuesChange({});
         return;
       }
@@ -437,6 +442,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       form.setFieldValue(path('backend_version'), null);
       form.setFieldValue(path('image_name'), null);
       form.setFieldValue(path('run_command'), null);
+      form.setFieldValue(path('default_suppressions'), undefined);
       if (!routerFamilies) {
         form.setFieldValue(
           path('backend_parameters'),
@@ -470,6 +476,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       for (const [field, setting] of Object.entries(officialVLLMRouter)) {
         form.setFieldValue(path(field), setting);
       }
+      form.setFieldValue(path('default_suppressions'), undefined);
       form.setFieldValue(path('overrides', OverrideGroupMap.Backend), true);
       notifyValuesChange({});
       return;
@@ -498,6 +505,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       form.setFieldValue(path('backend'), selectedBackend);
       form.setFieldValue(path('image_name'), null);
       form.setFieldValue(path('run_command'), null);
+      form.setFieldValue(path('default_suppressions'), undefined);
     }
     setImageModePicked(false);
     notifyValuesChange({});
@@ -583,7 +591,9 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
             )
           }))
           .filter((group) => group.options.length)
-      : backendOptions;
+      : isRouterRole
+        ? (routerBackendOptions ?? backendOptions)
+        : backendOptions;
     const options = groups.length === 1 ? [...groups[0].options] : groups;
     return canInherit
       ? [
@@ -611,6 +621,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
     catalogHasVLLMRouter,
     canInherit,
     inheritLabel,
+    isRouterRole,
     offerOfficialRouter,
     officialRouterLabel,
     ownBackend,

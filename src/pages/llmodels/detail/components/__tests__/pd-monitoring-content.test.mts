@@ -1029,7 +1029,7 @@ test('SGLang native unsupported processing phases are omitted without substituti
   }
 });
 
-test('Motor Router duration is scoped to Router and does not replace service experience', () => {
+test('Router duration is scoped to Router and does not replace service experience', () => {
   const { specs } = render({ showRouterTiming: true });
   const timing = specs.find(
     (spec) => spec.key === 'router-router_request_duration'

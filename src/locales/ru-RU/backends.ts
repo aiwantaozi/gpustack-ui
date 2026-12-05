@@ -6,10 +6,6 @@ export default {
     'GPUStack определяет возможности маршрутизатора по рецепту развертывания и фактическому образу.',
   'backend.router.portCount':
     'Укажите положительное число портов или одну переменную шаблона.',
-  'backend.kvConductor.only': 'Доступен для роли KV Conductor',
-  'backend.kvConductor.platform': 'Платформа образа KV Conductor',
-  'backend.kvConductor.platform.tips':
-    'Укажите платформу CPU-бэкенда, реализующего протокол Motor KV Conductor.',
   'backend.router.only': 'Доступен для роли Router в PD',
   'backend.router.runnerImage': 'Поставляется в составе Runner',
   'backend.router.noRunnerVersion':
@@ -25,8 +21,24 @@ export default {
   'backend.router.declared':
     'Совместимость заявлена автором, проверка не проводилась',
   'backend.router.capabilities': 'Заявленные возможности',
-  'backends.title': 'Бэкенды инференса',
+  'backend.kvConductor.title': 'KV Conductor',
+  'backend.kvConductor.bundled': 'Встроенный компаньон',
+  'backend.kvConductor.summaryNote':
+    'KV Conductor поставляется в составе MindIE-Motor и по умолчанию использует тот же образ контейнера. Образ, точку входа и параметры можно переопределить для пользовательской версии ниже или при развёртывании.',
+  'backend.kvConductor.customNote':
+    'Необязательные переопределения для сопутствующего сервиса KV Conductor в MindIE-Motor. Оставьте пустым, чтобы наследовать образ MindIE-Motor и встроенные значения по умолчанию.',
+  'backend.kvConductor.imageName': 'Образ KV Conductor',
+  'backend.kvConductor.imagePlaceholder':
+    'По умолчанию: наследовать образ MindIE-Motor',
+  'backend.kvConductor.defaultParams': 'Параметры по умолчанию',
+  'backends.title': 'Бэкенды',
+  'backend.tab.engines': 'Движки инференса',
+  'backend.tab.routers': 'PD-маршрутизаторы',
   'backend.button.add': 'Добавить бэкенд',
+  'backend.button.addEngine': 'Добавить движок',
+  'backend.button.editEngine': 'Редактировать движок',
+  'backend.button.addRouter': 'Добавить PD-маршрутизатор',
+  'backend.button.editRouter': 'Редактировать PD-маршрутизатор',
   'backend.button.marketplace': 'Маркетплейс',
   'backend.button.browseMarketplace': 'Открыть маркетплейс',
   'backend.button.edit': 'Редактировать бэкенд',

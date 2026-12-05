@@ -6,10 +6,6 @@ export default {
     'GPUStack determines Router capabilities from the deployment recipe and the actual image.',
   'backend.router.portCount':
     'Use a positive port count or a single template variable.',
-  'backend.kvConductor.only': 'Available for the KV Conductor role',
-  'backend.kvConductor.platform': 'KV Conductor image platform',
-  'backend.kvConductor.platform.tips':
-    'Set a platform for a CPU backend that implements the Motor KV Conductor protocol.',
   'backend.router.only': 'Available for the PD Router role',
   'backend.router.runnerImage': 'Bundled with Runner',
   'backend.router.noRunnerVersion':
@@ -24,8 +20,23 @@ export default {
   'backend.router.upstream': 'Upstream Version',
   'backend.router.declared': 'Author-declared compatibility, unverified',
   'backend.router.capabilities': 'Declared Capabilities',
-  'backends.title': 'Inference Backends',
+  'backend.kvConductor.title': 'KV Conductor',
+  'backend.kvConductor.bundled': 'Bundled Companion',
+  'backend.kvConductor.summaryNote':
+    'KV Conductor is bundled with MindIE-Motor and shares its container image by default. You can override its image, entrypoint, or parameters per custom version below or per deployment.',
+  'backend.kvConductor.customNote':
+    'Optional overrides for the MindIE-Motor KV Conductor companion service. Leave blank to inherit the MindIE-Motor image and built-in defaults.',
+  'backend.kvConductor.imageName': 'KV Conductor Image',
+  'backend.kvConductor.imagePlaceholder': 'Default: inherit MindIE-Motor image',
+  'backend.kvConductor.defaultParams': 'Default Parameters',
+  'backends.title': 'Backends',
+  'backend.tab.engines': 'Inference Engines',
+  'backend.tab.routers': 'PD Routers',
   'backend.button.add': 'Add Backend',
+  'backend.button.addEngine': 'Add Engine',
+  'backend.button.editEngine': 'Edit Engine',
+  'backend.button.addRouter': 'Add PD Router',
+  'backend.button.editRouter': 'Edit PD Router',
   'backend.button.marketplace': 'Marketplace',
   'backend.button.browseMarketplace': 'Browse Marketplace',
   'backend.button.edit': 'Edit Backend',

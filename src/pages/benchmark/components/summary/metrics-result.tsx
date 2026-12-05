@@ -7,7 +7,10 @@ import { round } from 'lodash';
 import React, { useId, useState } from 'react';
 import { loadAxisLabelId } from '../../config';
 import { useDetailContext } from '../../config/detail-context';
-import type { BenchmarkRequestModalities } from '../../config/detail-types';
+import type {
+  BenchmarkModalityStats,
+  BenchmarkRequestModalities
+} from '../../config/detail-types';
 import { IMAGE_DATASET } from '../../config/image-dataset';
 import { requestAccounting } from '../../utils/request-accounting';
 import { recordedNumber } from '../../utils/stage-detail-metrics';
@@ -96,7 +99,18 @@ const MetricsResult: React.FC<{ data?: any }> = (props) => {
     aggregate?.raw_metrics?.benchmarks?.[0] ?? aggregate?.raw_metrics;
   const modalities: BenchmarkRequestModalities | undefined =
     benchmark?.request_modalities;
-  const observed = modality === 'all' ? undefined : modalities?.[modality];
+  const rawImageRequests = recordedNumber(modalities?.image?.request_total);
+  const rawTextRequests = recordedNumber(modalities?.text?.request_total);
+  const hasRecordedModality =
+    modalities != null &&
+    (rawImageRequests != null || rawTextRequests != null);
+  const observed: BenchmarkModalityStats | undefined =
+    modality === 'all'
+      ? undefined
+      : (modalities?.[modality] ??
+        (hasRecordedModality
+          ? { request_total: 0, request_successful: 0 }
+          : undefined));
   const data = modality === 'all' ? aggregate : observed;
   const {
     successful: success,
@@ -121,8 +135,12 @@ const MetricsResult: React.FC<{ data?: any }> = (props) => {
   const measuredImageSeed = showModality
     ? recordedNumber(benchmark?.image_workload?.seed)
     : null;
-  const imageRequests = recordedNumber(modalities?.image?.request_total);
-  const textRequests = recordedNumber(modalities?.text?.request_total);
+  const imageRequests =
+    rawImageRequests ??
+    (hasRecordedModality && modalities?.image == null ? 0 : null);
+  const textRequests =
+    rawTextRequests ??
+    (hasRecordedModality && modalities?.text == null ? 0 : null);
   const textOnlyStage =
     showModality &&
     imageRequests === 0 &&

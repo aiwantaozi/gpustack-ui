@@ -27,6 +27,9 @@ export default {
   'models.form.pd.preview.conductorAbsent': 'なし',
   'models.form.pd.preview.detailsTitle': 'PD プランの詳細',
   'models.form.pd.preview.runtime': '実行構成',
+  'models.form.pd.preview.launchCommand': '起動コマンドのプレビュー',
+  'models.form.pd.preview.launchCommandNote':
+    'IP、ポート、モデルパス、およびスケジューリング時に決定される並列度は起動時に自動設定されるため、ここでは省略されます。',
   'models.form.pd.preview.checks': '互換性チェック',
   'models.form.pd.preview.sameChecks': '選択したプランと同じチェック結果です。',
   'models.form.pd.preview.alternatives': '他の候補',
@@ -39,6 +42,14 @@ export default {
     'Prefill イメージには、KV イベントの公開と購読アドレスの提供が必要です。Prefill タブで両方に対応するイメージを選択してください。',
   'models.form.pd.preview.kvEventsHelp':
     '有効にする前に、Router の変更と追加サービスを確認できます。',
+  'models.form.pd.preview.kvEventsProposalRouterAndConductor':
+    '現在の {fromRouter} はこの環境で KV イベントルーティングに対応していません。確定すると、Router が {toRouter} に切り替わり、Prefill キャッシュの位置を記録するための KV Conductor サービスが追加されます。',
+  'models.form.pd.preview.kvEventsProposalRouterSwitch':
+    '現在の {fromRouter} はこの環境で KV イベントルーティングに対応していません。確定すると、Router が {toRouter} に切り替わります。',
+  'models.form.pd.preview.kvEventsProposalConductorOnly':
+    'KV イベントルーティングを有効にすると、Prefill キャッシュの位置を記録するための KV Conductor サービスが追加されます。',
+  'models.form.pd.preview.kvEventsProposalRouterVersion':
+    'KV イベントルーティングを有効にすると、Router は互換性のあるバージョンに自動更新されます。',
   'models.form.pd.preview.relatedTests': '関連する検証',
   'models.form.pd.preview.relatedTestFailed': '検証失敗',
   'models.form.pd.bindingRequired':
@@ -46,9 +57,18 @@ export default {
   'models.form.pd.recipeDefault': 'レシピ',
   'models.form.pd.backendDefault': 'バックエンドの既定値',
   'models.form.pd.userValue': 'ユーザーによる上書き',
+  'models.form.pd.preview.title': '構成評価',
   'models.form.pd.preview.satisfied': '互換性あり',
+  'models.form.pd.preview.reviewWarning': 'リスクあり・構成を確認してください',
+  'models.form.pd.preview.unresolvable': '構成を生成できません',
   'models.form.pd.preview.mismatch': '構成が競合',
   'models.form.pd.preview.needs_confirmation': '要確認',
+  'models.form.pd.preview.versionUnconfirmed':
+    'カスタムイメージが使用されており、互換性に問題がある可能性があります。構成を確認してください。',
+  'models.form.pd.preview.versionUnverifiedRange':
+    '選択したバージョンは検証済み範囲外のため、互換性に問題がある可能性があります。構成を確認してください。',
+  'models.form.pd.preview.sglangEventsEngineUnverified':
+    'SGLang の KV イベントルーティングは公式の SGLang Runner イメージでのみ検証されています。構成を確認してください。',
   'models.form.roles.encoder': 'Encoder',
   'models.form.pd.backendCommand': 'バックエンドコマンド',
   'models.form.pd.platformBinding': 'プラットフォームバインド',
@@ -79,6 +99,12 @@ export default {
   'models.form.roles.conductor.startOrder': '起動順序',
   'models.form.roles.conductor.description':
     'GPUStack はこのサービスを CPU で実行し、MindIE-Motor 用に Prefill の KV キャッシュの場所を記録します。',
+  'models.form.roles.conductor.imageSource': 'イメージソース',
+  'models.form.roles.conductor.imageAuto':
+    'MindIE-Motor イメージを使用（自動）',
+  'models.form.roles.conductor.imageAutoHint':
+    'MindIE-Motor のイメージを自動的に共有します。',
+  'models.form.roles.conductor.customImage': 'カスタムイメージ',
   'models.instance.workloads.state.pending': '待機中',
   'models.instance.workloads.state.running': '実行中',
   'models.instance.workloads.state.stopped': '停止済み',
@@ -347,7 +373,7 @@ export default {
   'models.form.restart.onerror.tips':
     'エラーが発生した場合、自動的に再起動を試みます。',
   'models.form.check.params': '設定を確認中...',
-  'models.form.check.pdResourceEstimate': 'PD のリソース見積もり',
+  'models.form.check.pdResourceEstimate': 'リソース見積もり',
   'models.form.check.passed': '互換性チェックに合格しました',
   'models.form.check.claims':
     'このモデルには約{vram}のVRAMと{ram}のメモリが必要です。',

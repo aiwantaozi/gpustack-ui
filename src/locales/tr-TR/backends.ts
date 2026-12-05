@@ -6,10 +6,6 @@ export default {
     'GPUStack, yönlendirici yeteneklerini dağıtım tarifi ve kullanılan imaj üzerinden belirler.',
   'backend.router.portCount':
     'Pozitif bir port sayısı veya tek bir şablon değişkeni kullanın.',
-  'backend.kvConductor.only': 'KV Conductor rolü için kullanılabilir',
-  'backend.kvConductor.platform': 'KV Conductor görüntü platformu',
-  'backend.kvConductor.platform.tips':
-    'Motor KV Conductor protokolünü uygulayan CPU arka ucu için görüntü platformunu seçin.',
   'backend.router.only': 'PD dağıtımında Router rolü için kullanılabilir',
   'backend.router.runnerImage': 'Runner ile birlikte gelir',
   'backend.router.noRunnerVersion':
@@ -25,8 +21,24 @@ export default {
   'backend.router.declared':
     'Yazar tarafından beyan edilen uyumluluk doğrulanmadı',
   'backend.router.capabilities': 'Beyan Edilen Yetenekler',
-  'backends.title': 'Çıkarım Altyapıları',
+  'backend.kvConductor.title': 'KV Conductor',
+  'backend.kvConductor.bundled': 'Birlikte Gelen Eşlikçi',
+  'backend.kvConductor.summaryNote':
+    'KV Conductor, MindIE-Motor ile birlikte gelir ve varsayılan olarak aynı konteyner imajını paylaşır. İmaj, giriş noktası veya parametreleri aşağıdaki özel sürümlerde ya da dağıtım başına geçersiz kılabilirsiniz.',
+  'backend.kvConductor.customNote':
+    'MindIE-Motor KV Conductor eşlikçi servisi için isteğe bağlı geçersiz kılmalar. MindIE-Motor imajını ve yerleşik varsayılanları devralmak için boş bırakın.',
+  'backend.kvConductor.imageName': 'KV Conductor İmajı',
+  'backend.kvConductor.imagePlaceholder':
+    'Varsayılan: MindIE-Motor imajını devral',
+  'backend.kvConductor.defaultParams': 'Varsayılan Parametreler',
+  'backends.title': 'Altyapılar',
+  'backend.tab.engines': 'Çıkarım Motorları',
+  'backend.tab.routers': 'PD Yönlendiriciler',
   'backend.button.add': 'Altyapı Ekle',
+  'backend.button.addEngine': 'Motor Ekle',
+  'backend.button.editEngine': 'Motoru Düzenle',
+  'backend.button.addRouter': 'PD Yönlendirici Ekle',
+  'backend.button.editRouter': 'PD Yönlendiriciyi Düzenle',
   'backend.button.marketplace': 'Pazaryeri',
   'backend.button.browseMarketplace': 'Pazaryerini Keşfet',
   'backend.button.edit': 'Altyapıyı Düzenle',

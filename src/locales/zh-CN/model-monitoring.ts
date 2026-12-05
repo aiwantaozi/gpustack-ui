@@ -74,6 +74,8 @@ export default {
     '分位数超出采样量程，精确曲线不可用。',
   'modelMonitoring.state.histogram_bounds_unavailable':
     '部分分位数暂时无法验证量程，请重试查询。',
+  'modelMonitoring.state.histogram_first_bucket_unresolved':
+    '分位数落在首个直方图桶内，精确曲线不可用。',
 
   'modelMonitoring.state.no_gateway_samples': '所选时段暂无网关请求样本。',
   'modelMonitoring.state.gateway_bypassed':

@@ -79,6 +79,8 @@ export default {
     'Yüzdelikler histogram aralığını aşıyor; kesin eğri kullanılamıyor.',
   'modelMonitoring.state.histogram_bounds_unavailable':
     'Bazı yüzdelik sınırları doğrulanamadı. Sorguyu yeniden deneyin.',
+  'modelMonitoring.state.histogram_first_bucket_unresolved':
+    'Yüzdelikler ilk histogram kovasına düşüyor; kesin eğri kullanılamıyor.',
 
   'modelMonitoring.state.no_gateway_samples':
     'Seçilen aralıkta ağ geçidi istek örneği yok.',

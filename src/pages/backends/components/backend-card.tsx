@@ -25,7 +25,10 @@ import {
   TagColorMap
 } from '../config';
 import { backendDisplayName, isBuiltInRouter } from '../config/backend-kind';
-import { sglangRouterProgramLabel } from '../config/sglang-router';
+import {
+  buildBackendCardActions,
+  deletableRouterPrograms
+} from '../config/router-management';
 import { ListItem } from '../config/types';
 const StyledCard = styled(TemplateCard)`
   &:hover {
@@ -175,7 +178,6 @@ const BackendCard: React.FC<BackendCardProps> = ({
 }) => {
   const intl = useIntl();
   const routerOnly = isBuiltInRouter(data);
-  const conductorOnly = data.backend_kind === 'kv-conductor';
 
   const handleOnSelect = (item: any) => {
     const [action, program] = item.key.split('/');
@@ -192,19 +194,7 @@ const BackendCard: React.FC<BackendCardProps> = ({
   };
 
   const actions = useMemo(() => {
-    return backendActions
-      .filter((item) => !item.show || item.show(data))
-      .map((item) =>
-        data.router_programs?.length
-          ? {
-              ...item,
-              children: data.router_programs.map(({ backend_name }) => ({
-                key: `${item.key}/${backend_name}`,
-                label: sglangRouterProgramLabel(backend_name)
-              }))
-            }
-          : item
-      );
+    return buildBackendCardActions(backendActions, data);
   }, [data]);
 
   const handleonClickAction = (e: React.MouseEvent) => {
@@ -260,10 +250,14 @@ const BackendCard: React.FC<BackendCardProps> = ({
     const source = data.is_built_in
       ? BackendSourceLabelMap[BackendSourceValueMap.BUILTIN] || ''
       : BackendSourceLabelMap[data.backend_source] || '';
+    const ownerPrincipalId =
+      data.owner_principal_id ??
+      deletableRouterPrograms(data)[0]?.owner_principal_id ??
+      null;
     const ownerTag = (
       <PluginExtraFields
         name="BackendOwnerTag"
-        context={{ ownerPrincipalId: data.owner_principal_id }}
+        context={{ ownerPrincipalId }}
       />
     );
     if (!source) {
@@ -347,8 +341,6 @@ const BackendCard: React.FC<BackendCardProps> = ({
         </CardName>
         {routerOnly ? (
           <span>{intl.formatMessage({ id: 'backend.router.only' })}</span>
-        ) : conductorOnly ? (
-          <span>{intl.formatMessage({ id: 'backend.kvConductor.only' })}</span>
         ) : (
           renderFrameworks()
         )}

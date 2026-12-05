@@ -3,40 +3,37 @@ import { PageActionType } from '@/config/types';
 import useUserSettings from '@/hooks/use-user-settings';
 import { YamlEditor } from '@gpustack/core-ui/yaml-editor';
 import { useIntl } from '@umijs/max';
-import { pick } from 'lodash';
 import React, {
   forwardRef,
   useImperativeHandle,
   useRef,
   useState
 } from 'react';
-import { BackendSourceValueMap, yaml2Json, yamlTemplate } from '../config';
+import {
+  BackendSourceValueMap,
+  routerYamlTemplate,
+  yaml2Json,
+  yamlTemplate
+} from '../config';
+import type { BackendKind } from '../config/backend-kind';
 import { routerBackendEditFields } from '../config/router-management';
-import { backendYamlSchema } from '../config/schema/backend-yaml';
+import {
+  backendYamlSchema,
+  communityYamlSchema,
+  routerYamlSchema
+} from '../config/schema/backend-yaml';
 import createSchema from '../config/schema/create.json';
 import updateBuiltinSchema from '../config/schema/update-builtin.json';
 import udpateCustomSchema from '../config/schema/update-custom.json';
 
 const builtinSchema = backendYamlSchema(updateBuiltinSchema);
+const customSchema = backendYamlSchema(udpateCustomSchema);
 const schemas = {
   create: backendYamlSchema(createSchema),
   builtin: builtinSchema,
-  router: {
-    ...builtinSchema,
-    properties: {
-      ...pick(builtinSchema.properties, routerBackendEditFields),
-      backend_name: { type: 'string' },
-      default_backend_param: {
-        ...builtinSchema.properties.default_backend_param,
-        type: ['array', 'null']
-      },
-      default_env: {
-        ...builtinSchema.properties.default_env,
-        type: ['object', 'null']
-      }
-    }
-  },
-  custom: backendYamlSchema(udpateCustomSchema)
+  community: communityYamlSchema(customSchema, builtinSchema),
+  router: routerYamlSchema(builtinSchema, routerBackendEditFields),
+  custom: customSchema
 };
 
 interface ImportYAMLProps {
@@ -45,6 +42,7 @@ interface ImportYAMLProps {
     action: PageActionType;
     backendSource: string;
     builtInRouter?: boolean;
+    backendKind?: BackendKind;
   };
   height?: string | number;
   content?: string;
@@ -56,8 +54,11 @@ const ImportYAML: React.FC<ImportYAMLProps> = forwardRef(
     const intl = useIntl();
     const { isDarkTheme } = useUserSettings();
     const editorRef = useRef<any>(null);
+    const defaultCreateTemplate =
+      actionStatus.backendKind === 'router' ? routerYamlTemplate : yamlTemplate;
     const [fileContent, setFileContent] = useState<string>(
-      content || (actionStatus.action === PageAction.CREATE ? yamlTemplate : '')
+      content ||
+        (actionStatus.action === PageAction.CREATE ? defaultCreateTemplate : '')
     );
     const [error, setError] = useState<string>('');
 
@@ -86,7 +87,8 @@ const ImportYAML: React.FC<ImportYAMLProps> = forwardRef(
         const exsistingVersions = Object.keys(jsonData.version_configs || {});
         // Check backend version rules
         if (
-          actionStatus.backendSource === BackendSourceValueMap.BUILTIN &&
+          (actionStatus.backendSource === BackendSourceValueMap.BUILTIN ||
+            actionStatus.backendSource === BackendSourceValueMap.COMMUNITY) &&
           exsistingVersions.some((version) => !version.endsWith('-custom'))
         ) {
           setError(intl.formatMessage({ id: 'backend.version.no.tips' }));
@@ -157,7 +159,9 @@ const ImportYAML: React.FC<ImportYAMLProps> = forwardRef(
               ? schemas.router
               : actionStatus.backendSource === BackendSourceValueMap.BUILTIN
                 ? schemas.builtin
-                : schemas.custom
+                : actionStatus.backendSource === BackendSourceValueMap.COMMUNITY
+                  ? schemas.community
+                  : schemas.custom
         }
       ></YamlEditor>
     );

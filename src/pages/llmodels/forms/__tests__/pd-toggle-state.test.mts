@@ -9,7 +9,17 @@ import type { RoleFormItem } from '../../config/types';
 const passChildren = ({ children }: any) =>
   createElement(Fragment, null, children);
 const empty = () => null;
-const ScrollSpyTabs = forwardRef((props: any, _ref) => passChildren(props));
+let scrollTarget: string | undefined;
+const ScrollSpyTabs = forwardRef((props: any, ref: any) => {
+  if (ref && typeof ref === 'object') {
+    ref.current = {
+      handleTargetChange: (target: string) => {
+        scrollTarget = target;
+      }
+    };
+  }
+  return passChildren(props);
+});
 const InputField = ({ value }: any) =>
   createElement('span', null, String(value ?? ''));
 const modes = [
@@ -31,6 +41,7 @@ const defaultResolution = async () => ({
 let resolveMode = defaultResolution;
 let enablePreviewCommit = false;
 let uncommittablePreview = false;
+let customRecipeCatalog: any[] | undefined;
 let lastPreviewDraft: any;
 const previewCommitContext = {
   expected_saved_revision: null,
@@ -80,14 +91,16 @@ mock.module('@umijs/max', {
       if (!enablePreviewCommit) throw { response: { status: 404 } };
       if (path === '/pd-recipes') {
         return {
-          items: modes.flatMap(({ name }) =>
-            ['pd', 'epd'].map((topology) => ({
-              mode: name,
-              topology,
-              router: 'vLLM Router',
-              revisions: [{ revision: 1, status: 'active' }]
-            }))
-          )
+          items:
+            customRecipeCatalog ??
+            modes.flatMap(({ name }) =>
+              ['pd', 'epd'].map((topology) => ({
+                mode: name,
+                topology,
+                router: 'vLLM Router',
+                revisions: [{ revision: 1, status: 'active' }]
+              }))
+            )
         };
       }
       if (path === '/pd-deployments/resolve') {
@@ -358,12 +371,23 @@ const renderForm = async (
   catalog = false,
   env?: Record<string, string>,
   options?: {
+    modelId?: number;
+    pdPlanRequired?: boolean;
     deploymentReplicas?: number;
     legacyPDRecipe?: boolean;
     startAfterPreview?: boolean;
     speculativeConfig?: Record<string, unknown>;
+    extendedKVCache?: Record<string, unknown>;
+    backendParameters?: string[];
+    workerSelector?: Record<string, string>;
     roles?: RoleFormItem[];
-    disaggregation?: { mode: string; features: string[] };
+    disaggregation?: {
+      mode: string;
+      vendor?: string;
+      topology?: 'pd' | 'epd';
+      recipe_revision?: number | null;
+      features?: string[];
+    };
     extraInitialValues?: Record<string, any>;
   }
 ) => {
@@ -388,6 +412,8 @@ const renderForm = async (
               local_path: '/models/fixture',
               name: 'model',
               env,
+              backend_parameters: options?.backendParameters,
+              worker_selector: options?.workerSelector,
               roles: options?.roles ?? (savedPD ? createDefaultRoles() : null),
               disaggregation: savedPD
                 ? (options?.disaggregation ?? {
@@ -396,14 +422,15 @@ const renderForm = async (
                   })
                 : null,
               speculative_config: options?.speculativeConfig,
-              extended_kv_cache: savedPD
-                ? { enabled: false }
-                : clone(ordinaryCache),
+              extended_kv_cache:
+                options?.extendedKVCache ??
+                (savedPD ? { enabled: false } : clone(ordinaryCache)),
               ...options?.extraInitialValues
             },
         source: 'local_path',
         action: catalog ? 'create' : 'edit',
-        modelId: options?.legacyPDRecipe ? 42 : undefined,
+        modelId: options?.modelId ?? (options?.legacyPDRecipe ? 42 : undefined),
+        pdPlanRequired: options?.pdPlanRequired,
         deploymentReplicas: options?.deploymentReplicas,
         legacyPDRecipe: options?.legacyPDRecipe,
         startAfterPreview: options?.startAfterPreview,
@@ -1527,5 +1554,169 @@ test('E/P/D selects Encoder on entry and preserves subsequent role choices', asy
     assert.match(selectedRole() || '', /\.encoder/);
   } finally {
     await form.unmount();
+  }
+});
+
+test('disabling PD on an existing versioned PD deployment saves without bindingRequired block', async () => {
+  enablePreviewCommit = true;
+  const form = await renderForm(true, false, undefined, {
+    modelId: 42,
+    pdPlanRequired: true,
+    disaggregation: {
+      mode: 'vllm-nixl',
+      topology: 'epd',
+      recipe_revision: 2,
+      features: ['kv_event_routing']
+    }
+  });
+  try {
+    await form.toggle();
+    const payload = await form.submit();
+    assert.equal(payload.roles, null);
+    assert.equal(payload.disaggregation, null);
+    assert.equal(payload.pd_plan_commit, undefined);
+    assert.equal(form.rejected.mock.callCount(), 0);
+  } finally {
+    await form.unmount();
+    enablePreviewCommit = false;
+  }
+});
+
+test('converting an ordinary model to PD explicitly clears model-level backend_parameters and worker_selector', async () => {
+  const form = await renderForm(false, false, undefined, {
+    backendParameters: ['--max-model-len=4096'],
+    workerSelector: { rack: 'a1' }
+  });
+  try {
+    await form.toggle();
+    const pdPayload = await form.submit();
+    assert.deepEqual(pdPayload.backend_parameters, []);
+    assert.deepEqual(pdPayload.worker_selector, {});
+
+    await form.toggle();
+    const restoredPayload = await form.submit();
+    assert.deepEqual(restoredPayload.backend_parameters, [
+      '--max-model-len=4096'
+    ]);
+    assert.deepEqual(restoredPayload.worker_selector, { rack: 'a1' });
+  } finally {
+    await form.unmount();
+  }
+});
+
+test('E/P/D preview and Save disable model-level extended_kv_cache on Encoder', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  enablePreviewCommit = true;
+  lastPreviewDraft = undefined;
+  const form = await renderForm(true, false, undefined, {
+    extendedKVCache: clone(ordinaryCache)
+  });
+  try {
+    await act(async () => {
+      const instance = form.ref.current.form;
+      instance.setFieldValue(['disaggregation', 'topology'], 'epd');
+      instance.setFieldValue(
+        'roles',
+        rolesForTopology(instance.getFieldValue('roles'), 'epd')
+      );
+    });
+    await act(async () => context.mock.timers.tick(250));
+    assert.deepEqual(
+      lastPreviewDraft.deployment.roles.find(
+        (role: any) => role.name === 'encoder'
+      ).extended_kv_cache,
+      { enabled: false }
+    );
+    const saved = await form.submit();
+    assert.deepEqual(
+      saved.roles.find((role: any) => role.name === 'encoder')
+        .extended_kv_cache,
+      { enabled: false }
+    );
+  } finally {
+    await form.unmount();
+    enablePreviewCommit = false;
+    lastPreviewDraft = undefined;
+  }
+});
+
+test('switching disaggregation mode clears stale revision, features, and unsupported E/P/D encoder', async () => {
+  enablePreviewCommit = true;
+  customRecipeCatalog = [
+    {
+      mode: 'vllm-nixl',
+      topology: 'pd',
+      router: 'vLLM Router',
+      revisions: [
+        { revision: 2, status: 'active', features: { kv_event_routing: {} } }
+      ]
+    },
+    {
+      mode: 'vllm-nixl',
+      topology: 'epd',
+      router: 'vLLM Router',
+      revisions: [{ revision: 2, status: 'active', features: {} }]
+    },
+    {
+      mode: 'vllm-mooncake',
+      topology: 'pd',
+      router: 'vLLM Router',
+      revisions: [{ revision: 1, status: 'active', features: {} }]
+    }
+  ];
+  const form = await renderForm(true, false, undefined, {
+    disaggregation: {
+      mode: 'vllm-nixl',
+      topology: 'epd',
+      recipe_revision: 2,
+      features: ['kv_event_routing']
+    },
+    roles: rolesForTopology(createDefaultRoles(), 'epd')
+  });
+  try {
+    const modeSelect = document.querySelector<HTMLSelectElement>(
+      'select[aria-label="models.form.pd.mode"]'
+    )!;
+    await act(async () => {
+      modeSelect.value = 'vllm-mooncake';
+      modeSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    assert.equal(form.values().disaggregation.mode, 'vllm-mooncake');
+    assert.equal(form.values().disaggregation.recipe_revision, null);
+    assert.equal(form.values().disaggregation.topology, 'pd');
+    assert.deepEqual(form.values().disaggregation.features, []);
+    assert.equal(
+      form.values().roles.some(({ name }: any) => name === 'encoder'),
+      false
+    );
+  } finally {
+    await form.unmount();
+    enablePreviewCommit = false;
+    customRecipeCatalog = undefined;
+  }
+});
+
+test('validation failure on disaggregation scrolls to the PD section', async () => {
+  scrollTarget = undefined;
+  resolveMode = async () => ({
+    mode: '',
+    vendor: '',
+    candidate_vendors: [],
+    cluster_vendors: [],
+    options: []
+  });
+  const form = await renderForm(true, false, undefined, {
+    disaggregation: { mode: '' }
+  });
+  try {
+    await act(async () => {
+      form.ref.current.submit();
+    });
+    assert.equal(scrollTarget, 'pd');
+    assert.equal(form.rejected.mock.callCount(), 1);
+  } finally {
+    await form.unmount();
+    resolveMode = defaultResolution;
+    scrollTarget = undefined;
   }
 });

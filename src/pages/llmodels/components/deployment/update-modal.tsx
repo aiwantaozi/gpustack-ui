@@ -70,6 +70,8 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
   const submitAnyway = useRef<boolean>(false);
   const originFormData = useRef<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const [pdEvaluationContainer, setPDEvaluationContainer] =
+    useState<HTMLDivElement | null>(null);
   const submitloadingRef = useRef<boolean>(false);
 
   const setOriginalFormData = () => {
@@ -316,19 +318,22 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
         }}
         footer={
           <>
-            {realAction === PageAction.EDIT && (
-              <CompatibilityAlert
-                showClose={false}
-                onClose={() => {
-                  setWarningStatus({
-                    show: false,
-                    message: ''
-                  });
-                }}
-                warningStatus={warningStatus}
-                contentStyle={{ paddingInline: 0 }}
-              ></CompatibilityAlert>
-            )}
+            <div style={{ maxHeight: '35vh', overflowY: 'auto' }}>
+              <div ref={setPDEvaluationContainer} />
+              {realAction === PageAction.EDIT && (
+                <CompatibilityAlert
+                  showClose={false}
+                  onClose={() => {
+                    setWarningStatus({
+                      show: false,
+                      message: ''
+                    });
+                  }}
+                  warningStatus={warningStatus}
+                  contentStyle={{ paddingInline: 0 }}
+                ></CompatibilityAlert>
+              )}
+            </div>
             <ModalFooter
               style={ModalFooterStyle}
               onCancel={onCancel}
@@ -347,6 +352,7 @@ const UpdateModal: React.FC<AddModalProps> = (props) => {
       >
         <DataForm
           expectedSavedRevision={expectedSavedRevision}
+          pdEvaluationContainer={pdEvaluationContainer}
           modelId={
             realAction === PageAction.COPY
               ? undefined

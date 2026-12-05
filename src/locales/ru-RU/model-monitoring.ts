@@ -81,6 +81,8 @@ export default {
     'Квантили превышают диапазон гистограммы; точная кривая недоступна.',
   'modelMonitoring.state.histogram_bounds_unavailable':
     'Не удалось проверить границы некоторых квантилей. Повторите запрос.',
+  'modelMonitoring.state.histogram_first_bucket_unresolved':
+    'Квантили попадают в первую корзину гистограммы; точная кривая недоступна.',
 
   'modelMonitoring.state.no_gateway_samples':
     'За выбранный интервал нет образцов запросов шлюза.',

@@ -328,9 +328,11 @@ const { FormContext } = await import('../../config/form-context.ts');
 const { createDefaultRoles, rolesSpecToForm } =
   await import('../roles/transform.ts');
 let context: any;
+let basicProps: any;
 mock.module(new URL('../basic.tsx', import.meta.url).href, {
-  defaultExport: () => {
+  defaultExport: (props: any) => {
     context = useContext(FormContext);
+    basicProps = props;
     return [
       'backend',
       'backend_version',
@@ -1571,6 +1573,98 @@ test('opening a legacy PD deployment retains model-level scheduling migration on
     });
     assert.equal(payload.roles[2].gpu_selector, null);
   } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('cross-vendor cluster switch clears stale vendor, recipe_revision, and cluster-scoped role selectors', async () => {
+  resolutionRequests.mock.resetCalls();
+  resolveMode = async ({ cluster_id, vendor, ...rest }: any) =>
+    cluster_id === 2
+      ? {
+          ...partitionResolution({
+            ...rest,
+            vendor,
+            vendors: ['ascend']
+          }),
+          mode: vendor ? null : 'vllm-alternate',
+          vendor: vendor ?? 'ascend',
+          candidate_vendors: vendor ? [] : ['ascend']
+        }
+      : partitionResolution({ ...rest, vendor, vendors: ['nvidia'] });
+  const roles = createDefaultRoles().map((role) =>
+    role.name === 'router'
+      ? {
+          ...role,
+          worker_selector: { 'worker-name': 'node-1' },
+          scheduleType: 'manual'
+        }
+      : {
+          ...role,
+          gpu_selector: { gpu_ids: ['node-1:gpu:0'], gpus_per_replica: 1 },
+          gpu_type_selector: { type: 'nvidia-a100' },
+          worker_selector: { zone: 'z1' },
+          extended_kv_cache: {
+            enabled: true,
+            mode: 'shared',
+            cache_service_id: 999
+          }
+        }
+  );
+  const { root, ref } = await renderForm({
+    mode: 'vllm-nixl',
+    vendor: 'nvidia',
+    roles,
+    workers: [
+      { cluster_id: 1, vendors: ['nvidia'] },
+      { cluster_id: 2, vendors: ['ascend'] }
+    ]
+  });
+  try {
+    await act(async () =>
+      ref.current.form.setFieldValue(['disaggregation', 'recipe_revision'], 3)
+    );
+    await act(async () => {
+      ref.current.form.setFieldValue('cluster_id', 2);
+      await basicProps.handleClusterChange(2);
+    });
+    const lastRequest = resolutionRequests.mock.calls.at(-1)?.arguments[0];
+    assert.equal(lastRequest.cluster_id, 2);
+    assert.equal(lastRequest.vendor, undefined);
+    assert.equal(
+      ref.current.form.getFieldValue(['disaggregation', 'mode']),
+      'vllm-alternate'
+    );
+    assert.equal(
+      ref.current.form.getFieldValue(['disaggregation', 'vendor']),
+      'ascend'
+    );
+    assert.equal(
+      ref.current.form.getFieldValue(['disaggregation', 'recipe_revision']),
+      null
+    );
+    const updatedRoles = ref.current.form.getFieldValue('roles');
+    for (const role of updatedRoles) {
+      assert.equal(role.gpu_selector, null);
+      assert.equal(role.gpu_type_selector, null);
+      assert.equal(role.worker_selector, null);
+    }
+    assert.equal(
+      updatedRoles.find((role: any) => role.name === 'router').scheduleType,
+      'auto'
+    );
+    assert.equal(
+      updatedRoles.find((role: any) => role.name === 'prefill')
+        .extended_kv_cache.enabled,
+      false
+    );
+    assert.equal(
+      updatedRoles.find((role: any) => role.name === 'prefill')
+        .extended_kv_cache.cache_service_id,
+      null
+    );
+  } finally {
+    resolveMode = defaultResolution;
     await act(async () => root.unmount());
   }
 });

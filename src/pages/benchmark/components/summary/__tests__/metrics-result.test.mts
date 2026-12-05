@@ -185,6 +185,68 @@ test('identifies a measured text-only image benchmark stage in the All view', ()
   assert.doesNotMatch(render(), /This stage sent only text requests/);
   assert.doesNotMatch(render(2), /This stage sent only text requests/);
   assert.doesNotMatch(render(0, 0), /This stage sent only text requests/);
+
+  const omittedImage = renderToStaticMarkup(
+    createElement(MetricsResult, {
+      data: {
+        raw_metrics: {
+          request_modalities: {
+            text: { request_total: 6, request_successful: 6 }
+          }
+        }
+      }
+    })
+  );
+  assert.match(omittedImage, /This stage sent only text requests/);
+  assert.match(omittedImage, /0%/);
+});
+
+test('omitting a zero-request sibling modality shows no requests instead of unavailable', async () => {
+  const data = recorded();
+  detail = { load_type: 'fixed_rate', dataset_name: 'SyntheticImageText' };
+  data.raw_metrics.benchmarks[0] = {
+    ...data.raw_metrics.benchmarks[0],
+    request_modalities: {
+      image: { request_total: 6, request_successful: 6 }
+    }
+  } as any;
+  const dom = new JSDOM('<!doctype html><div id="root"></div>');
+  const oldWindow = globalThis.window;
+  const oldDocument = globalThis.document;
+  const oldAct = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    IS_REACT_ACT_ENVIRONMENT: true
+  });
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(dom.window.document.getElementById('root')!);
+  const doc = dom.window.document;
+  try {
+    await act(async () => root.render(createElement(MetricsResult, { data })));
+    assert.match(doc.querySelector('.stage-meta')?.textContent || '', /100%/);
+    await act(async () =>
+      (
+        doc.querySelector('[data-modality="text"]') as HTMLButtonElement
+      ).click()
+    );
+    assert.match(
+      doc.body.textContent || '',
+      /This stage has no requests of this type/
+    );
+    assert.doesNotMatch(
+      doc.body.textContent || '',
+      /Per-modality breakdown is unavailable/
+    );
+  } finally {
+    await act(async () => root.unmount());
+    Object.assign(globalThis, {
+      window: oldWindow,
+      document: oldDocument,
+      IS_REACT_ACT_ENVIRONMENT: oldAct
+    });
+    dom.window.close();
+  }
 });
 
 const allHeaders = [

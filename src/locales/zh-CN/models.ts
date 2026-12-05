@@ -24,6 +24,9 @@ export default {
   'models.form.pd.preview.conductorAbsent': '不包含',
   'models.form.pd.preview.detailsTitle': 'PD 计划详情',
   'models.form.pd.preview.runtime': '运行组件',
+  'models.form.pd.preview.launchCommand': '启动命令预览',
+  'models.form.pd.preview.launchCommandNote':
+    'IP、端口、模型路径和调度确定的并行度将在启动时自动补充，预览中不展示。',
   'models.form.pd.preview.checks': '兼容性检查',
   'models.form.pd.preview.sameChecks': '与当前方案的检查结果相同。',
   'models.form.pd.preview.alternatives': '其他候选',
@@ -36,15 +39,32 @@ export default {
     'Prefill 镜像必须能发布 KV 事件，并提供订阅地址。请在 Prefill 页签选择支持这两项能力的镜像。',
   'models.form.pd.preview.kvEventsHelp':
     '启用前可预览 Router 的变化，以及是否增加辅助服务。',
+  'models.form.pd.preview.kvEventsProposalRouterAndConductor':
+    '当前默认的 {fromRouter} 在此环境下不支持 KV 事件选路。确认开启后，Router 将自动切换为 {toRouter}，并新增 KV Conductor 服务用于记录 Prefill 缓存位置。',
+  'models.form.pd.preview.kvEventsProposalRouterSwitch':
+    '当前默认的 {fromRouter} 在此环境下不支持 KV 事件选路。确认开启后，Router 将自动切换为 {toRouter}。',
+  'models.form.pd.preview.kvEventsProposalConductorOnly':
+    '确认开启 KV 事件选路后，将新增 KV Conductor 服务用于记录 Prefill 缓存位置。',
+  'models.form.pd.preview.kvEventsProposalRouterVersion':
+    '确认开启 KV 事件选路后，Router 将自动调整为兼容版本。',
   'models.form.pd.preview.relatedTests': '关联实测',
   'models.form.pd.preview.relatedTestFailed': '实测失败',
   'models.form.pd.bindingRequired': '保存需要兼容的 PD 计划。',
   'models.form.pd.recipeDefault': '配方',
   'models.form.pd.backendDefault': '后端默认',
   'models.form.pd.userValue': '用户覆盖',
+  'models.form.pd.preview.title': '配置评估',
   'models.form.pd.preview.satisfied': '兼容',
+  'models.form.pd.preview.reviewWarning': '存在风险，请核对配置',
+  'models.form.pd.preview.unresolvable': '无法生成配置',
   'models.form.pd.preview.mismatch': '配置有冲突',
   'models.form.pd.preview.needs_confirmation': '待核实',
+  'models.form.pd.preview.versionUnconfirmed':
+    '使用了自定义镜像，可能存在兼容性风险，请核对配置。',
+  'models.form.pd.preview.versionUnverifiedRange':
+    '所选版本超出已验证范围，可能存在兼容性风险，请核对配置。',
+  'models.form.pd.preview.sglangEventsEngineUnverified':
+    'SGLang KV 事件选路仅在官方 Runner 镜像上验证过，请核对配置。',
   'models.form.roles.encoder': 'Encoder',
   'models.form.pd.backendCommand': '后端命令',
   'models.form.pd.platformBinding': '平台绑定',
@@ -71,6 +91,10 @@ export default {
   'models.form.roles.conductor.startOrder': '启动顺序',
   'models.form.roles.conductor.description':
     'GPUStack 在 CPU 上运行此服务，为 MindIE-Motor 记录 Prefill 的 KV 缓存位置。',
+  'models.form.roles.conductor.imageSource': '镜像来源',
+  'models.form.roles.conductor.imageAuto': '使用 MindIE-Motor 镜像（自动）',
+  'models.form.roles.conductor.imageAutoHint': '自动复用 MindIE-Motor 镜像。',
+  'models.form.roles.conductor.customImage': '自定义镜像',
   'models.instance.workloads.state.pending': '等待中',
   'models.instance.workloads.state.running': '运行中',
   'models.instance.workloads.state.stopped': '已停止',
@@ -324,7 +348,7 @@ export default {
   'models.form.restart.onerror': '错误时重启',
   'models.form.restart.onerror.tips': '当发生错误时，将自动尝试恢复。',
   'models.form.check.params': '正在校验配置...',
-  'models.form.check.pdResourceEstimate': 'PD 资源估算',
+  'models.form.check.pdResourceEstimate': '资源估算',
   'models.form.check.passed': '兼容性检查通过',
   'models.form.check.claims': '该模型大约需要消耗 {vram} 显存和 {ram} 内存。',
   'models.form.check.claims2': '该模型大约需要消耗 {vram} 显存。',

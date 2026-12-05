@@ -15,6 +15,7 @@ after(() => dom.window.close());
 const wrap = ({ children }: any) => createElement('div', {}, children);
 const resultRenders: string[] = [];
 const runtimeRoles: string[] = [];
+const kvConductorRequests: string[] = [];
 const reportError = mock.fn();
 const message = { error: reportError };
 let selectedId = 7;
@@ -38,6 +39,7 @@ const requests = new Map<
 beforeEach(() => {
   resultRenders.length = 0;
   runtimeRoles.length = 0;
+  kvConductorRequests.length = 0;
   reportError.mock.resetCalls();
   requests.clear();
   selectedId = 7;
@@ -74,6 +76,10 @@ mock.module('@umijs/max', {
       }
       if (path.endsWith('/metrics') && options.params?.role) {
         runtimeRoles.push(options.params.role);
+      }
+      if (path.endsWith('/kv-conductor-status')) {
+        kvConductorRequests.push(path);
+        return { model_id: selectedId, instances: [] };
       }
       return { metrics: {} };
     }
@@ -474,6 +480,33 @@ test('a failed detail request shows its unavailable state and can be retried', a
     );
     assert.equal(heading(), 'Recovered model');
     assert.equal(status(), undefined);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+test('switching to a KV Conductor deployment on the monitoring tab fetches its status once active', async () => {
+  const root = createRoot(document.getElementById('root')!);
+  try {
+    await act(async () => root.render(createElement(ModelDetail)));
+    await act(async () =>
+      requests.get(7)!.resolve({ id: 7, name: 'API model A' })
+    );
+    await act(async () => tabButton('modelMonitoring.monitoring')!.click());
+    assert.equal(activeTab(), 'modelMonitoring.monitoring');
+    assert.deepEqual(kvConductorRequests, []);
+
+    await select(8);
+    assert.deepEqual(kvConductorRequests, []);
+    await act(async () =>
+      requests.get(8)!.resolve({
+        id: 8,
+        name: 'API model B',
+        roles: [{ name: 'kv-conductor' }]
+      } as any)
+    );
+    assert.equal(heading(), 'API model B');
+    assert.deepEqual(kvConductorRequests, ['/models/8/kv-conductor-status']);
   } finally {
     await act(async () => root.unmount());
   }

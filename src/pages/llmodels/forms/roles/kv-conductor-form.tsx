@@ -1,20 +1,37 @@
-import { kvConductorBackend } from '@/pages/backends/config/backend-kind';
-import { Input as CoreInput, Select } from '@gpustack/core-ui';
+import { Input as CoreInput } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Form, Input, Typography } from 'antd';
+import { Form, Input, Segmented, Typography } from 'antd';
+import { createStyles } from 'antd-style';
 import React from 'react';
 import type { PDResolvedRole } from '../../apis/pd-deployments';
 import { OverrideGroupMap } from '../../config';
-import { useFormContext } from '../../config/form-context';
 import type { RoleFormItem } from '../../config/types';
 import BackendParametersList from '../backend-parameters-list';
 import OverrideSection from './override-section';
+import LaunchCommandPreview from './launch-command-preview';
+import { flagLines } from './reseed-injection';
 import RoleEnvironment from './role-environment';
 import RouterScheduling, { RouterResources } from './router-scheduling';
 import SystemManaged from './system-managed';
 
-const auto = '__conductor_auto__';
-const custom = '__conductor_image__';
+type ConductorImageMode = 'auto' | 'custom';
+
+const useStyles = createStyles(({ token, css }) => ({
+  imageCard: css`
+    border: 1px solid ${token.colorBorderSecondary};
+    border-radius: ${token.borderRadiusLG}px;
+    background-color: ${token.colorFillQuaternary};
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  `,
+  modeSwitcher: css`
+    margin-bottom: 12px;
+  `
+}));
 
 const KVConductorForm = ({
   index,
@@ -24,44 +41,29 @@ const KVConductorForm = ({
   resolved?: PDResolvedRole;
 }) => {
   const intl = useIntl();
+  const { styles } = useStyles();
   const form = Form.useFormInstance();
-  const { flatBackendOptions = [] } = useFormContext();
   const prefix = ['roles', index];
   const path = (name: string) => [...prefix, name];
   const role: RoleFormItem | undefined =
     Form.useWatch(prefix, { form, preserve: true }) ??
     form.getFieldValue(prefix);
-  const [editImage, setEditImage] = React.useState(false);
-  const imageSelected = editImage || !!role?.image_name;
-  const ownedBackend = role?.backend;
-  const backends = flatBackendOptions.filter(
-    (item) => item.backend_kind === 'kv-conductor' && item.enabled !== false
+  const [customImageMode, setCustomImageMode] = React.useState(() =>
+    Boolean(role?.image_name || role?.run_command)
   );
-  const selected = backends.find(
-    (item) => item.value === (ownedBackend ?? kvConductorBackend)
-  );
-  const version = selected?.versions.find(
-    (option) =>
-      option.value ===
-      (role?.backend_version ??
-        (resolved?.backend === selected.value
-          ? resolved.backend_version
-          : selected.default_version))
-  );
-  const platform = imageSelected
-    ? resolved?.artifact?.platform
-    : (version?.kv_conductor?.platform ?? resolved?.artifact?.platform);
+  const isCustomImage =
+    customImageMode || Boolean(role?.image_name || role?.run_command);
+  const platform = resolved?.artifact?.platform;
+  const resolvedImage = resolved?.image_name;
   const label = (id: string) => intl.formatMessage({ id });
-  const autoLabel = label('common.options.auto');
-  const automaticVersion = version?.label ?? resolved?.backend_version;
-  const resolvedImage = version?.image_name ?? resolved?.image_name;
 
-  const handleBackendChange = (value: string) => {
-    setEditImage(value === custom);
-    form.setFieldValue(path('backend_version'), undefined);
-    form.setFieldValue(path('image_name'), undefined);
-    form.setFieldValue(path('run_command'), undefined);
-    form.setFieldValue(path('default_suppressions'), undefined);
+  const handleImageModeChange = (mode: ConductorImageMode) => {
+    const nextCustom = mode === 'custom';
+    setCustomImageMode(nextCustom);
+    if (!nextCustom) {
+      form.setFieldValue(path('image_name'), undefined);
+      form.setFieldValue(path('run_command'), undefined);
+    }
   };
 
   return (
@@ -69,76 +71,60 @@ const KVConductorForm = ({
       <Form.Item name={path('name')} hidden preserve>
         <Input />
       </Form.Item>
-      <Form.Item
-        name={path('backend')}
-        preserve
-        getValueProps={() => ({
-          value: imageSelected ? custom : (ownedBackend ?? auto)
-        })}
-        getValueFromEvent={(value) =>
-          value === auto || value === custom ? undefined : value
-        }
-      >
-        <Select
-          label={label('models.form.backend')}
-          description={label('models.form.roles.conductor.description')}
-          options={[
-            { value: auto, label: `${autoLabel} · ${kvConductorBackend}` },
-            ...backends.map(({ value, label }) => ({ value, label })),
-            { value: custom, label: label('models.form.customImage.entry') }
-          ]}
-          onChange={handleBackendChange}
-        />
-      </Form.Item>
-      <Form.Item
-        name={path('image_name')}
-        hidden={!imageSelected}
-        preserve
-        rules={imageSelected ? [{ required: true, whitespace: true }] : []}
-      >
-        <CoreInput.Input trim required label={label('backend.imageName')} />
-      </Form.Item>
-      <Form.Item
-        name={path('backend_version')}
-        hidden={imageSelected}
-        preserve
-        getValueProps={(value) => ({ value: value || auto })}
-        getValueFromEvent={(value) => (value === auto ? undefined : value)}
-      >
-        <Select
-          label={label('backend.version')}
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+        {label('models.form.roles.conductor.description')}
+      </Typography.Paragraph>
+      <div className={styles.modeSwitcher}>
+        <Segmented<ConductorImageMode>
+          block
+          aria-label={label('models.form.roles.conductor.imageSource')}
+          value={isCustomImage ? 'custom' : 'auto'}
+          onChange={handleImageModeChange}
           options={[
             {
-              value: auto,
-              label: automaticVersion
-                ? `${autoLabel} · ${automaticVersion}`
-                : autoLabel
+              value: 'auto',
+              label: label('models.form.roles.conductor.imageAuto')
             },
-            ...(selected?.versions ?? []).map(({ value, label }) => ({
-              value,
-              label
-            }))
+            {
+              value: 'custom',
+              label: label('models.form.roles.conductor.customImage')
+            }
           ]}
-          onChange={(value: string) =>
-            value !== auto &&
-            !ownedBackend &&
-            form.setFieldValue(path('backend'), kvConductorBackend)
-          }
+        />
+      </div>
+      {!isCustomImage && (
+        <div className={styles.imageCard} data-conductor-image-summary="auto">
+          <Typography.Text type="secondary">
+            {platform
+              ? `${platform} · ${label('models.form.roles.cpuonly')}`
+              : label('models.form.roles.cpuonly')}
+          </Typography.Text>
+          <Typography.Text code={Boolean(resolvedImage)} type={!resolvedImage ? 'secondary' : undefined}>
+            {resolvedImage || label('models.form.roles.conductor.imageAutoHint')}
+          </Typography.Text>
+        </div>
+      )}
+      <Form.Item
+        name={path('image_name')}
+        hidden={!isCustomImage}
+        preserve
+        rules={isCustomImage ? [{ required: true, whitespace: true }] : []}
+      >
+        <CoreInput.Input
+          trim
+          required
+          label={label('backend.imageName')}
+          onChange={() => setCustomImageMode(true)}
         />
       </Form.Item>
-      {(platform || (!imageSelected && resolvedImage)) && (
-        <Typography.Paragraph
-          type="secondary"
-          style={{ overflowWrap: 'anywhere' }}
-        >
-          {platform && (
-            <div>
-              {platform} · {label('models.form.roles.cpuonly')}
-            </div>
-          )}
-          {!imageSelected && resolvedImage}
-        </Typography.Paragraph>
-      )}
+      <Form.Item name={path('run_command')} hidden={!isCustomImage} preserve>
+        <CoreInput.TextArea
+          allowClear
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          label={label('backend.runCommand')}
+          onChange={() => setCustomImageMode(true)}
+        />
+      </Form.Item>
       <OverrideSection
         group={OverrideGroupMap.Parameters}
         index={index}
@@ -154,16 +140,8 @@ const KVConductorForm = ({
                   namePrefix={prefix}
                   preserve
                   router={null}
-                  optionalDefaults={
-                    version?.default_backend_param ??
-                    selected?.default_backend_param ??
-                    []
-                  }
-                  routerHints={
-                    version?.common_parameters ??
-                    selected?.common_parameters ??
-                    []
-                  }
+                  optionalDefaults={flagLines(resolved?.required_args ?? [])}
+                  routerHints={resolved?.common_parameters ?? []}
                 />
               )
             },
@@ -173,15 +151,13 @@ const KVConductorForm = ({
                 <RoleEnvironment
                   index={index}
                   preserve
-                  optionalDefaults={{
-                    ...selected?.default_env,
-                    ...version?.env
-                  }}
+                  optionalDefaults={resolved?.required_env ?? {}}
                 />
               )
             }
           ]}
         />
+        <LaunchCommandPreview tokens={resolved?.launch_preview} />
       </OverrideSection>
       <OverrideSection
         group={OverrideGroupMap.Scheduling}

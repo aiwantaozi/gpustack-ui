@@ -17,6 +17,7 @@ import {
   TagColorMap
 } from '../config';
 import { VersionListItem } from '../config/types';
+import { normalizeMotorKVConductor } from '../config/version-fields';
 const ItemWrapper = styled.div`
   display: flex;
   flex-direction: column;
@@ -60,6 +61,24 @@ const InfoItem = styled.div`
   gap: 8px;
   .label {
     color: var(--ant-color-text-tertiary);
+  }
+`;
+
+const CompanionBox = styled.div`
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: var(--ant-border-radius);
+  background-color: var(--ant-color-fill-quaternary);
+  border: 1px solid var(--ant-color-border-secondary);
+  .companion-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: var(--font-weight-medium);
   }
 `;
 
@@ -116,6 +135,14 @@ export const VersionItem: React.FC<VersionItemProps> = ({
     platforms.add(platform);
     roleImages.set(image, platforms);
   }
+  const kvConductor = normalizeMotorKVConductor(data.kv_conductor);
+  const showConductorImage = Boolean(
+    kvConductor?.image_name && kvConductor.image_name !== data.image_name
+  );
+  const conductorParams = kvConductor?.default_backend_param?.join(' ');
+  const conductorEnvKeys = kvConductor?.env
+    ? Object.keys(kvConductor.env).join(', ')
+    : '';
 
   const renderSource = () => {
     const source = data.is_built_in
@@ -190,7 +217,7 @@ export const VersionItem: React.FC<VersionItemProps> = ({
               {intl.formatMessage({ id: 'backend.imageName' })}:
             </span>
             <CopyButton text={data.image_name} type="link">
-              {data.is_built_in && !routerOnly && !data.kv_conductor
+              {data.is_built_in && !routerOnly
                 ? intl.formatMessage({ id: 'backend.versionInfo.autoImage' })
                 : data.image_name}
             </CopyButton>
@@ -200,14 +227,6 @@ export const VersionItem: React.FC<VersionItemProps> = ({
           <span>
             {intl.formatMessage({ id: 'backend.router.runnerImage' })}
           </span>
-        )}
-        {data.kv_conductor && (
-          <InfoItem>
-            <span className="label">
-              {intl.formatMessage({ id: 'backend.kvConductor.platform' })}
-            </span>
-            <span>{data.kv_conductor.platform}</span>
-          </InfoItem>
         )}
         {data.entrypoint && (
           <InfoItem>
@@ -250,6 +269,82 @@ export const VersionItem: React.FC<VersionItemProps> = ({
           </InfoItem>
         )}
       </RowWrapper>
+      {kvConductor && (
+        <CompanionBox data-kv-conductor="true">
+          <div className="companion-header">
+            <span>
+              {intl.formatMessage({ id: 'backend.kvConductor.title' })}
+            </span>
+            {kvConductor.version && (
+              <ThemeTag
+                color="cyan"
+                className="font-400"
+                variant="outlined"
+                style={{
+                  borderRadius: 'var(--ant-border-radius)',
+                  margin: 0,
+                  width: 'max-content'
+                }}
+              >
+                {kvConductor.version}
+              </ThemeTag>
+            )}
+          </div>
+          {showConductorImage && kvConductor.image_name && (
+            <InfoItem>
+              <span className="label">
+                {intl.formatMessage({ id: 'backend.imageName' })}:
+              </span>
+              <CopyButton text={kvConductor.image_name} type="link">
+                {kvConductor.image_name}
+              </CopyButton>
+            </InfoItem>
+          )}
+          {kvConductor.entrypoint && (
+            <InfoItem>
+              <span className="label">
+                {intl.formatMessage({ id: 'backend.entrypoint' })}:
+              </span>
+              <AutoTooltip ghost minWidth={20}>
+                {kvConductor.entrypoint}
+              </AutoTooltip>
+            </InfoItem>
+          )}
+          {kvConductor.run_command && (
+            <InfoItem>
+              <span className="label">
+                {intl.formatMessage({ id: 'backend.runCommand' })}:
+              </span>
+              <Typography.Text ellipsis={{ tooltip: kvConductor.run_command }}>
+                {kvConductor.run_command}
+              </Typography.Text>
+            </InfoItem>
+          )}
+          {conductorParams && (
+            <InfoItem>
+              <span className="label">
+                {intl.formatMessage({
+                  id: 'backend.kvConductor.defaultParams'
+                })}
+                :
+              </span>
+              <Typography.Text ellipsis={{ tooltip: conductorParams }}>
+                {conductorParams}
+              </Typography.Text>
+            </InfoItem>
+          )}
+          {conductorEnvKeys && (
+            <InfoItem>
+              <span className="label">
+                {intl.formatMessage({ id: 'models.form.env' })}:
+              </span>
+              <Typography.Text ellipsis={{ tooltip: conductorEnvKeys }}>
+                {conductorEnvKeys}
+              </Typography.Text>
+            </InfoItem>
+          )}
+        </CompanionBox>
+      )}
     </ItemWrapper>
   );
 };

@@ -5,10 +5,6 @@ export default {
     'GPUStack はデプロイレシピと実際のイメージからルーターの機能を判定します。',
   'backend.router.portCount':
     'ポート数には正の整数または単一のテンプレート変数を指定してください。',
-  'backend.kvConductor.only': 'KV Conductor ロールで使用できます',
-  'backend.kvConductor.platform': 'KV Conductor のイメージプラットフォーム',
-  'backend.kvConductor.platform.tips':
-    'Motor KV Conductor プロトコルを実装する CPU バックエンドのプラットフォームを設定します。',
   'backend.router.only': 'PD の Router ロールで使用できます',
   'backend.router.runnerImage': 'Runner に同梱',
   'backend.router.noRunnerVersion':
@@ -23,8 +19,24 @@ export default {
   'backend.router.upstream': '上流バージョン',
   'backend.router.declared': '作成者が互換性を申告済み、検証は未実施',
   'backend.router.capabilities': '申告済みの機能',
-  'backends.title': '推論バックエンド',
+  'backend.kvConductor.title': 'KV Conductor',
+  'backend.kvConductor.bundled': '同梱コンパニオン',
+  'backend.kvConductor.summaryNote':
+    'KV Conductor は MindIE-Motor に同梱されており、デフォルトで同じコンテナイメージを共有します。イメージ・エントリーポイント・パラメーターは、下のカスタムバージョンごとまたはデプロイごとに上書きできます。',
+  'backend.kvConductor.customNote':
+    'MindIE-Motor の KV Conductor コンパニオンサービス向けの任意の上書き設定です。空欄にすると MindIE-Motor イメージと内蔵デフォルトを継承します。',
+  'backend.kvConductor.imageName': 'KV Conductor イメージ',
+  'backend.kvConductor.imagePlaceholder':
+    'デフォルト：MindIE-Motor イメージを継承',
+  'backend.kvConductor.defaultParams': 'デフォルトパラメーター',
+  'backends.title': 'バックエンド',
+  'backend.tab.engines': '推論エンジン',
+  'backend.tab.routers': 'PD ルーター',
   'backend.button.add': 'バックエンドを追加',
+  'backend.button.addEngine': 'エンジンを追加',
+  'backend.button.editEngine': 'エンジンを編集',
+  'backend.button.addRouter': 'PD ルーターを追加',
+  'backend.button.editRouter': 'PD ルーターを編集',
   'backend.button.marketplace': 'マーケットプレイス',
   'backend.button.browseMarketplace': 'マーケットプレイスを見る',
   'backend.button.edit': 'バックエンドを編集',

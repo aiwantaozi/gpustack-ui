@@ -22,6 +22,7 @@ import {
 import { generateGPUIds, generateGPUSelector } from '../../utils';
 import { SKIP_MODEL_EVALUATION_ENV } from '../../utils/model-evaluation';
 import { isGPUDeploymentRole } from '../../utils/pd-role-backends';
+import { flagLines } from './reseed-injection';
 
 // The opt-out is evaluated for the deployment as a whole.
 export const getRoleInheritedEnv = (env?: RoleSpec['env']) =>
@@ -69,6 +70,31 @@ const cpuRoleDefaults = (name: string) => {
   if (name === RoleValueMap.Router)
     return { cpu: ROUTER_DEFAULT_CPU, memory: ROUTER_DEFAULT_MEMORY };
   return undefined;
+};
+
+const hasNonEmptySuppressions = (
+  suppressions?: RoleSpec['default_suppressions']
+) =>
+  Boolean(
+    suppressions?.backend_parameters?.length || suppressions?.env?.length
+  );
+
+export const isConductorCustomized = (role?: RoleFormItem | null): boolean => {
+  if (!role || role.name !== RoleValueMap.KVConductor) return false;
+  const defaults = cpuRoleDefaults(RoleValueMap.KVConductor)!;
+  const hasCustomResources =
+    (role.resources?.cpu != null && role.resources.cpu !== defaults.cpu) ||
+    (role.resources?.memory != null &&
+      role.resources.memory !== defaults.memory);
+  return Boolean(
+    role.image_name ||
+      role.run_command ||
+      role.backend_parameters?.length ||
+      !_.isEmpty(role.env) ||
+      !_.isEmpty(role.worker_selector) ||
+      hasNonEmptySuppressions(role.default_suppressions) ||
+      hasCustomResources
+  );
 };
 
 /**
@@ -158,7 +184,7 @@ export const rolesSpecToForm = (
     return {
       ...role,
       ...(role.backend_parameters && {
-        backend_parameters: groupStructuredValues(role.backend_parameters)
+        backend_parameters: flagLines(role.backend_parameters)
       }),
       env_mode: role.env_mode ?? (role.env == null ? 'merge' : 'replace'),
       gpu_selector: role.gpu_selector
@@ -206,8 +232,6 @@ export const rolesSpecToForm = (
 const roleFormToPayload = (role: RoleFormItem): RoleSpec => {
   if (role.name === RoleValueMap.KVConductor) {
     const {
-      backend,
-      backend_version,
       image_name,
       run_command,
       backend_parameters,
@@ -219,14 +243,14 @@ const roleFormToPayload = (role: RoleFormItem): RoleSpec => {
     return {
       name: role.name,
       replicas: 1,
-      ...(backend && { backend }),
-      ...(backend_version && { backend_version }),
       ...(image_name && { image_name }),
       ...(run_command && { run_command }),
       ...(backend_parameters?.length ? { backend_parameters } : {}),
       ...(!_.isEmpty(env) && { env }),
       ...(!_.isEmpty(worker_selector) && { worker_selector }),
-      ...(default_suppressions && { default_suppressions }),
+      ...(hasNonEmptySuppressions(default_suppressions) && {
+        default_suppressions
+      }),
       ...(resources && { resources: _.omitBy(resources, _.isNil) })
     };
   }
@@ -326,7 +350,7 @@ const roleFormToPayload = (role: RoleFormItem): RoleSpec => {
   if (role.dependencies) {
     payload.dependencies = role.dependencies;
   }
-  if (role.default_suppressions) {
+  if (hasNonEmptySuppressions(role.default_suppressions)) {
     payload.default_suppressions = role.default_suppressions;
   }
   if (
@@ -361,10 +385,36 @@ export const rolesFormToPayload = (
   }
   const intent: DisaggregationSpec | null | undefined =
     modelValues?.disaggregation;
-  const retained =
-    intent === undefined || conductorTransport(intent)
+  const router = roles.find(({ name }) => name === RoleValueMap.Router);
+  const conductor = roles.find(({ name }) => name === RoleValueMap.KVConductor);
+  const conductorAllowed = intent === undefined || conductorTransport(intent);
+  const explicitNonMotorRouter =
+    !!router?.backend && router.backend !== mindieMotorBackend;
+  const conductorCustomized = isConductorCustomized(conductor);
+  const keepConductor =
+    conductorAllowed &&
+    !explicitNonMotorRouter &&
+    (!router ||
+      router.backend === mindieMotorBackend ||
+      conductorCustomized);
+  const pinMotorRouter =
+    keepConductor && !!router && !router.backend && conductorCustomized;
+  const retained = (
+    keepConductor
       ? roles
-      : roles.filter(({ name }) => name !== RoleValueMap.KVConductor);
+      : roles.filter(({ name }) => name !== RoleValueMap.KVConductor)
+  ).map((role) =>
+    pinMotorRouter && role.name === RoleValueMap.Router
+      ? ({
+          ...role,
+          backend: mindieMotorBackend,
+          overrides: {
+            ...role.overrides,
+            [OverrideGroupMap.Backend]: true
+          }
+        } as RoleFormItem)
+      : role
+  );
   return _.sortBy(retained, (role: RoleFormItem) => {
     const index = RoleOrder.indexOf(role.name);
     return index === -1 ? RoleOrder.length : index;
@@ -413,22 +463,6 @@ const stripUntouchedInjection = (role: RoleFormItem): RoleFormItem => {
 };
 
 const structuredParameter = /^(--[\w.-]+)\s+([[{].*[\]}])$/;
-
-function groupStructuredValues(parameters: string[]) {
-  const rows: string[] = [];
-  for (let index = 0; index < parameters.length; index += 1) {
-    const current = parameters[index];
-    const next = parameters[index + 1];
-    const pair = `${current} ${next}`;
-    if (next && /^--[\w.-]+$/.test(current) && structuredParameter.test(pair)) {
-      rows.push(pair);
-      index += 1;
-    } else {
-      rows.push(current);
-    }
-  }
-  return rows;
-}
 
 /**
  * `--flag {json}` goes over the wire as TWO elements, not one string.
@@ -657,8 +691,9 @@ export const syncConductorRole = (
     !!router &&
     conductorTransport(intent) &&
     (router.backend === mindieMotorBackend ||
-      resolvedRouter === mindieMotorBackend ||
-      (!router.backend && !resolvedRouter && !!role));
+      (!router.backend &&
+        (resolvedRouter === mindieMotorBackend ||
+          (!resolvedRouter && !!role))));
   if (enabled && !role) {
     return [
       ...roles,

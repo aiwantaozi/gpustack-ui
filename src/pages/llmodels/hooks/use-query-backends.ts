@@ -117,7 +117,36 @@ export default function useQueryBackends() {
 
       if (isCurrent && !isCurrent()) return;
       const groupList = groupByBackendSource(list);
-      setFlatBackendOptions(list);
+      const programOptions: BackendOption[] = (list || []).flatMap((item) =>
+        (item.router_programs || [])
+          .filter(
+            (program) =>
+              !list.some((entry) => entry.value === program.backend_name)
+          )
+          .map((program) => {
+            const programName = backendDisplayName(
+              program.backend_name,
+              item.backend_kind
+            );
+            return {
+              ..._.omit(item, ['router_programs']),
+              ...program,
+              value: program.backend_name,
+              label: programName,
+              title: programName.replace(/-custom$/, ''),
+              versions: (program.versions || []).map((vItem) => ({
+                ...vItem,
+                label: vItem.version,
+                value: vItem.version,
+                is_deprecated: vItem.is_deprecated,
+                env: vItem.env || {},
+                run_command: vItem.run_command,
+                title: vItem.version.replace(/-custom$/, '')
+              }))
+            };
+          })
+      );
+      setFlatBackendOptions([...(list || []), ...programOptions]);
       setBackendOptions(groupList);
 
       console.log('Fetched backend options:', list, groupList);

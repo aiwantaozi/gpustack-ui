@@ -110,9 +110,11 @@ export default function useModelRevisions(
       setState((previous) => ({
         ...previous,
         model:
-          suggestedRevision == null
-            ? current
-            : { ...current, pd_catalog_update_revision: suggestedRevision },
+          suggestedRevision != null &&
+          current.disaggregation?.recipe_revision == null &&
+          !current.stale
+            ? { ...current, pd_catalog_update_revision: suggestedRevision }
+            : current,
         items,
         latest: items[0]?.revision ?? null,
         loading: false
@@ -246,7 +248,8 @@ export default function useModelRevisions(
 
   const rollbackRequiresPlan =
     state.rollback?.preview?.current_plan != null &&
-    state.rollback.preview.target_plan === null;
+    state.rollback.preview.target_plan === null &&
+    state.rollback.preview.desired?.disaggregation != null;
 
   function mutate(
     action: 'rollback' | 'delete',
@@ -332,8 +335,10 @@ export default function useModelRevisions(
     !state.catalogUpdate?.unavailable;
   const catalogUpdateBlocked =
     !!pdRevisionStatus &&
-    (pdRevisionStatus.running_revision !== pdRevisionStatus.saved_revision ||
-      pdRevisionStatus.target_revision != null);
+    ((pdRevisionStatus.running_revision != null &&
+      pdRevisionStatus.running_revision !== pdRevisionStatus.saved_revision) ||
+      pdRevisionStatus.target_revision != null ||
+      state.model?.pd_legacy_status != null);
 
   async function reviewCatalogUpdate() {
     const model = state.model;

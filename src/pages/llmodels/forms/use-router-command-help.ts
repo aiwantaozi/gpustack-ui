@@ -1,6 +1,7 @@
 import { Form } from 'antd';
 import { useFormContext } from '../config/form-context';
 import { routerCommandSource } from '../utils/pd-router-command';
+import { findBackendOption } from './find-backend-option';
 
 /** Resolve Router help from the role's own launch configuration. */
 export default function useRouterCommandHelp(namePrefix?: (string | number)[]) {
@@ -16,9 +17,7 @@ export default function useRouterCommandHelp(namePrefix?: (string | number)[]) {
   }
   const role =
     roles?.[namePrefix[1] as number] || form.getFieldValue(namePrefix);
-  const definition = flatBackendOptions.find(
-    (item) => item.value === role?.backend
-  );
+  const definition = findBackendOption(flatBackendOptions, role?.backend);
   const launch = routerCommandSource(role, definition);
   const fallback = routerCommandSource(
     { ...role, run_command: null },

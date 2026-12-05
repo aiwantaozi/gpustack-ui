@@ -39,7 +39,8 @@ function ConductorStatusCard({
     intl.formatMessage({ id: `modelMonitoring.kvConductor.${key}` });
   const unknown = intl.formatMessage({ id: 'modelMonitoring.unknown' });
   const { health, status, sampled_at } = instance;
-  const sampled = sampled_at == null ? null : new Date(sampled_at * 1000);
+  const sampled =
+    sampled_at != null && sampled_at > 0 ? new Date(sampled_at * 1000) : null;
   const counts = [
     ['registeredPrefills', instance.registered_prefills],
     ['registeredDP', instance.registered_dp],

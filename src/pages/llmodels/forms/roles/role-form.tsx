@@ -10,6 +10,7 @@ import BackendParametersList from '../backend-parameters-list';
 import ScheduleTypeForm from '../schedule-type';
 import SpeculativeDecode from '../speculative-decode';
 import OverrideSection from './override-section';
+import LaunchCommandPreview from './launch-command-preview';
 import {
   flagLines,
   parameterDefaults,
@@ -208,7 +209,12 @@ const RoleForm: React.FC<RoleFormProps> = ({
         index={index}
         alwaysOpen
         inheritContent={null}
-        prefix={<SystemManaged groups={managedGroups} />}
+        prefix={
+          <>
+            <SystemManaged groups={managedGroups} />
+            <LaunchCommandPreview tokens={resolved?.launch_preview} />
+          </>
+        }
       />
 
       {/* `gpu_type_selector` lives in here, and it is the only way to express a

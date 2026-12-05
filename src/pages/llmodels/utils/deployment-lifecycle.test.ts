@@ -53,7 +53,20 @@ test('legacy start or stop watch events re-read the server review status', () =>
   };
   assert.equal(shouldRefreshPDListStatus({ replicas: {} }, registered), true);
   assert.equal(shouldRefreshPDListStatus({ replicas: {} }), false);
-  assert.equal(shouldRefreshPDListStatus({ state: {} }, registered), false);
+  assert.equal(shouldRefreshPDListStatus({ state: {} }, registered), true);
+  assert.equal(
+    shouldRefreshPDListStatus({ ready_replicas: {} }, registered),
+    true
+  );
+  assert.equal(
+    shouldRefreshPDListStatus({ role_status: {} }, registered),
+    true
+  );
+  assert.equal(shouldRefreshPDListStatus({ state: {} }), false);
+  assert.equal(
+    shouldRefreshPDListStatus({ description: {} }, registered),
+    false
+  );
   assert.equal(shouldRefreshPDListStatus({ pd_revision_state: {} }), true);
   assert.equal(shouldRefreshPDListStatus(undefined, registered), false);
 });

@@ -212,6 +212,17 @@ export const useMonitoringData = (
       void loadResources(scopeRef.current);
   };
   useEffect(() => {
+    if (
+      !preparing &&
+      tabRef.current === 'monitoring' &&
+      stores.model.snapshot.data &&
+      !stores.kvConductor.snapshot.key &&
+      !stores.kvConductor.snapshot.loading
+    ) {
+      loadKVConductor();
+    }
+  }, [preparing]);
+  useEffect(() => {
     activeRef.current = true;
     refresh();
     const timer = setInterval(() => {

@@ -79,7 +79,10 @@ const ConfigSummary: React.FC = () => {
       ? t('benchmark.detail.image.unknownTopology')
       : knownRoles.includes('encoder')
         ? 'E/P/D'
-        : knownRoles.some((role) => role === 'prefill' || role === 'decode')
+        : knownRoles.some(
+              (role) =>
+                role === 'prefill' || role === 'decode' || role === 'router'
+            )
           ? 'P/D'
           : t('benchmark.detail.image.aggregateTopology');
 

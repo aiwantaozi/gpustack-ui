@@ -21,9 +21,15 @@ export function useDefaultSuppressions(
       backend_parameters: [],
       env: []
     };
-    if (index === undefined || (keys.length === 0 && !current[field].length))
+    if (index === undefined || (keys.length === 0 && !(current[field]?.length)))
       return;
-    form.setFieldValue(path, { ...current, [field]: keys });
+    const next = {
+      backend_parameters: current.backend_parameters || [],
+      env: current.env || [],
+      [field]: keys
+    };
+    const isEmpty = !next.backend_parameters.length && !next.env.length;
+    form.setFieldValue(path, isEmpty ? undefined : next);
   };
   return {
     suppressed,

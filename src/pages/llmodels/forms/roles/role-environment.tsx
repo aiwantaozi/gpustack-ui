@@ -79,7 +79,7 @@ const RoleEnvironment = ({
                 );
                 return Object.fromEntries(
                   Object.entries(next).filter(
-                    ([key, value]) => defaultRows[key] !== value
+                    ([key, value]) => optionalDefaults[key] !== value
                   )
                 );
               }

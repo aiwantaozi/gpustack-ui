@@ -1290,3 +1290,100 @@ for (const backend of ['vLLM', 'SGLang', 'my-router']) {
     }
   });
 }
+
+test('legacy router dropdown still shows routerBackendOptions, resolves grouped SGLang programs, and clears default_suppressions on backend change', async () => {
+  const { findBackendOption } = await import('../find-backend-option.ts');
+  const gateway = 'SGLang Model Gateway';
+  const native = 'sgl-router';
+  const family = 'SGLang Router';
+  const routerOptions = [
+    {
+      value: 'vLLM Router',
+      label: 'vLLM Router',
+      title: 'vLLM Router',
+      isBuiltIn: true,
+      backend_kind: 'router',
+      versions: [{ value: '0.1.17', label: '0.1.17' }]
+    },
+    {
+      value: family,
+      label: family,
+      title: family,
+      isBuiltIn: true,
+      backend_kind: 'router',
+      versions: [],
+      router_programs: [
+        {
+          backend_name: native,
+          versions: [{ version: '0.1.0', run_command: 'sgl-router-cmd' }]
+        },
+        {
+          backend_name: gateway,
+          versions: [{ version: '0.3.2', run_command: 'gateway-cmd' }]
+        }
+      ]
+    }
+  ];
+  const resolvedGateway = findBackendOption(routerOptions as any, gateway);
+  assert.equal(resolvedGateway?.value, gateway);
+  assert.equal(resolvedGateway?.versions[0].value, '0.3.2');
+  assert.equal(resolvedGateway?.versions[0].run_command, 'gateway-cmd');
+
+  const container = dom.window.document.getElementById('root')!;
+  const root = createRoot(container);
+  const ref = createRef<FormInstance>();
+  const Harness = () =>
+    createElement(
+      Form,
+      {
+        ref,
+        initialValues: {
+          ...parent,
+          disaggregation: { mode: 'vllm-nixl' },
+          roles: rolesSpecToForm([
+            {
+              name: 'router',
+              replicas: 1,
+              backend: gateway,
+              backend_version: '0.3.2',
+              default_suppressions: { backend_parameters: ['--policy'], env: [] }
+            }
+          ])
+        }
+      },
+      createElement(
+        FormContext.Provider,
+        {
+          value: {
+            flatBackendOptions: routerOptions,
+            backendOptions: [{ label: 'Engines', options: [backends[0]] }],
+            routerBackendOptions: [{ label: 'Routers', options: routerOptions }]
+          } as any
+        },
+        createElement(RoleBackend, { index: 0 })
+      )
+    );
+  try {
+    await act(async () => root.render(createElement(Harness)));
+    const backendSelect = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="models.form.backend"]'
+    )!;
+    const optionValues = Array.from(backendSelect.options, (o) => o.value);
+    assert.ok(optionValues.includes('vLLM Router'));
+    assert.ok(optionValues.includes(family));
+    assert.equal(backendSelect.value, family);
+
+    await act(async () => {
+      backendSelect.value = 'vLLM Router';
+      backendSelect.dispatchEvent(
+        new dom.window.Event('change', { bubbles: true })
+      );
+    });
+    assert.equal(
+      ref.current!.getFieldValue(['roles', 0, 'default_suppressions']),
+      undefined
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

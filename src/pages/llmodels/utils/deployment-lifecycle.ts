@@ -49,4 +49,8 @@ export const shouldRefreshPDListStatus = (
   ('pd_revision_state' in changes ||
     'disaggregation' in changes ||
     'stale' in changes ||
-    (!!legacyStatus && 'replicas' in changes));
+    (!!legacyStatus &&
+      ('replicas' in changes ||
+        'state' in changes ||
+        'ready_replicas' in changes ||
+        'role_status' in changes)));

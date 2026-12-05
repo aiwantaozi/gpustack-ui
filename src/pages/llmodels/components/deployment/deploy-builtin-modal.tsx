@@ -112,6 +112,8 @@ const AddModal: React.FC<AddModalProps> = (props) => {
   const specListRef = useRef<CatalogSpec[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [specLoading, setSpecLoading] = useState(false);
+  const [pdEvaluationContainer, setPDEvaluationContainer] =
+    useState<HTMLDivElement | null>(null);
   const submitloadingRef = useRef<boolean>(false);
 
   const isSpecReady = () => {
@@ -437,17 +439,20 @@ const AddModal: React.FC<AddModalProps> = (props) => {
             }}
             footer={
               <>
-                <CompatibilityAlert
-                  showClose={true}
-                  onClose={() => {
-                    setWarningStatus({
-                      show: false,
-                      message: ''
-                    });
-                  }}
-                  warningStatus={warningStatus}
-                  contentStyle={{ paddingInline: '0 6px' }}
-                ></CompatibilityAlert>
+                <div style={{ maxHeight: '35vh', overflowY: 'auto' }}>
+                  <div ref={setPDEvaluationContainer} />
+                  <CompatibilityAlert
+                    showClose={true}
+                    onClose={() => {
+                      setWarningStatus({
+                        show: false,
+                        message: ''
+                      });
+                    }}
+                    warningStatus={warningStatus}
+                    contentStyle={{ paddingInline: '0 6px' }}
+                  ></CompatibilityAlert>
+                </div>
                 <ModalFooter
                   onCancel={handleCancel}
                   onOk={handleSumit}
@@ -482,6 +487,7 @@ const AddModal: React.FC<AddModalProps> = (props) => {
                 fields={EMPTY_FIELDS}
                 source={source}
                 action={action}
+                pdEvaluationContainer={pdEvaluationContainer}
                 onOk={handleOk}
                 onFinishFailed={onFinishFailed}
                 ref={form}

@@ -73,10 +73,12 @@ export function assertLegacyPDWrite(deployment: unknown) {
 export function commitFromPDPreview(
   resolution?: PDDeploymentResolution | null
 ): PDPlanCommit | undefined {
+  const committable =
+    resolution?.can_commit === true ||
+    (resolution?.status === 'satisfied' && resolution.can_commit !== false);
   if (
     !resolution ||
-    (resolution.status !== 'satisfied' &&
-      !(resolution.status === 'needs_confirmation' && resolution.can_commit)) ||
+    !committable ||
     !resolution.plan ||
     !resolution.preview_token ||
     !resolution.commit_context

@@ -1,3 +1,4 @@
+import { backendDisplayName } from '@/pages/backends/config/backend-kind';
 import { LabelInfo, Select as SealSelect } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
 import { Alert, Button, Flex, Form, Modal, Switch, Typography } from 'antd';
@@ -10,15 +11,15 @@ import {
   useState,
   type Ref
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   queryPDRecipes,
   resolvePDDeployment,
   type PDDeploymentDraft,
   type PDDeploymentResolution,
-  type PDResolutionReason,
   type PDResolvedPlan
 } from '../apis/pd-deployments';
-import { RoleLabelMap } from '../config';
+import { RoleLabelMap, RoleOrder } from '../config';
 import type {
   DisaggregationSpec,
   PDPlanCommit,
@@ -31,11 +32,15 @@ import {
   pdPreviewTokenExpired,
   requiresPDBinding
 } from '../utils/pd-write-intent';
-import PDPreviewResult, { isInlinePDAdvisory } from './pd-preview-result';
+import PDPreviewResult, {
+  getPDAdvisoryMessageKey,
+  groupReasons,
+  isInlinePDAdvisory,
+  isLowNoisePDMetadata
+} from './pd-preview-result';
 import { rolesForTopology } from './roles/transform';
 
 const kvEvents = 'kv_event_routing';
-const autoRevision = 'auto';
 const previewDelay = 250;
 
 const useStyles = createStyles(({ css }) => ({
@@ -73,6 +78,7 @@ function hasPreviewInputs({ deployment }: PDDeploymentDraft) {
     local_path: deployment.local_path
   };
   return !!(
+    deployment.name?.trim() &&
     deployment.disaggregation?.mode &&
     deployment.cluster_id &&
     deployment.source &&
@@ -98,13 +104,19 @@ function roleSelection({ deployment, model_id }: PDDeploymentDraft) {
     backend_version,
     image_name,
     run_command,
-    roles: roles?.map((role) => [
-      role.name,
-      role.backend,
-      role.backend_version,
-      role.image_name,
-      role.run_command
-    ])
+    roles: roles
+      ?.filter(
+        (role) =>
+          (role.name !== 'kv-conductor' && role.name !== 'kv_conductor') ||
+          Boolean(role.image_name?.trim() || role.run_command?.trim())
+      )
+      .map((role) => [
+        role.name,
+        role.backend,
+        role.backend_version,
+        role.image_name,
+        role.run_command
+      ])
   });
 }
 
@@ -114,6 +126,9 @@ function routerVersion(
   standaloneLabel: string
 ) {
   const router = plan?.roles?.router;
+  const backend = router?.backend
+    ? backendDisplayName(router.backend, 'router')
+    : undefined;
   const source =
     router?.image_source === 'engine' || router?.image_source === 'runner'
       ? bundledLabel
@@ -121,9 +136,8 @@ function routerVersion(
         ? standaloneLabel
         : undefined;
   return (
-    [router?.backend, router?.backend_version, source]
-      .filter(Boolean)
-      .join(' · ') || '—'
+    [backend, router?.backend_version, source].filter(Boolean).join(' · ') ||
+    '—'
   );
 }
 
@@ -139,8 +153,12 @@ export interface PDPlanReview {
 
 interface Props {
   buildDraft: () => PDDeploymentDraft;
+  evaluationContainer?: HTMLElement | null;
   expectedSavedRevision?: number;
   onPlanChange: (plan?: PDResolvedPlan) => void;
+  onRecipesChange?: (
+    recipes?: Awaited<ReturnType<typeof queryPDRecipes>>['items']
+  ) => void;
   onRouterFamiliesChange: (families?: string[]) => void;
   onTopologyChange?: (topology: PDTopology) => void;
   saveReviewRef?: Ref<PDPlanReview>;
@@ -148,8 +166,10 @@ interface Props {
 
 export default function PDDeploymentPreview({
   buildDraft,
+  evaluationContainer,
   expectedSavedRevision,
   onPlanChange,
+  onRecipesChange,
   onRouterFamiliesChange,
   onTopologyChange,
   saveReviewRef
@@ -161,8 +181,8 @@ export default function PDDeploymentPreview({
   const form = Form.useFormInstance();
   Form.useWatch([], { form, preserve: true });
   const reviewAnchor = useRef<HTMLDivElement>(null);
+  const evaluationAnchor = useRef<HTMLDivElement>(null);
   const topologyHintId = useId();
-  const kvEventsHintId = useId();
   const draft = buildDraft();
   const intent = draft.deployment.disaggregation;
   const fingerprint = pdDraftFingerprint(draft);
@@ -184,6 +204,8 @@ export default function PDDeploymentPreview({
   const [failure, setFailure] = useState<string>();
   const [detailsPreview, setDetailsPreview] =
     useState<PDDeploymentResolution>();
+  const [dismissedPreview, setDismissedPreview] =
+    useState<PDDeploymentResolution>();
   const [proposal, setProposal] = useState<{
     fingerprint: string;
     intent: DisaggregationSpec;
@@ -198,6 +220,7 @@ export default function PDDeploymentPreview({
         const catalog = await queryPDRecipes(undefined, controller.signal);
         if (!controller.signal.aborted && Array.isArray(catalog?.items)) {
           setRecipes(catalog);
+          onRecipesChange?.(catalog.items);
           setAvailable(true);
         }
       } catch (error) {
@@ -211,9 +234,10 @@ export default function PDDeploymentPreview({
       controller.abort();
       requestRef.current?.controller.abort();
       onPlanChange(undefined);
+      onRecipesChange?.(undefined);
       onRouterFamiliesChange(undefined);
     };
-  }, [onPlanChange, onRouterFamiliesChange]);
+  }, [onPlanChange, onRecipesChange, onRouterFamiliesChange]);
 
   useEffect(() => {
     onRouterFamiliesChange(
@@ -265,7 +289,7 @@ export default function PDDeploymentPreview({
     setFailure(undefined);
     setProposal(undefined);
 
-    const run = async () => {
+    const run = async (): Promise<PDDeploymentResolution | undefined> => {
       try {
         const [before, after] = await Promise.all([
           next && result?.fingerprint === requested
@@ -285,26 +309,66 @@ export default function PDDeploymentPreview({
           request.signal.aborted ||
           pdDraftFingerprint(buildDraft()) !== requested
         )
-          return;
+          return undefined;
         setAvailable(true);
+        if (next && after) {
+          const beforePlan = before.plan;
+          const afterPlan = after.plan;
+          const afterCommittable = Boolean(
+            afterPlan &&
+              (after.can_commit === true ||
+                (after.status === 'satisfied' && after.can_commit !== false) ||
+                commitFromPDPreview(after))
+          );
+          const beforeConductor = Boolean(
+            beforePlan?.roles['kv-conductor'] || beforePlan?.roles.kv_conductor
+          );
+          const afterConductor = Boolean(
+            afterPlan?.roles['kv-conductor'] || afterPlan?.roles.kv_conductor
+          );
+          const hasComponentChange = Boolean(
+            afterPlan &&
+              (beforePlan?.router !== afterPlan.router ||
+                describeRouter(beforePlan) !== describeRouter(afterPlan) ||
+                beforeConductor !== afterConductor)
+          );
+          if (afterCommittable && !hasComponentChange) {
+            setIntent(next);
+            const updatedDraft = {
+              ...selected,
+              deployment: { ...selected.deployment, disaggregation: next }
+            };
+            setResult({
+              fingerprint: pdDraftFingerprint(updatedDraft),
+              selection: roleSelection(updatedDraft),
+              resolution: after
+            });
+            return after;
+          }
+          setResult({
+            fingerprint: requested,
+            selection: roleSelection(selected),
+            resolution: before
+          });
+          setProposal({
+            fingerprint: requested,
+            intent: next,
+            before: beforePlan,
+            resolution: after
+          });
+          return before;
+        }
         setResult({
           fingerprint: requested,
           selection: roleSelection(selected),
           resolution: before
         });
-        if (next && after) {
-          setProposal({
-            fingerprint: requested,
-            intent: next,
-            before: before.plan,
-            resolution: after
-          });
-        }
         return before;
       } catch (error) {
-        if (request.signal.aborted) return;
+        if (request.signal.aborted) return undefined;
         if (endpointUnavailable(error)) setAvailable(false);
         else setFailure(requested);
+        return undefined;
       } finally {
         if (requestRef.current?.controller === request) {
           requestRef.current = undefined;
@@ -370,15 +434,22 @@ export default function PDDeploymentPreview({
         return { handled: true };
       }
       const commit = commitFromPDPreview(resolution);
+      const focusReview = () => {
+        setDismissedPreview(undefined);
+        const anchor = evaluationAnchor.current ?? reviewAnchor.current;
+        anchor?.scrollIntoView?.({ block: 'start' });
+        anchor?.focus({ preventScroll: true });
+      };
       if (conflictsWithOpenedRevision(resolution)) {
-        reviewAnchor.current?.scrollIntoView?.({ block: 'start' });
-        reviewAnchor.current?.focus({ preventScroll: true });
+        focusReview();
         return { handled: true };
       }
       if (commit) {
         const newAdvisory = resolution?.reasons.find(
           (reason) =>
-            isInlinePDAdvisory(reason) &&
+            ((resolution.status === 'mismatch' &&
+              !isLowNoisePDMetadata(reason)) ||
+              isInlinePDAdvisory(reason)) &&
             !cached?.reasons.some(
               ({ code, message, role }) =>
                 code === reason.code &&
@@ -386,14 +457,13 @@ export default function PDDeploymentPreview({
                 role === reason.role
             )
         );
-        const warning =
-          newAdvisory?.code === 'image_input_unsupported'
-            ? label('epdImageUnsupported')
-            : newAdvisory?.message;
+        const advisoryKey = newAdvisory
+          ? getPDAdvisoryMessageKey(newAdvisory.code)
+          : undefined;
+        const warning = advisoryKey ? label(advisoryKey) : newAdvisory?.message;
         return { handled: true, commit, ...(warning ? { warning } : {}) };
       }
-      reviewAnchor.current?.scrollIntoView?.({ block: 'start' });
-      reviewAnchor.current?.focus({ preventScroll: true });
+      focusReview();
       if (resolution?.status === 'needs_confirmation') {
         setDetailsPreview(resolution);
       }
@@ -410,7 +480,35 @@ export default function PDDeploymentPreview({
     if (!intent || topology === (intent.topology ?? 'pd')) return;
     const roles: RoleFormItem[] = form.getFieldValue('roles') || [];
     const nextRoles = rolesForTopology(roles, topology);
-    const nextIntent = { ...intent, topology, recipe_revision: null };
+    const targetRevisions =
+      recipes?.items
+        .filter(
+          (recipe) =>
+            recipe.mode === intent.mode && recipe.topology === topology
+        )
+        .flatMap((recipe) =>
+          (recipe.revisions ?? []).filter(
+            ({ status, auto_select }) =>
+              status === 'active' && auto_select !== false
+          )
+        ) ?? [];
+    const nextFeatures = (intent.features || []).filter((feature) => {
+      if (topology === 'epd' && feature === kvEvents) {
+        return targetRevisions.some(
+          ({ features: supported }) => supported != null && feature in supported
+        );
+      }
+      if (!targetRevisions.length) return true;
+      return targetRevisions.some(
+        ({ features: supported }) => supported == null || feature in supported
+      );
+    });
+    const nextIntent: DisaggregationSpec = {
+      ...intent,
+      topology,
+      recipe_revision: null,
+      ...(intent.features?.length ? { features: nextFeatures } : {})
+    };
     form.setFieldValue('roles', nextRoles);
     setIntent(nextIntent);
     onTopologyChange?.(topology);
@@ -423,45 +521,29 @@ export default function PDDeploymentPreview({
         ...intent,
         features: features.filter((feature) => feature !== kvEvents)
       });
-    else void preview({ ...intent, features: [...features, kvEvents] });
+    else
+      void preview({
+        ...intent,
+        features: [...new Set([...features, kvEvents])]
+      });
   };
 
-  const reasonMessages = (reasons: PDResolutionReason[] = []) => [
-    ...new Set(
-      reasons
-        .map(({ code, role, setting, message }) => {
-          if (
-            code === 'feature_unavailable' &&
-            setting === 'features' &&
-            message.includes(kvEvents)
-          ) {
-            return label('kvEventsRecipeUnavailable');
-          }
-          if (
-            code === 'feature_capability_unavailable' &&
-            role === 'prefill' &&
-            setting === kvEvents
-          ) {
-            return label('kvEventsPrefillRequired');
-          }
-          return [role, setting, message].filter(Boolean).join(' · ');
-        })
-        .filter(Boolean)
-    )
-  ];
+  const normalizedRole = (name: string) =>
+    name === 'kv_conductor' ? 'kv-conductor' : name;
+  const roleOrder = (name: string) => {
+    const index = RoleOrder.indexOf(normalizedRole(name));
+    return index < 0 ? RoleOrder.length : index;
+  };
+  const roleLabel = (name: string) => {
+    const id = RoleLabelMap[normalizedRole(name) as keyof typeof RoleLabelMap];
+    return id ? intl.formatMessage({ id }) : name;
+  };
   const describeRouter = (plan?: PDResolvedPlan | null) =>
     routerVersion(
       plan,
       intl.formatMessage({ id: 'models.form.pd.runnerImage' }),
       label('standaloneImage')
     );
-  const revisionLabel = (revision?: number) =>
-    revision == null
-      ? intl.formatMessage({ id: 'common.action.none' })
-      : intl.formatMessage(
-          { id: 'models.revisions.pd.recipeRevision' },
-          { revision }
-        );
   const describeConductor = (plan?: PDResolvedPlan | null) =>
     plan
       ? label(
@@ -472,16 +554,101 @@ export default function PDDeploymentPreview({
       : intl.formatMessage({ id: 'common.action.none' });
   const proposalResolution = currentProposal?.resolution;
   const proposalPlan =
-    proposalResolution?.status === 'satisfied' ||
+    proposalResolution?.can_commit === true ||
+    (proposalResolution?.status === 'satisfied' &&
+      proposalResolution.can_commit !== false) ||
     commitFromPDPreview(proposalResolution)
       ? proposalResolution?.plan
       : undefined;
-  const proposalMessages = reasonMessages(
+  const proposalExplanation = (() => {
+    const targetPlan = currentProposal?.resolution.plan;
+    if (!targetPlan || !proposalPlan) return undefined;
+    const beforePlan = currentProposal.before;
+    const beforeRouterName =
+      beforePlan?.router || beforePlan?.roles?.router?.backend;
+    const afterRouterName =
+      targetPlan.router || targetPlan.roles?.router?.backend;
+    const routerChanged = Boolean(
+      beforeRouterName &&
+      afterRouterName &&
+      beforeRouterName !== afterRouterName
+    );
+    const routerVersionChanged =
+      !routerChanged &&
+      describeRouter(beforePlan) !== describeRouter(targetPlan);
+    const conductorAdded =
+      !(
+        beforePlan?.roles?.['kv-conductor'] || beforePlan?.roles?.kv_conductor
+      ) &&
+      Boolean(
+        targetPlan.roles?.['kv-conductor'] || targetPlan.roles?.kv_conductor
+      );
+    if (routerChanged && beforeRouterName && afterRouterName) {
+      return intl.formatMessage(
+        {
+          id: conductorAdded
+            ? 'models.form.pd.preview.kvEventsProposalRouterAndConductor'
+            : 'models.form.pd.preview.kvEventsProposalRouterSwitch'
+        },
+        {
+          fromRouter: backendDisplayName(beforeRouterName, 'router'),
+          toRouter: backendDisplayName(afterRouterName, 'router')
+        }
+      );
+    }
+    if (conductorAdded) {
+      return label('kvEventsProposalConductorOnly');
+    }
+    if (routerVersionChanged) {
+      return label('kvEventsProposalRouterVersion');
+    }
+    return undefined;
+  })();
+  const rawProposalReasons =
     proposalResolution &&
-      (proposalResolution.status === 'satisfied' ||
-        proposalResolution.reasons.length)
+    (proposalResolution.status === 'satisfied' ||
+      proposalResolution.reasons.length)
       ? proposalResolution.reasons
-      : proposalResolution?.candidates[0]?.reasons
+      : (proposalResolution?.candidates[0]?.reasons ?? []);
+  const proposalChecks = groupReasons(
+    rawProposalReasons
+      .filter(
+        (reason) => !isLowNoisePDMetadata(reason) && Boolean(reason.message)
+      )
+      .map((reason) => {
+        if (
+          reason.code === 'feature_unavailable' &&
+          reason.setting === 'features' &&
+          reason.message.includes(kvEvents)
+        ) {
+          return {
+            ...reason,
+            role: null,
+            setting: '',
+            message: label('kvEventsRecipeUnavailable')
+          };
+        }
+        if (
+          reason.code === 'feature_capability_unavailable' &&
+          reason.role === 'prefill' &&
+          reason.setting === kvEvents
+        ) {
+          return {
+            ...reason,
+            role: null,
+            setting: '',
+            message: label('kvEventsPrefillRequired')
+          };
+        }
+        const messageKey = getPDAdvisoryMessageKey(reason.code);
+        if (messageKey) {
+          return {
+            ...reason,
+            message: label(messageKey)
+          };
+        }
+        return reason;
+      })
   );
 
   const noEPDRecipe =
@@ -489,84 +656,51 @@ export default function PDDeploymentPreview({
     !recipes.items.some(
       (recipe) => recipe.mode === intent?.mode && recipe.topology === 'epd'
     );
-  const recipeRevisions =
-    recipes?.items
-      .filter(
-        (recipe) =>
-          recipe.mode === intent?.mode &&
-          recipe.topology === (intent?.topology ?? 'pd')
-      )
-      .flatMap((recipe) =>
-        (recipe.revisions ?? [])
-          .filter(({ status }) => status !== 'archived')
-          .map((revision) => ({ ...revision, router: recipe.router }))
-      ) ?? [];
+  const modeTopologyRecipes =
+    recipes?.items.filter(
+      (recipe) =>
+        recipe.mode === intent?.mode &&
+        recipe.topology === (intent?.topology ?? 'pd')
+    ) ?? [];
+  const routerBackend = draft.deployment.roles?.find(
+    (role) => role.name === 'router'
+  )?.backend;
+  const routerMatchedRecipes =
+    routerBackend && routerBackend !== 'Custom'
+      ? modeTopologyRecipes.filter((recipe) =>
+          routerBackend === 'SGLang Router'
+            ? recipe.router === 'sgl-router' ||
+              recipe.router === 'SGLang Model Gateway'
+            : recipe.router === routerBackend
+        )
+      : [];
+  const scopedRecipes =
+    routerMatchedRecipes.length > 0
+      ? routerMatchedRecipes
+      : modeTopologyRecipes;
+  const recipeRevisions = scopedRecipes.flatMap((recipe) =>
+    (recipe.revisions ?? [])
+      .filter(({ status }) => status !== 'archived')
+      .map((revision) => ({ ...revision, router: recipe.router }))
+  );
   const eligibleRevisions = recipeRevisions.filter((revision) =>
     intent?.recipe_revision == null
       ? revision.status === 'active' && revision.auto_select !== false
       : revision.revision === intent.recipe_revision
   );
   const kvEventsUnavailable =
-    eligibleRevisions.length > 0 &&
-    eligibleRevisions.every(
-      ({ features }) => features != null && !(kvEvents in features)
-    );
-  const revisions = [
-    ...new Set(recipeRevisions.map(({ revision }) => revision))
-  ].sort((a, b) => b - a);
-  if (
-    intent?.recipe_revision != null &&
-    !revisions.includes(intent.recipe_revision)
-  ) {
-    revisions.push(intent.recipe_revision);
-  }
-  const revisionOptions = revisions.map((revision) => {
-    const entries = recipeRevisions.filter(
-      (entry) => entry.revision === revision
-    );
-    const ranges = entries.flatMap((entry) => {
-      const requirements = { ...entry.requires };
-      const engineRange = entry.mode_spec?.backend_versions;
-      if (engineRange) {
-        const roles =
-          intent?.topology === 'epd'
-            ? ['encoder', 'prefill', 'decode']
-            : ['prefill', 'decode'];
-        roles.forEach((name) => {
-          requirements[name] ??= engineRange;
-        });
-      }
-      const summary = Object.entries(requirements)
-        .map(([role, range]) => {
-          const id = RoleLabelMap[role as keyof typeof RoleLabelMap];
-          return `${id ? intl.formatMessage({ id }) : role} ${range}`;
-        })
-        .join(', ');
-      return summary
-        ? [entries.length > 1 ? `${entry.router} (${summary})` : summary]
-        : [];
-    });
-    // A preview may not cover every Router or revision. Only disable a
-    // revision when each catalog choice has a confirmed server mismatch.
-    const candidates = entries.map(({ router }) =>
-      currentPreview?.candidates.find(
-        (item) => item.router === router && item.recipe_revision === revision
-      )
-    );
-    const disabled =
-      candidates.length > 0 &&
-      candidates.every((candidate) => candidate?.status === 'mismatch');
-    const reasons = disabled
-      ? reasonMessages(
-          candidates.flatMap((candidate) => candidate?.reasons ?? [])
-        )
-      : [];
-    return {
-      value: revision,
-      label: [revisionLabel(revision), ...ranges, ...reasons].join(' · '),
-      disabled
-    };
-  });
+    intent?.mode === 'custom' ||
+    (eligibleRevisions.length > 0 &&
+      eligibleRevisions.every(
+        ({ features }) => features != null && !(kvEvents in features)
+      ));
+  const featureSource =
+    currentPreview ??
+    (result?.selection === selection ? result.resolution : undefined);
+  const kvEventsSupportedByPreview =
+    featureSource?.available_features != null
+      ? featureSource.available_features.includes(kvEvents)
+      : true;
 
   if (!intent?.mode) return null;
   const advancedIntent = requiresPDBinding(draft.deployment);
@@ -577,6 +711,97 @@ export default function PDDeploymentPreview({
       : noEPDRecipe
         ? 'epdUnavailable'
         : undefined;
+  const showChecking =
+    available === true && canPreview && !currentPreview && !currentFailure;
+  const showLegacy = available === false;
+  const showPreviewCard =
+    Boolean(currentPreview) && dismissedPreview !== currentPreview;
+  const hasEvaluation = Boolean(
+    savedRevisionConflict ||
+    showChecking ||
+    showLegacy ||
+    currentFailure ||
+    showPreviewCard
+  );
+  const evaluationBody = hasEvaluation ? (
+    <>
+      {savedRevisionConflict && (
+        <Alert type="warning" showIcon title={label('savedRevisionChanged')} />
+      )}
+      {showChecking && (
+        <Flex
+          gap="small"
+          align="center"
+          role="status"
+          style={{
+            border: '1px solid var(--ant-color-border)',
+            borderRadius: 'var(--ant-border-radius-lg)',
+            background: 'var(--ant-color-bg-container)',
+            padding: '8px 12px'
+          }}
+        >
+          <Typography.Text strong>{label('title')}</Typography.Text>
+          <Typography.Text type="secondary">
+            {label('checking')}
+          </Typography.Text>
+        </Flex>
+      )}
+      {showLegacy && (
+        <Typography.Text type="secondary">{label('legacy')}</Typography.Text>
+      )}
+      {currentFailure && (
+        <Alert
+          type="warning"
+          title={label('failed')}
+          action={
+            <Button size="small" onClick={() => void preview()}>
+              {intl.formatMessage({ id: 'common.button.retry' })}
+            </Button>
+          }
+        />
+      )}
+      {showPreviewCard && currentPreview && (
+        <PDPreviewResult
+          key={fingerprint}
+          resolution={currentPreview}
+          detailsOpen={detailsPreview === currentPreview}
+          onDetailsOpenChange={(open) =>
+            setDetailsPreview(open ? currentPreview : undefined)
+          }
+          onClose={() => {
+            setDetailsPreview(undefined);
+            setDismissedPreview(currentPreview);
+          }}
+        />
+      )}
+    </>
+  ) : null;
+
+  const evaluationNode =
+    !evaluationBody ||
+    evaluationContainer === null ? null : evaluationContainer ? (
+      createPortal(
+        <Flex
+          ref={evaluationAnchor}
+          tabIndex={-1}
+          vertical
+          gap="small"
+          style={{ paddingInline: 24, paddingBlock: '8px 0' }}
+        >
+          {evaluationBody}
+        </Flex>,
+        evaluationContainer
+      )
+    ) : (
+      <Flex ref={evaluationAnchor} tabIndex={-1} vertical gap="small">
+        {evaluationBody}
+      </Flex>
+    );
+
+  const showKvEvents =
+    features.includes(kvEvents) ||
+    (!kvEventsUnavailable && kvEventsSupportedByPreview);
+
   return (
     <Flex
       ref={reviewAnchor}
@@ -585,13 +810,6 @@ export default function PDDeploymentPreview({
       gap="small"
       style={{ marginBlockEnd: 'var(--ant-margin-sm)', scrollMarginTop: 100 }}
     >
-      {savedRevisionConflict && (
-        <Alert
-          type="warning"
-          showIcon
-          message={label('savedRevisionChanged')}
-        />
-      )}
       {(available || advancedIntent) && (
         <>
           <div className={styles.choices}>
@@ -611,32 +829,27 @@ export default function PDDeploymentPreview({
               disabled={busy}
               onChange={setTopology}
             />
-            <Flex
-              gap="small"
-              align="center"
-              justify="space-between"
-              className={styles.feature}
-            >
-              <LabelInfo
-                label={label('kvEvents')}
-                description={label('kvEventsHelp')}
-              />
-              <Switch
-                size="small"
-                style={{ flexShrink: 0 }}
-                checked={features.includes(kvEvents)}
-                onChange={toggleFeature}
-                disabled={
-                  busy ||
-                  !canPreview ||
-                  (kvEventsUnavailable && !features.includes(kvEvents))
-                }
-                aria-label={label('kvEvents')}
-                aria-describedby={
-                  kvEventsUnavailable ? kvEventsHintId : undefined
-                }
-              />
-            </Flex>
+            {showKvEvents && (
+              <Flex
+                gap="small"
+                align="center"
+                justify="space-between"
+                className={styles.feature}
+              >
+                <LabelInfo
+                  label={label('kvEvents')}
+                  description={label('kvEventsHelp')}
+                />
+                <Switch
+                  size="small"
+                  style={{ flexShrink: 0 }}
+                  checked={features.includes(kvEvents)}
+                  onChange={toggleFeature}
+                  disabled={busy || !canPreview}
+                  aria-label={label('kvEvents')}
+                />
+              </Flex>
+            )}
           </div>
           {topologyHint && (
             <Typography.Text
@@ -647,73 +860,9 @@ export default function PDDeploymentPreview({
               {label(topologyHint)}
             </Typography.Text>
           )}
-          {kvEventsUnavailable && (
-            <Typography.Text
-              id={kvEventsHintId}
-              type="secondary"
-              className={styles.hint}
-            >
-              {label(
-                intent.recipe_revision == null
-                  ? 'kvEventsTopologyUnavailable'
-                  : 'kvEventsRecipeUnavailable'
-              )}
-            </Typography.Text>
-          )}
-          <SealSelect
-            label={label('revision')}
-            aria-label={label('revision')}
-            style={{ width: '100%' }}
-            value={intent.recipe_revision ?? autoRevision}
-            disabled={busy}
-            options={[
-              {
-                value: autoRevision,
-                label: intl.formatMessage({ id: 'common.options.auto' })
-              },
-              ...revisionOptions
-            ]}
-            onChange={(value: number | typeof autoRevision) =>
-              setIntent({
-                ...intent,
-                recipe_revision: value === autoRevision ? null : value
-              })
-            }
-          />
         </>
       )}
-      {available === true &&
-        canPreview &&
-        !currentPreview &&
-        !currentFailure && (
-          <Typography.Text type="secondary" role="status">
-            {label('checking')}
-          </Typography.Text>
-        )}
-      {available === false && (
-        <Typography.Text type="secondary">{label('legacy')}</Typography.Text>
-      )}
-      {currentFailure && (
-        <Alert
-          type="warning"
-          title={label('failed')}
-          action={
-            <Button size="small" onClick={() => void preview()}>
-              {intl.formatMessage({ id: 'common.button.retry' })}
-            </Button>
-          }
-        />
-      )}
-      {currentPreview && (
-        <PDPreviewResult
-          key={fingerprint}
-          resolution={currentPreview}
-          detailsOpen={detailsPreview === currentPreview}
-          onDetailsOpenChange={(open) =>
-            setDetailsPreview(open ? currentPreview : undefined)
-          }
-        />
-      )}
+      {evaluationNode}
       <Modal
         title={label('kvEvents')}
         open={!!currentProposal}
@@ -721,7 +870,14 @@ export default function PDDeploymentPreview({
         onOk={() => {
           if (!currentProposal || !proposalPlan) return;
           setIntent(currentProposal.intent);
-          const confirmed = buildDraft();
+          const confirmedDraft = buildDraft();
+          const confirmed: PDDeploymentDraft = {
+            ...confirmedDraft,
+            deployment: {
+              ...confirmedDraft.deployment,
+              disaggregation: currentProposal.intent
+            }
+          };
           setResult({
             fingerprint: pdDraftFingerprint(confirmed),
             selection: roleSelection(confirmed),
@@ -733,31 +889,57 @@ export default function PDDeploymentPreview({
       >
         {currentProposal && (
           <Flex vertical gap="small">
-            <Typography.Text>
-              {currentProposal.resolution.plan
-                ? `${describeRouter(currentProposal.before)} → ${describeRouter(currentProposal.resolution.plan)}`
-                : label(currentProposal.resolution.status)}
-            </Typography.Text>
+            {!proposalPlan && (
+              <Typography.Text strong>
+                {label(currentProposal.resolution.status)}
+              </Typography.Text>
+            )}
+            {proposalExplanation && (
+              <Typography.Text>{proposalExplanation}</Typography.Text>
+            )}
             {currentProposal.resolution.plan && (
-              <>
+              <Flex
+                vertical
+                gap={4}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 'var(--ant-border-radius)',
+                  border: '1px solid var(--ant-color-border-secondary)',
+                  background: 'var(--ant-color-fill-quaternary)'
+                }}
+              >
                 <Typography.Text>
-                  {label('revision')} ·{' '}
-                  {revisionLabel(currentProposal.before?.recipe_revision)} →{' '}
-                  {revisionLabel(
-                    currentProposal.resolution.plan.recipe_revision
-                  )}
+                  {roleLabel('router')} ·{' '}
+                  {describeRouter(currentProposal.before)} →{' '}
+                  {describeRouter(currentProposal.resolution.plan)}
                 </Typography.Text>
                 <Typography.Text>
-                  KV Conductor · {describeConductor(currentProposal.before)} →{' '}
+                  {roleLabel('kv-conductor')} ·{' '}
+                  {describeConductor(currentProposal.before)} →{' '}
                   {describeConductor(currentProposal.resolution.plan)}
                 </Typography.Text>
-              </>
+              </Flex>
             )}
-            {proposalMessages.map((reason) => (
-              <Typography.Text key={reason} type="warning">
-                {reason}
-              </Typography.Text>
-            ))}
+            {Array.from(
+              proposalChecks,
+              ([key, { message, setting, roles }]) => {
+                const scope = [
+                  !roles.has(null) &&
+                    Array.from(roles)
+                      .sort((a, b) => roleOrder(a!) - roleOrder(b!))
+                      .map((name) => roleLabel(name!))
+                      .join(', '),
+                  setting && !message.includes(setting) && setting
+                ].filter(Boolean);
+                return (
+                  <Typography.Text key={key} type="warning">
+                    {scope.length > 0
+                      ? `${scope.join(' · ')} · ${message}`
+                      : message}
+                  </Typography.Text>
+                );
+              }
+            )}
           </Flex>
         )}
       </Modal>

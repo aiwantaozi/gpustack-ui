@@ -8,6 +8,7 @@ import {
 import { parameterRows, updateDefaultSuppressions } from '../reseed-injection';
 import {
   createDefaultRoles,
+  isConductorCustomized,
   rolesFormToPayload,
   rolesForTopology,
   rolesSpecToForm,
@@ -87,13 +88,15 @@ test('Motor KV Events seed one editable CPU role and remove it when disabled', (
   );
 });
 
-test('Conductor round-trips isolated parameters, CPU memory and host selection', () => {
+test('Conductor round-trips isolated parameters, CPU memory, host selection, and omits backend/backend_version', () => {
   const [role] = rolesSpecToForm([
     {
       name: 'kv-conductor',
       replicas: 1,
       backend: 'KV Conductor',
+      backend_version: '0.1.0',
       image_name: 'local/conductor:qa',
+      run_command: '--port {{port}}',
       backend_parameters: ['--pending-ttl-secs 90'],
       env: { RUST_LOG: 'info' },
       resources: { cpu: 1, memory: 2 * 1024 ** 3 },
@@ -108,13 +111,32 @@ test('Conductor round-trips isolated parameters, CPU memory and host selection',
   assert.deepEqual(payload, {
     name: 'kv-conductor',
     replicas: 1,
-    backend: 'KV Conductor',
     image_name: 'local/conductor:qa',
+    run_command: '--port {{port}}',
     backend_parameters: ['--pending-ttl-secs 90'],
     env: { RUST_LOG: 'info' },
     resources: { memory: 2 * 1024 ** 3 },
     worker_selector: { 'worker-name': 'cpu-worker' }
   });
+  assert.equal('backend' in payload, false);
+  assert.equal('backend_version' in payload, false);
+  assert.equal(
+    isConductorCustomized({
+      name: 'kv-conductor',
+      replicas: 1,
+      backend: 'KV Conductor',
+      backend_version: '0.1.0'
+    }),
+    false
+  );
+  assert.equal(
+    isConductorCustomized({
+      name: 'kv-conductor',
+      replicas: 1,
+      image_name: 'local/conductor:qa'
+    }),
+    true
+  );
 });
 
 test('optional defaults are suppressed by canonical flag or env key and survive form round trips', () => {
@@ -188,4 +210,125 @@ test('saving a role before GPU inventory loads keeps its flat GPU IDs', () => {
     []
   );
   assert.deepEqual(rolesFormToPayload(roles)?.[0].gpu_selector, gpu_selector);
+});
+
+test('Auto router omits uncustomized kv-conductor, pins MindIE-Motor when customized, and non-Motor strips it', () => {
+  const intent = {
+    mode: 'vllm-ascend-mooncake',
+    features: ['kv_event_routing']
+  };
+  const autoRoles = createDefaultRoles();
+  const autoWithConductor = syncConductorRole(
+    autoRoles,
+    intent,
+    'MindIE-Motor'
+  );
+  assert.ok(autoWithConductor.some(({ name }) => name === 'kv-conductor'));
+
+  // Uncustomized kv-conductor with Auto router is omitted from outgoing payload.
+  const autoPayload = rolesFormToPayload(autoWithConductor, {
+    disaggregation: intent
+  })!;
+  assert.equal(
+    autoPayload.some(({ name }) => name === 'kv-conductor'),
+    false
+  );
+  assert.equal(
+    autoPayload.find(({ name }) => name === 'router')?.backend,
+    null
+  );
+
+  // Transient preview absence keeps the open kv-conductor tab without oscillating,
+  // while resolving to a non-Motor router drops it.
+  assert.equal(
+    syncConductorRole(autoWithConductor, intent, undefined).some(
+      ({ name }) => name === 'kv-conductor'
+    ),
+    true
+  );
+  assert.equal(
+    syncConductorRole(autoWithConductor, intent, 'vLLM Router').some(
+      ({ name }) => name === 'kv-conductor'
+    ),
+    false
+  );
+
+  // Customizing kv-conductor under Auto router includes it and pins MindIE-Motor.
+  const customized = autoWithConductor.map((role) =>
+    role.name === 'kv-conductor'
+      ? { ...role, worker_selector: { zone: 'rack-a' } }
+      : role
+  );
+  const customPayload = rolesFormToPayload(customized, {
+    disaggregation: intent
+  })!;
+  assert.equal(
+    customPayload.find(({ name }) => name === 'router')?.backend,
+    'MindIE-Motor'
+  );
+  assert.deepEqual(
+    customPayload.find(({ name }) => name === 'kv-conductor')?.worker_selector,
+    { zone: 'rack-a' }
+  );
+
+  // Preview failure keeps a customized kv-conductor draft.
+  assert.equal(
+    syncConductorRole(customized, intent, undefined).some(
+      ({ name }) => name === 'kv-conductor'
+    ),
+    true
+  );
+
+  // Explicit non-Motor router strips kv-conductor from both sync and payload.
+  const vllmRouterRoles = customized.map((role) =>
+    role.name === 'router' ? { ...role, backend: 'vLLM Router' } : role
+  );
+  assert.equal(
+    syncConductorRole(vllmRouterRoles, intent, 'MindIE-Motor').some(
+      ({ name }) => name === 'kv-conductor'
+    ),
+    false
+  );
+  assert.equal(
+    rolesFormToPayload(vllmRouterRoles, { disaggregation: intent })!.some(
+      ({ name }) => name === 'kv-conductor'
+    ),
+    false
+  );
+});
+
+test('split-argv backend_parameters stay paired in rolesSpecToForm and parameterRows', () => {
+  const [role] = rolesSpecToForm([
+    { name: 'prefill', replicas: 1, backend_parameters: ['--block-size', '64'] }
+  ]);
+  assert.deepEqual(role.backend_parameters, ['--block-size 64']);
+  assert.deepEqual(
+    parameterRows(
+      ['--block-size', '32', '--policy', 'rr'],
+      ['--block-size', '64'],
+      []
+    ),
+    ['--block-size 64', '--policy rr']
+  );
+  assert.deepEqual(
+    parameterRows(['--policy rr'], ['--custom 1', '', '-'], []),
+    ['--policy rr', '--custom 1', '', '-']
+  );
+});
+
+test('empty default_suppressions are omitted from role payloads', () => {
+  const emptySuppressions = { backend_parameters: [], env: [] };
+  const payload = rolesFormToPayload(
+    rolesSpecToForm([
+      { name: 'router', replicas: 1, default_suppressions: emptySuppressions },
+      {
+        name: 'kv-conductor',
+        replicas: 1,
+        image_name: 'local/conductor:qa',
+        default_suppressions: emptySuppressions
+      }
+    ])
+  )!;
+  assert.equal(payload[0].default_suppressions, undefined);
+  assert.equal(payload[1].default_suppressions, undefined);
 });

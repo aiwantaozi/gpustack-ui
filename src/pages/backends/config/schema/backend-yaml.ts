@@ -1,5 +1,21 @@
 const nullableString = { type: ['string', 'null'] };
 const stringList = { type: ['array', 'null'], items: { type: 'string' } };
+const envMap = {
+  type: ['object', 'null'],
+  additionalProperties: { type: 'string' }
+};
+const kvConductorSchema = {
+  type: ['object', 'null'],
+  properties: {
+    version: nullableString,
+    image_name: nullableString,
+    entrypoint: nullableString,
+    run_command: nullableString,
+    default_backend_param: stringList,
+    env: envMap
+  },
+  additionalProperties: false
+};
 const commonParameters = {
   type: ['array', 'null'],
   items: {
@@ -28,13 +44,8 @@ const versionFields = {
   default_backend_param: stringList,
   common_parameters: commonParameters,
   capabilities: stringList,
-  kv_conductor: {
-    type: ['object', 'null'],
-    properties: { platform: { enum: ['linux/arm64', 'linux/amd64'] } },
-    required: ['platform'],
-    additionalProperties: false
-  },
   bundles: { type: ['object', 'null'] },
+  kv_conductor: kvConductorSchema,
   ports: {
     type: ['array', 'null'],
     items: {
@@ -47,11 +58,15 @@ const versionFields = {
             count: {
               anyOf: [
                 { type: 'integer', minimum: 1 },
-                { type: 'string', pattern: '^\\{\\{[^{}]+\\}\\}$' }
+                {
+                  type: 'string',
+                  pattern:
+                    '^\\{\\{[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\\}\\}$'
+                }
               ]
             },
-            inject_to: { type: 'string' },
-            scope: { type: 'string' }
+            inject_to: { type: 'string', enum: ['env', 'args', 'files'] },
+            scope: { type: 'string', enum: ['instance', 'role'] }
           },
           required: ['name']
         }
@@ -61,12 +76,24 @@ const versionFields = {
   pd_router: {
     type: ['object', 'null'],
     properties: {
-      compatible_with: nullableString,
+      compatible_with: {
+        type: ['string', 'null'],
+        enum: [
+          'vLLM Router',
+          'SGLang Model Gateway',
+          'sgl-router',
+          'MindIE-Motor',
+          null
+        ]
+      },
       upstream_version: nullableString
     },
-    required: ['compatible_with'],
     additionalProperties: false,
-    if: { type: 'object', properties: { compatible_with: { type: 'string' } } },
+    if: {
+      type: 'object',
+      required: ['compatible_with'],
+      properties: { compatible_with: { type: 'string' } }
+    },
     then: {
       required: ['upstream_version'],
       properties: { upstream_version: { type: 'string', minLength: 1 } }
@@ -127,6 +154,60 @@ export function backendYamlSchema<
             )
           }
         : {})
+    }
+  };
+}
+
+export function routerYamlSchema<
+  T extends {
+    properties: Record<string, any> & {
+      version_configs: Versions;
+    };
+  }
+>(builtinSchema: T, routerFields: readonly string[]) {
+  const pickedProperties = Object.fromEntries(
+    routerFields
+      .filter((field) => field in builtinSchema.properties)
+      .map((field) => [field, builtinSchema.properties[field]])
+  );
+  const versionConfigs = {
+    ...builtinSchema.properties.version_configs,
+    patternProperties: Object.fromEntries(
+      Object.entries(
+        builtinSchema.properties.version_configs.patternProperties
+      ).map(([pattern, version]) => {
+        const { bundles: _bundles, ...restProperties } = version.properties;
+        return [
+          pattern,
+          {
+            ...version,
+            properties: restProperties
+          }
+        ];
+      })
+    )
+  };
+  return {
+    ...builtinSchema,
+    required: ['backend_name', 'version_configs'],
+    properties: {
+      ...pickedProperties,
+      backend_name: { type: 'string' },
+      version_configs: versionConfigs
+    }
+  };
+}
+
+export function communityYamlSchema<
+  TCustom extends { properties: Record<string, any> },
+  TBuiltin extends { properties: { version_configs: Versions } }
+>(customSchema: TCustom, builtinSchema: TBuiltin) {
+  return {
+    ...customSchema,
+    required: ['version_configs'],
+    properties: {
+      ...customSchema.properties,
+      version_configs: builtinSchema.properties.version_configs
     }
   };
 }

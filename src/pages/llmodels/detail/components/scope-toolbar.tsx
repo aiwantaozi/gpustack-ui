@@ -72,16 +72,23 @@ const ScopeToolbar = ({
   } = useDetail();
   const t = (key: string) =>
     intl.formatMessage({ id: `modelMonitoring.${key}` });
-  const pairedPools =
-    isPDModel(model.data || {}) && (tab === 'overview' || tab === 'monitoring');
+  const isDashboardRole = (
+    role?: string | null
+  ): role is 'prefill' | 'decode' | 'router' =>
+    role === 'prefill' || role === 'decode' || role === 'router';
+  const pdModel = isPDModel(model.data || {});
+  const pairedPools = pdModel && (tab === 'overview' || tab === 'monitoring');
   const wholeModel = tab === 'monitoring' || pairedPools;
-  const dashboardScope =
-    scope.role === 'prefill' ||
-    scope.role === 'decode' ||
-    scope.role === 'router'
-      ? scope.role
-      : 'all';
-  const dashboardWholeModel = wholeModel || dashboardScope !== scope.role;
+  const dashboardScope = isDashboardRole(scope.role) ? scope.role : 'all';
+  const selectedInstances = (instances.data || []).filter((instance) =>
+    scope.instanceIds.includes(instance.id)
+  );
+  const selectedUnsupportedOnly =
+    pdModel &&
+    scope.instanceIds.length > 0 &&
+    !selectedInstances.some((instance) => isDashboardRole(instance.role));
+  const dashboardWholeModel =
+    wholeModel || dashboardScope !== scope.role || selectedUnsupportedOnly;
   const refreshed = tab === 'gpu' ? resources : runtime;
   const refreshing = [model, instances, runtime, resources].some(
     (state) => state.loading

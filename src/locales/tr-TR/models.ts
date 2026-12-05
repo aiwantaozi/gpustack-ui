@@ -26,6 +26,9 @@ export default {
   'models.form.pd.preview.conductorAbsent': 'Dahil değil',
   'models.form.pd.preview.detailsTitle': 'PD planı ayrıntıları',
   'models.form.pd.preview.runtime': 'Çalışma bileşenleri',
+  'models.form.pd.preview.launchCommand': 'Başlatma komutu önizlemesi',
+  'models.form.pd.preview.launchCommandNote':
+    'IP adresleri, portlar, model yolu ve zamanlama sırasında belirlenen paralellik başlatmada atanır ve burada gösterilmez.',
   'models.form.pd.preview.checks': 'Uyumluluk kontrolleri',
   'models.form.pd.preview.sameChecks': 'Kontroller seçili planla aynı.',
   'models.form.pd.preview.alternatives': 'Diğer adaylar',
@@ -38,6 +41,14 @@ export default {
     'Prefill imajı KV olaylarını yayınlamalı ve abonelik adresini sunmalıdır. Prefill sekmesinde iki özelliği de destekleyen bir imaj seçin.',
   'models.form.pd.preview.kvEventsHelp':
     'Etkinleştirmeden önce Router değişikliklerini ve eklenecek hizmetleri önizleyin.',
+  'models.form.pd.preview.kvEventsProposalRouterAndConductor':
+    'Mevcut {fromRouter} bu ortamda KV Olayı Yönlendirmesini desteklemiyor. Onayladığınızda Router, {toRouter} olarak değiştirilecek ve Prefill önbellek konumlarını izlemek için bir KV Conductor hizmeti eklenecektir.',
+  'models.form.pd.preview.kvEventsProposalRouterSwitch':
+    'Mevcut {fromRouter} bu ortamda KV Olayı Yönlendirmesini desteklemiyor. Onayladığınızda Router, {toRouter} olarak değiştirilecektir.',
+  'models.form.pd.preview.kvEventsProposalConductorOnly':
+    'Onayladığınızda KV Olayı Yönlendirme için Prefill önbellek konumlarını izleyen bir KV Conductor hizmeti eklenecektir.',
+  'models.form.pd.preview.kvEventsProposalRouterVersion':
+    'Onayladığınızda Router, KV Olayı Yönlendirme ile uyumlu bir sürüme otomatik olarak güncellenecektir.',
   'models.form.pd.preview.relatedTests': 'İlgili testler',
   'models.form.pd.preview.relatedTestFailed': 'Test başarısız',
   'models.form.pd.bindingRequired':
@@ -45,9 +56,19 @@ export default {
   'models.form.pd.recipeDefault': 'Tarif',
   'models.form.pd.backendDefault': 'Arka uç varsayılanı',
   'models.form.pd.userValue': 'Kullanıcı geçersiz kılması',
+  'models.form.pd.preview.title': 'Yapılandırma Değerlendirmesi',
   'models.form.pd.preview.satisfied': 'Uyumlu',
+  'models.form.pd.preview.reviewWarning':
+    'Riskler var, yapılandırmayı kontrol edin',
+  'models.form.pd.preview.unresolvable': 'Yapılandırma oluşturulamadı',
   'models.form.pd.preview.mismatch': 'Yapılandırma çakışmaları',
   'models.form.pd.preview.needs_confirmation': 'Doğrulama gerekli',
+  'models.form.pd.preview.versionUnconfirmed':
+    'Özel bir imaj kullanılıyor ve uyumsuzluk yaşanabilir. Lütfen yapılandırmayı kontrol edin.',
+  'models.form.pd.preview.versionUnverifiedRange':
+    'Seçilen sürüm doğrulanan aralığın dışında ve uyumsuz olabilir. Lütfen yapılandırmayı kontrol edin.',
+  'models.form.pd.preview.sglangEventsEngineUnverified':
+    'SGLang KV Olay Yönlendirmesi yalnızca resmi SGLang Runner imajlarıyla doğrulanmıştır. Lütfen yapılandırmayı kontrol edin.',
   'models.form.roles.encoder': 'Encoder',
   'models.form.pd.backendCommand': 'Arka uç komutu',
   'models.form.pd.platformBinding': 'Platform bağlaması',
@@ -79,6 +100,12 @@ export default {
   'models.form.roles.conductor.startOrder': 'Başlatma sırası',
   'models.form.roles.conductor.description':
     'GPUStack bu hizmeti CPU üzerinde çalıştırır ve MindIE-Motor için Prefill KV önbelleğinin konumlarını izler.',
+  'models.form.roles.conductor.imageSource': 'İmaj Kaynağı',
+  'models.form.roles.conductor.imageAuto':
+    'MindIE-Motor imajını kullan (Otomatik)',
+  'models.form.roles.conductor.imageAutoHint':
+    'MindIE-Motor imajını otomatik olarak paylaşır.',
+  'models.form.roles.conductor.customImage': 'Özel İmaj',
   'models.instance.workloads.state.pending': 'Bekliyor',
   'models.instance.workloads.state.running': 'Çalışıyor',
   'models.instance.workloads.state.stopped': 'Durduruldu',
@@ -346,7 +373,7 @@ export default {
   'models.form.restart.onerror.tips':
     'Hata oluştuğunda otomatik olarak yeniden başlatmayı dener.',
   'models.form.check.params': 'Yapılandırma kontrol ediliyor...',
-  'models.form.check.pdResourceEstimate': 'PD kaynak tahmini',
+  'models.form.check.pdResourceEstimate': 'Kaynak Tahmini',
   'models.form.check.passed': 'Uyumluluk Kontrolü Başarılı',
   'models.form.check.claims':
     'Model yaklaşık {vram} VRAM ve {ram} RAM tüketecektir.',

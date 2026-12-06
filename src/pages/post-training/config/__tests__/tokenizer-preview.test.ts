@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildTokenizerPreviewInput } from '../tokenizer-preview';
-import type { DpoTrainingOptions } from '../types';
 
-const dpoOptions: DpoTrainingOptions = {
-  learning_rate: 0.0001,
-  per_device_train_batch_size: 1,
-  gradient_accumulation_steps: 2,
-  lora_rank: 4,
-  lora_alpha: 8,
-  max_length: 512,
-  beta: 0.1
-};
+// The preview only needs the sequence limit from training_options.
+const trainingOptions = { max_length: 8192 };
 
 test('preview sends the same normalized local model and options as the DPO job', () => {
   assert.deepEqual(
@@ -20,7 +12,7 @@ test('preview sends the same normalized local model and options as the DPO job',
       baseModel: { source: 'local_path', id: ' /models/test ' },
       datasetId: 8,
       clusterId: 2,
-      dpoOptions
+      trainingOptions
     }),
     {
       recipe: 'dpo',
@@ -28,23 +20,24 @@ test('preview sends the same normalized local model and options as the DPO job',
       model_source: 'local_path',
       dataset_id: 8,
       cluster_id: 2,
-      dpo_options: dpoOptions
+      training_options: trainingOptions
     }
   );
 });
 
-test('recipe default local paths stay configured and SFT omits preference options', () => {
+test('recipe default local paths stay configured and SFT sends its sequence limit', () => {
   assert.deepEqual(
     buildTokenizerPreviewInput({
       recipe: 'sft-lora',
       baseModel: { source: 'configured', id: '/models/configured' },
       datasetId: 1,
-      dpoOptions
+      trainingOptions
     }),
     {
       recipe: 'sft-lora',
       model_id: '/models/configured',
-      dataset_id: 1
+      dataset_id: 1,
+      training_options: trainingOptions
     }
   );
 });

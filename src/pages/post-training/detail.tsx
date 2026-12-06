@@ -9,10 +9,18 @@ import {
   RocketOutlined
 } from '@ant-design/icons';
 import { ThemeTag } from '@gpustack/core-ui';
-import { Link, useIntl, useLocation, useNavigate, useParams } from '@umijs/max';
+import {
+  Link,
+  useAccess,
+  useIntl,
+  useLocation,
+  useNavigate,
+  useParams
+} from '@umijs/max';
 import { useRequest, useUnmountedRef } from 'ahooks';
 import {
   Alert,
+  App,
   Button,
   Card,
   Descriptions,
@@ -21,17 +29,23 @@ import {
   Popconfirm,
   Skeleton,
   Tabs,
+  Tooltip,
   Typography
 } from 'antd';
+import dayjs from 'dayjs';
 import { useRef, useState } from 'react';
 import AddJobModal from './components/add-job-modal';
 import Candidate from './components/candidate';
+import { formErrorMessage } from './components/form-error';
 import JobStatus from './components/job-status';
 import Metrics from './components/metrics';
 import ResourceEstimate from './components/resource-estimate';
+import TrainingErrorAlert from './components/training-error-alert';
 import TrainingLogs from './components/training-logs';
+import TrainingOptionsSummary from './components/training-options-summary';
 import Trajectories from './components/trajectories';
 import {
+  canForceCancel,
   hasTrainingArtifact,
   jobLifecycleAction,
   trainingArtifactPath,
@@ -39,13 +53,9 @@ import {
   trainingJobPath,
   type JobLifecycleAction
 } from './config/job-actions';
-import {
-  trainingOptionGroups,
-  trainingOptionMessage
-} from './config/training-options';
+import { executorLabel, shortImageDigest } from './config/training-error';
+import { oomRetryProgress } from './config/training-options';
 import type {
-  DpoTrainingOptions,
-  OpdTrainingOptions,
   TrainingJob,
   TrainingMetric,
   TrainingModelSource,
@@ -65,6 +75,8 @@ export default function PostTrainingDetail() {
   const intl = useIntl();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const navigate = useNavigate();
+  const { message } = App.useApp();
+  const { canSeeAdmin } = useAccess();
   const { pathname, search } = useLocation();
   const { id } = useParams<{ id: string }>();
   const jobId = Number(id);
@@ -146,7 +158,12 @@ export default function PostTrainingDetail() {
 
   const current = view?.job.id === jobId ? view : undefined;
   const job = current?.job;
-  const assignedGpu = job?.assigned_gpu;
+  const assignedGpus = job?.assigned_gpus?.length
+    ? job.assigned_gpus
+    : job?.assigned_gpu
+      ? [job.assigned_gpu]
+      : [];
+  const epochs = job?.training_options?.num_train_epochs;
   const tabQuery = new URLSearchParams(search);
   const backSearch = tabQuery.get('backSearch');
   const jobsRoute = backSearch
@@ -170,13 +187,9 @@ export default function PostTrainingDetail() {
   const copyRecipeAvailable = copyCatalog.data?.recipes.some(
     (recipe) => recipe.id === sourceInView?.recipe
   );
-  const optionsRecipe =
-    job?.recipe === 'opd' || job?.recipe === 'dpo' ? job.recipe : undefined;
-  const options:
-    | Partial<OpdTrainingOptions & DpoTrainingOptions>
-    | null
-    | undefined = optionsRecipe ? job?.[`${optionsRecipe}_options`] : undefined;
   const lifecycleAction = job && jobLifecycleAction(job);
+  const forceCancelAvailable = !!job && canForceCancel(job, !!canSeeAdmin);
+  const executorDigest = shortImageDigest(job?.executor?.image_digest);
 
   const update = async (action: JobLifecycleAction) => {
     if (changing.current) return;
@@ -198,8 +211,11 @@ export default function PostTrainingDetail() {
             previous?.job.id === jobId ? previous.trajectoriesFailed : false
         }));
       }
-    } catch {
-      // The shared request handler displays the backend error.
+    } catch (cause) {
+      // The shared request handler displays other backend errors.
+      if (action === 'forceCancel' && !unmounted.current) {
+        void message.error(formErrorMessage(cause, t('job.forceCancelFailed')));
+      }
     } finally {
       changing.current = false;
       if (!unmounted.current) {
@@ -316,6 +332,27 @@ export default function PostTrainingDetail() {
                   </Button>
                 </Popconfirm>
               )}
+              {forceCancelAvailable && (
+                <Popconfirm
+                  title={t('job.forceCancelConfirm')}
+                  description={
+                    <Typography.Paragraph
+                      type="secondary"
+                      className="m-0"
+                      style={{ maxWidth: 320 }}
+                    >
+                      {t('job.forceCancelHelp')}
+                    </Typography.Paragraph>
+                  }
+                  okText={t('job.forceCancel')}
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => update('forceCancel')}
+                >
+                  <Button danger loading={pending === 'forceCancel'}>
+                    {t('job.forceCancel')}
+                  </Button>
+                </Popconfirm>
+              )}
               {hasArtifact && (
                 <Button
                   type="primary"
@@ -359,7 +396,15 @@ export default function PostTrainingDetail() {
         )}
         {job && current && (
           <>
-            {job.error && <Alert showIcon type="error" message={job.error} />}
+            <TrainingErrorAlert job={job} />
+            {job.retry_note && (
+              <Alert
+                showIcon
+                type="info"
+                message={t('job.retryNote')}
+                description={job.retry_note}
+              />
+            )}
             {job.state === 'queued' && job.queue_reason && (
               <Alert
                 showIcon
@@ -427,9 +472,18 @@ export default function PostTrainingDetail() {
                               ]
                             : []),
                           {
-                            key: 'steps',
-                            label: t('job.maxSteps'),
-                            children: job.max_steps
+                            key: 'length',
+                            label: t('options.length'),
+                            children:
+                              job.max_steps == null && epochs != null
+                                ? intl.formatMessage(
+                                    { id: 'postTraining.job.epochCount' },
+                                    { count: epochs }
+                                  )
+                                : intl.formatMessage(
+                                    { id: 'postTraining.job.stepCount' },
+                                    { count: job.max_steps ?? 0 }
+                                  )
                           },
                           {
                             key: 'attempt',
@@ -452,6 +506,47 @@ export default function PostTrainingDetail() {
                             label: t('job.worker'),
                             children: job.worker_id ?? '—'
                           },
+                          {
+                            key: 'started_at',
+                            label: t('job.startedAt'),
+                            children: job.started_at
+                              ? dayjs(job.started_at).format(
+                                  'YYYY-MM-DD HH:mm:ss'
+                                )
+                              : '—'
+                          },
+                          {
+                            key: 'heartbeat',
+                            label: t('job.heartbeat'),
+                            children: job.heartbeat_at
+                              ? dayjs(job.heartbeat_at).format(
+                                  'YYYY-MM-DD HH:mm:ss'
+                                )
+                              : '—'
+                          },
+                          {
+                            key: 'executor',
+                            label: t('job.executor'),
+                            children: job.executor ? (
+                              <Flex gap="small" align="center" wrap>
+                                {executorLabel(job.executor)}
+                                {executorDigest && (
+                                  <Tooltip title={job.executor.image}>
+                                    <Typography.Text
+                                      code
+                                      copyable={{
+                                        text: job.executor.image_digest ?? ''
+                                      }}
+                                    >
+                                      {executorDigest}
+                                    </Typography.Text>
+                                  </Tooltip>
+                                )}
+                              </Flex>
+                            ) : (
+                              '—'
+                            )
+                          },
                           ...(job.min_gpu_memory_gib == null
                             ? []
                             : [
@@ -462,22 +557,37 @@ export default function PostTrainingDetail() {
                                 }
                               ]),
                           {
+                            key: 'gpu_count',
+                            label: t('job.gpuCount'),
+                            children: job.gpu_count ?? 1
+                          },
+                          {
+                            key: 'oom_retries',
+                            label: t('job.oomRetries'),
+                            children: oomRetryProgress(job)
+                          },
+                          {
                             key: 'assigned_gpu',
                             label: t('job.assignedGpu'),
-                            children: assignedGpu ? (
-                              <Typography.Text
-                                copyable={{ text: assignedGpu.uuid }}
-                              >
-                                {[
-                                  `GPU #${assignedGpu.index}`,
-                                  assignedGpu.name,
-                                  assignedGpu.memory_bytes
-                                    ? convertFileSize(assignedGpu.memory_bytes)
-                                    : undefined
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </Typography.Text>
+                            children: assignedGpus.length ? (
+                              <Flex vertical gap={4}>
+                                {assignedGpus.map((gpu) => (
+                                  <Typography.Text
+                                    key={gpu.uuid || gpu.index}
+                                    copyable={{ text: gpu.uuid }}
+                                  >
+                                    {[
+                                      `GPU #${gpu.index}`,
+                                      gpu.name,
+                                      gpu.memory_bytes
+                                        ? convertFileSize(gpu.memory_bytes)
+                                        : undefined
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </Typography.Text>
+                                ))}
+                              </Flex>
                             ) : (
                               '—'
                             ),
@@ -514,48 +624,12 @@ export default function PostTrainingDetail() {
                           }
                         ]}
                       />
-                      {optionsRecipe && options && (
+                      {(job.training_options ||
+                        job.dpo_options ||
+                        job.opd_options) && (
                         <>
                           <Divider />
-                          <Typography.Title level={5} className="m-t-0">
-                            {t('opd.advanced')}
-                          </Typography.Title>
-                          <Flex vertical gap="middle">
-                            {trainingOptionGroups[optionsRecipe].map(
-                              ({ title, fields }) => (
-                                <Descriptions
-                                  key={title}
-                                  title={intl.formatMessage({
-                                    id: trainingOptionMessage(
-                                      optionsRecipe,
-                                      title
-                                    )
-                                  })}
-                                  size="small"
-                                  column={{ xs: 1, sm: 2, lg: 3 }}
-                                  items={fields.map(({ key }) => {
-                                    const value = options[key];
-                                    return {
-                                      key,
-                                      label: intl.formatMessage({
-                                        id: trainingOptionMessage(
-                                          optionsRecipe,
-                                          key
-                                        )
-                                      }),
-                                      children:
-                                        value === undefined
-                                          ? '—'
-                                          : intl.formatNumber(value, {
-                                              maximumSignificantDigits: 15,
-                                              useGrouping: false
-                                            })
-                                    };
-                                  })}
-                                />
-                              )
-                            )}
-                          </Flex>
+                          <TrainingOptionsSummary job={job} />
                         </>
                       )}
                     </Card>

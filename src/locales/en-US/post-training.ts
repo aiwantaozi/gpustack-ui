@@ -56,6 +56,8 @@ export default {
     'Could not load the inputs for this configuration.',
   'postTraining.job.copyRecipeUnavailable':
     'The original training recipe is unavailable.',
+  'postTraining.job.copyVllmReset':
+    "The copied job used vLLM rollout, which isn't available in the current training image. It has been turned off.",
   'postTraining.job.copyDatasetUnavailable':
     'Select an active dataset for the new job.',
   'postTraining.job.waitingForWorker':
@@ -74,6 +76,12 @@ export default {
     'Waiting for an updated Docker training Worker that can bind a specific GPU.',
   'postTraining.logs.queue.insufficient_gpu_memory':
     'Waiting for an eligible training Worker with a GPU that meets the minimum total memory.',
+  'postTraining.logs.queue.insufficient_gpu_count':
+    'Waiting for a training Worker with enough GPUs that can be assigned to one job. Reduce the GPU count or add GPUs to a training Worker.',
+  'postTraining.logs.queue.no_vllm_training_worker':
+    'No ready training Worker runs a vLLM training image. Ask an administrator to start one with GPUSTACK_POST_TRAINING_IMAGE_VLLM, or copy the job with vLLM generation turned off.',
+  'postTraining.logs.queue.insufficient_free_gpus':
+    'Waiting for GPUs held by other active training jobs to be released. The job starts when enough GPUs are free on one Worker.',
   'postTraining.logs.queue.inference_busy':
     'Training Workers in this cluster are reserved by inference deployments.',
   'postTraining.logs.queue.training_busy':
@@ -292,13 +300,19 @@ export default {
     'The repository root needs config.json and full Safetensors weights.',
   'postTraining.job.modelSelection.useModel': 'Use model',
   'postTraining.job.dataset': 'Dataset',
-  'postTraining.job.maxSteps': 'Maximum steps',
-  'postTraining.job.minGpuMemory': 'Minimum GPU memory (GiB)',
+  'postTraining.job.minGpuMemory': 'Minimum memory per GPU (GiB)',
   'postTraining.job.minGpuMemoryHelp':
     'Leave blank to estimate GPU capacity from the model and recipe. A manual value overrides the estimate for scheduling.',
   'postTraining.job.minGpuMemoryRange':
     'Enter a whole number from {min} to {max}.',
   'postTraining.job.gpuOptions': 'GPU settings (advanced)',
+  'postTraining.job.oomRetryLimit': 'OOM auto-retry count',
+  'postTraining.job.oomRetryLimitHelp':
+    'If the job runs out of GPU memory, it is requeued automatically with a higher per-GPU memory floor so it lands on a GPU with more memory. Set to 0 to disable. A retry resumes from the last checkpoint only when it runs on the same worker.',
+  'postTraining.job.oomRetryLimitRange':
+    'Enter a whole number from {min} to {max}.',
+  'postTraining.job.oomRetries': 'OOM auto-retries',
+  'postTraining.job.retryNote': 'Automatic retry',
   'postTraining.job.autoGpuEstimate': 'Automatic estimate',
   'postTraining.gpu.estimate': 'Estimated GPU capacity',
   'postTraining.gpu.unavailable':
@@ -349,32 +363,198 @@ export default {
     'GRPO training and validation rows need a reference answer.',
   'postTraining.job.sftHelp':
     'SFT training and validation conversations must end with an assistant message.',
-  'postTraining.opd.advanced': 'Advanced parameters',
-  'postTraining.opd.optimizer': 'Optimization',
-  'postTraining.opd.lora': 'LoRA',
-  'postTraining.opd.sampling': 'Sampling',
-  'postTraining.opd.loss': 'Distillation loss',
-  'postTraining.opd.memoryHelp':
-    'Larger batches and longer generations use more GPU memory.',
-  'postTraining.opd.range': 'Range {min}–{max}',
-  'postTraining.opd.learning_rate': 'Learning rate',
-  'postTraining.opd.per_device_train_batch_size': 'Batch size per GPU',
-  'postTraining.opd.gradient_accumulation_steps': 'Gradient accumulation steps',
-  'postTraining.opd.lora_rank': 'LoRA rank',
-  'postTraining.opd.lora_alpha': 'LoRA alpha',
-  'postTraining.opd.max_completion_length': 'Maximum completion tokens',
-  'postTraining.opd.temperature': 'Temperature',
-  'postTraining.opd.top_p': 'Top-p',
-  'postTraining.opd.beta': 'Loss coefficient β',
-  'postTraining.opd.betaHelp':
+  'postTraining.job.gpuCount': 'GPUs',
+  'postTraining.job.gpuCountHelp':
+    'Whole GPUs on one training worker. The batch size per GPU applies to each of them.',
+  'postTraining.job.forceCancel': 'Force cancel',
+  'postTraining.job.forceCancelConfirm': 'Force cancel this training job?',
+  'postTraining.job.forceCancelHelp':
+    'Use this only when the training worker stopped responding. The job is marked cancelled without waiting for the worker. If the worker is still reporting, the request is rejected; use Cancel job instead.',
+  'postTraining.job.forceCancelFailed': 'The job could not be force cancelled.',
+  'postTraining.job.heartbeat': 'Last heartbeat',
+  'postTraining.job.startedAt': 'Started',
+  'postTraining.job.multiGpuMemoryHint':
+    'Without a resource estimate, a multi-GPU job needs a minimum memory per GPU. Enter it under GPU settings.',
+  'postTraining.job.executor': 'Executor',
+  'postTraining.job.stepCount': '{count, plural, one {# step} other {# steps}}',
+  'postTraining.job.epochCount':
+    '{count, plural, one {# epoch} other {# epochs}}',
+  'postTraining.options.title': 'Training parameters',
+  'postTraining.options.memoryHelp':
+    'Larger batches, longer sequences and more generations use more GPU memory.',
+  'postTraining.options.advanced': 'Advanced parameters',
+  'postTraining.options.range': 'Range {min}–{max}',
+  'postTraining.options.rangeDefault': 'Range {min}–{max} · Default {value}',
+  'postTraining.options.default': 'Default {value}',
+  'postTraining.options.on': 'On',
+  'postTraining.options.off': 'Off',
+  'postTraining.options.sameAsSave': 'Same as save interval',
+  'postTraining.options.length': 'Training length',
+  'postTraining.options.lengthHelp':
+    'Stop after a fixed number of optimizer steps, or after a number of passes over the training data.',
+  'postTraining.options.lengthSteps': 'Steps',
+  'postTraining.options.lengthEpochs': 'Epochs',
+  'postTraining.options.max_steps': 'Maximum steps',
+  'postTraining.options.max_stepsHelp':
+    'Number of optimizer updates. Each step processes per-GPU batch × gradient accumulation × GPUs samples.',
+  'postTraining.options.num_train_epochs': 'Epochs',
+  'postTraining.options.num_train_epochsHelp':
+    'Number of passes over the training data. Fractions stop part way through the last pass.',
+  'postTraining.options.generationBatch':
+    'Per-GPU batch × gradient accumulation × GPUs is {effective}, which is not divisible by the number of generations ({generations}).',
+  'postTraining.options.generationBatchSuggest':
+    'For example, set gradient accumulation steps to {value}.',
+  'postTraining.options.targetModules.mixed':
+    'Use either all-linear or specific module names, not both.',
+  'postTraining.options.targetModules.tooMany':
+    'Enter at most {max} module names.',
+  'postTraining.options.targetModules.invalid':
+    'Module names can only contain letters, digits, underscores and dots.',
+  'postTraining.options.section.basic': 'Optimization',
+  'postTraining.options.section.dpo': 'Preference training',
+  'postTraining.options.section.grpo': 'Generation and reward',
+  'postTraining.options.section.opd': 'Distillation',
+  'postTraining.options.section.lora': 'LoRA',
+  'postTraining.options.section.efficiency': 'Memory and parallelism',
+  'postTraining.options.section.checkpoint': 'Checkpoints and evaluation',
+  'postTraining.options.section.schedule': 'Learning rate schedule',
+  'postTraining.options.section.other': 'Other parameters',
+  'postTraining.options.learning_rate': 'Learning rate',
+  'postTraining.options.learning_rateHelp':
+    'Step size of each update. Too high can make training unstable; too low makes little progress.',
+  'postTraining.options.per_device_train_batch_size': 'Batch size per GPU',
+  'postTraining.options.per_device_train_batch_sizeHelp':
+    'Samples each GPU processes at once. Larger values use more GPU memory.',
+  'postTraining.options.gradient_accumulation_steps':
+    'Gradient accumulation steps',
+  'postTraining.options.gradient_accumulation_stepsHelp':
+    'Batches accumulated before each update. Increases the effective batch without extra GPU memory.',
+  'postTraining.options.max_length': 'Maximum sequence length',
+  'postTraining.options.max_lengthHelp':
+    'Tokens per sample; longer samples are truncated. Longer sequences use more GPU memory.',
+  'postTraining.options.lora_rank': 'LoRA rank',
+  'postTraining.options.lora_rankHelp':
+    'Size of the adapter. Higher ranks can learn more but use more memory and risk overfitting.',
+  'postTraining.options.lora_alpha': 'LoRA alpha',
+  'postTraining.options.lora_alphaHelp':
+    'Scales the adapter update. The effective scale is alpha / rank.',
+  'postTraining.options.lora_dropout': 'LoRA dropout',
+  'postTraining.options.lora_dropoutHelp':
+    'Randomly drops adapter inputs during training to reduce overfitting.',
+  'postTraining.options.target_modules': 'Target modules',
+  'postTraining.options.target_modulesHelp':
+    'Layers that receive adapters. all-linear covers every linear layer; listing modules such as q_proj reduces memory.',
+  'postTraining.options.gradient_checkpointing': 'Gradient checkpointing',
+  'postTraining.options.gradient_checkpointingHelp':
+    'Recomputes activations during the backward pass. Saves GPU memory at the cost of slower steps.',
+  'postTraining.options.distributed': 'Distributed strategy',
+  'postTraining.options.distributedHelp':
+    'DDP keeps a full copy on each GPU. ZeRO-2 shards optimizer state and gradients; ZeRO-3 also shards weights, using less memory but more communication.',
+  'postTraining.options.save_steps': 'Checkpoint interval (steps)',
+  'postTraining.options.save_stepsHelp':
+    'Steps between checkpoints. Shorter intervals lose less progress on failure but use more disk space.',
+  'postTraining.options.eval_steps': 'Evaluation interval (steps)',
+  'postTraining.options.eval_stepsHelp':
+    'Steps between validation runs. Leave blank to use the checkpoint interval.',
+  'postTraining.options.seed': 'Random seed',
+  'postTraining.options.seedHelp':
+    'Keeps data order and initialization reproducible across runs.',
+  'postTraining.options.warmup_ratio': 'Warmup ratio',
+  'postTraining.options.warmup_ratioHelp':
+    'Fraction of training during which the learning rate ramps up from zero. Helps early stability.',
+  'postTraining.options.lr_scheduler_type': 'Learning rate schedule',
+  'postTraining.options.lr_scheduler_typeHelp':
+    'How the learning rate changes after warmup: cosine decay, linear decay or constant.',
+  'postTraining.options.dpoBeta': 'DPO beta',
+  'postTraining.options.dpoBetaHelp':
+    'How far the model may move from the reference model. Lower values allow larger changes.',
+  'postTraining.options.loss_type': 'Loss type',
+  'postTraining.options.loss_typeHelp':
+    'sigmoid is standard DPO; ipo and hinge are more robust to noisy preference pairs.',
+  'postTraining.options.num_generations': 'Generations per prompt',
+  'postTraining.options.num_generationsHelp':
+    'Completions sampled and compared for each prompt. More generations give a better baseline but use more compute.',
+  'postTraining.options.max_completion_length': 'Maximum completion tokens',
+  'postTraining.options.max_completion_lengthHelp':
+    'Longest generated answer. Longer completions use more memory and time.',
+  'postTraining.options.temperature': 'Temperature',
+  'postTraining.options.temperatureHelp':
+    'Sampling randomness. Higher values explore more diverse answers.',
+  'postTraining.options.top_p': 'Top-p',
+  'postTraining.options.top_pHelp':
+    'Samples only from the most likely tokens that add up to this probability.',
+  'postTraining.options.grpoBeta': 'KL coefficient β',
+  'postTraining.options.grpoBetaHelp':
+    'Penalty for moving away from the reference model. 0 disables the penalty and saves memory.',
+  'postTraining.options.use_vllm': 'Generate with vLLM',
+  'postTraining.options.use_vllmHelp':
+    "vLLM rollout isn't available in the current training image, so generation uses the training model.",
+  'postTraining.options.vllm_gpu_memory_utilization': 'vLLM GPU memory share',
+  'postTraining.options.vllm_gpu_memory_utilizationHelp':
+    'Fraction of GPU memory reserved for vLLM. The rest is left for training.',
+  'postTraining.options.max_turns': 'Maximum tool turns',
+  'postTraining.options.max_turnsHelp':
+    'Tool-call rounds allowed per rollout. More turns use longer contexts.',
+  'postTraining.options.lmbda': 'On-policy ratio λ',
+  'postTraining.options.lmbdaHelp':
+    'Share of samples generated by the student. 1 is fully on-policy; 0 uses only dataset answers.',
+  'postTraining.options.opdBeta': 'Divergence coefficient β',
+  'postTraining.options.opdBetaHelp':
     '0 uses forward KL, 0.5 uses Jensen–Shannon divergence, and 1 uses reverse KL.',
-  'postTraining.dpo.loss': 'Preference training',
-  'postTraining.dpo.memoryHelp':
-    'Each sample contains two answers. Larger batches and longer sequences use more GPU memory.',
-  'postTraining.dpo.max_length': 'Maximum sequence length',
-  'postTraining.dpo.beta': 'DPO beta',
-  'postTraining.dpo.betaHelp':
-    'Controls the strength of the preference objective relative to the reference model.',
+  'postTraining.error.nextSteps': 'What to try',
+  'postTraining.error.raw': 'Original error',
+  'postTraining.error.category.oom': 'Out of GPU memory',
+  'postTraining.error.category.device': 'GPU error',
+  'postTraining.error.category.model_load': 'Model load failed',
+  'postTraining.error.category.input': 'Invalid input',
+  'postTraining.error.category.network': 'Network error',
+  'postTraining.error.category.executor': 'Executor error',
+  'postTraining.error.category.worker_lost': 'Worker lost',
+  'postTraining.error.category.timeout': 'Timed out',
+  'postTraining.error.category.unknown': 'Unclassified',
+  'postTraining.error.summary.oom':
+    'Training needed more GPU memory than the assigned GPUs have.',
+  'postTraining.error.summary.device':
+    'A GPU or driver failed during training.',
+  'postTraining.error.summary.model_load':
+    'The model or its tokenizer could not be loaded.',
+  'postTraining.error.summary.input':
+    'The dataset or parameters were rejected by the executor.',
+  'postTraining.error.summary.network':
+    'Downloading the model or other resources failed.',
+  'postTraining.error.summary.executor':
+    'The training executor stopped unexpectedly.',
+  'postTraining.error.summary.worker_lost':
+    'The training worker stopped reporting.',
+  'postTraining.error.summary.timeout':
+    'The job ran longer than the allowed runtime.',
+  'postTraining.error.summary.unknown':
+    'The job failed for a reason that could not be classified.',
+  'postTraining.error.advice.reduceBatch':
+    'Reduce the batch size per GPU and raise gradient accumulation to keep the effective batch.',
+  'postTraining.error.advice.reduceLength':
+    'Reduce the maximum sequence length or completion tokens.',
+  'postTraining.error.advice.gradientCheckpointing':
+    'Turn on gradient checkpointing, or switch to DeepSpeed ZeRO-2/3 with several GPUs.',
+  'postTraining.error.advice.moreMemory':
+    'Request more GPUs, or a higher minimum memory per GPU so a larger card is used.',
+  'postTraining.error.advice.copyRetry':
+    'Copy this job, adjust the parameters and submit it again.',
+  'postTraining.error.advice.checkDevice':
+    'Check the GPU and driver health on the worker, then retry.',
+  'postTraining.error.advice.resumeOrCopy':
+    'Resume from the last checkpoint, or copy the job to retry from the start.',
+  'postTraining.error.advice.checkModel':
+    'Confirm the model path or repository contains Safetensors weights, config.json and a tokenizer.',
+  'postTraining.error.advice.checkInput':
+    'Check the dataset format for this recipe and the parameter values in the original error.',
+  'postTraining.error.advice.checkNetwork':
+    'Check that the worker can reach the model hub or mirror, then retry.',
+  'postTraining.error.advice.checkLogs': 'Open the training logs for details.',
+  'postTraining.error.advice.workerResume':
+    'After the worker is back online, resume from the last checkpoint.',
+  'postTraining.error.advice.timeoutLimit':
+    'Shorten the training length, or ask an administrator to raise the runtime limit.',
   'postTraining.job.opdHelp':
     'Use prompts for training and validation. Each conversation must end with a user message.',
   'postTraining.job.clustersFailed':

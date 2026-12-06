@@ -57,6 +57,8 @@ export default {
   'postTraining.job.copyLoadFailed': 'Yapılandırmanın girdileri yüklenemedi.',
   'postTraining.job.copyRecipeUnavailable':
     'Orijinal eğitim tarifi kullanılamıyor.',
+  'postTraining.job.copyVllmReset':
+    'Kopyalanan iş vLLM ile üretim kullanıyordu; mevcut eğitim imajında kullanılamadığı için kapatıldı.',
   'postTraining.job.copyDatasetUnavailable':
     'Yeni iş için etkin bir veri kümesi seçin.',
   'postTraining.job.waitingForWorker':
@@ -76,6 +78,12 @@ export default {
     'Belirli bir GPU atayabilen güncel bir Docker eğitim Worker bileşeni bekleniyor.',
   'postTraining.logs.queue.insufficient_gpu_memory':
     'Toplam belleği asgari gereksinimi karşılayan bir GPU içeren uygun eğitim Worker bileşeni bekleniyor.',
+  'postTraining.logs.queue.insufficient_gpu_count':
+    "Tek bir işe atanabilecek yeterli GPU'ya sahip bir eğitim Worker bileşeni bekleniyor. GPU sayısını azaltın veya eğitim Worker bileşenine GPU ekleyin.",
+  'postTraining.logs.queue.no_vllm_training_worker':
+    "vLLM içeren eğitim imajını çalıştıran hazır bir eğitim Worker'ı yok. Bir yöneticiden GPUSTACK_POST_TRAINING_IMAGE_VLLM ile başlatmasını isteyin veya vLLM üretimini kapatarak işi kopyalayın.",
+  'postTraining.logs.queue.insufficient_free_gpus':
+    "Diğer etkin eğitim işlerinin kullandığı GPU'ların serbest kalması bekleniyor. Tek bir Worker üzerinde yeterli GPU boşaldığında iş başlar.",
   'postTraining.logs.queue.inference_busy':
     'Eğitim Worker bileşenleri çıkarım dağıtımları tarafından kullanılıyor.',
   'postTraining.logs.queue.training_busy':
@@ -299,13 +307,21 @@ export default {
     'Deponun kök dizininde config.json dosyası ve tam Safetensors ağırlıkları bulunmalıdır.',
   'postTraining.job.modelSelection.useModel': 'Modeli kullan',
   'postTraining.job.dataset': 'Veri kümesi',
-  'postTraining.job.maxSteps': 'Maksimum adım',
   'postTraining.job.minGpuMemory': 'GPU başına asgari bellek (GiB)',
   'postTraining.job.minGpuMemoryHelp':
     'Belleği model ve eğitim tarifine göre tahmin etmek için boş bırakın. Girilen değer GPU seçiminde tahminin yerini alır.',
   'postTraining.job.minGpuMemoryRange':
     '{min} ile {max} arasında bir tam sayı girin.',
   'postTraining.job.gpuOptions': 'GPU ayarları (gelişmiş)',
+  'postTraining.job.oomRetryLimit':
+    'Bellek yetersizliğinde otomatik yeniden deneme sayısı',
+  'postTraining.job.oomRetryLimitHelp':
+    "İş GPU belleği yetersizliğinden başarısız olursa, daha fazla belleğe sahip bir GPU'ya yerleşmesi için GPU başına daha yüksek bir asgari bellek değeriyle otomatik olarak yeniden kuyruğa alınır. Devre dışı bırakmak için 0 girin. Yeniden deneme, yalnızca aynı Worker üzerinde çalıştığında son kontrol noktasından devam eder.",
+  'postTraining.job.oomRetryLimitRange':
+    '{min} ile {max} arasında bir tam sayı girin.',
+  'postTraining.job.oomRetries':
+    'Bellek yetersizliğinde otomatik yeniden denemeler',
+  'postTraining.job.retryNote': 'Otomatik yeniden deneme',
   'postTraining.job.autoGpuEstimate': 'Otomatik tahmin',
   'postTraining.gpu.estimate': 'GPU başına tahmini bellek',
   'postTraining.gpu.unavailable':
@@ -357,32 +373,202 @@ export default {
     'GRPO eğitim ve doğrulama satırları için referans yanıt gerekir.',
   'postTraining.job.sftHelp':
     'SFT eğitim ve doğrulama konuşmaları bir assistant mesajıyla bitmelidir.',
-  'postTraining.opd.advanced': 'Gelişmiş parametreler',
-  'postTraining.opd.optimizer': 'Optimizasyon',
-  'postTraining.opd.lora': 'LoRA',
-  'postTraining.opd.sampling': 'Örnekleme',
-  'postTraining.opd.loss': 'Damıtma kaybı',
-  'postTraining.opd.memoryHelp':
-    'Daha büyük gruplar ve daha uzun yanıtlar daha fazla GPU belleği kullanır.',
-  'postTraining.opd.range': 'Aralık {min}–{max}',
-  'postTraining.opd.learning_rate': 'Öğrenme hızı',
-  'postTraining.opd.per_device_train_batch_size': 'GPU başına grup boyutu',
-  'postTraining.opd.gradient_accumulation_steps': 'Gradyan biriktirme adımları',
-  'postTraining.opd.lora_rank': 'LoRA derecesi',
-  'postTraining.opd.lora_alpha': 'LoRA Alfa',
-  'postTraining.opd.max_completion_length': 'En fazla yanıt tokeni',
-  'postTraining.opd.temperature': 'Sıcaklık',
-  'postTraining.opd.top_p': 'Top-p',
-  'postTraining.opd.beta': 'Kayıp katsayısı β',
-  'postTraining.opd.betaHelp':
-    '0 ileri KL, 0.5 Jensen–Shannon sapması ve 1 ters KL kullanır.',
-  'postTraining.dpo.loss': 'Tercih eğitimi',
-  'postTraining.dpo.memoryHelp':
-    'Her örnek iki yanıt içerir. Daha büyük gruplar ve daha uzun diziler daha fazla GPU belleği kullanır.',
-  'postTraining.dpo.max_length': 'Maksimum dizi uzunluğu',
-  'postTraining.dpo.beta': 'DPO β',
-  'postTraining.dpo.betaHelp':
-    'Referans modele göre tercih hedefinin gücünü ayarlar.',
+  'postTraining.job.gpuCount': 'GPU sayısı',
+  'postTraining.job.gpuCountHelp':
+    'Tek bir eğitim çalışanındaki tam GPU sayısı. GPU başına toplu iş boyutu her birine ayrı uygulanır.',
+  'postTraining.job.forceCancel': 'Zorla iptal et',
+  'postTraining.job.forceCancelConfirm':
+    'Bu eğitim işi zorla iptal edilsin mi?',
+  'postTraining.job.forceCancelHelp':
+    'Yalnızca eğitim çalışanı yanıt vermeyi bıraktığında kullanın. İş, çalışan beklenmeden iptal edildi olarak işaretlenir. Çalışan hâlâ rapor gönderiyorsa istek reddedilir; bunun yerine İşi iptal et seçeneğini kullanın.',
+  'postTraining.job.forceCancelFailed': 'İş zorla iptal edilemedi.',
+  'postTraining.job.heartbeat': 'Son sinyal',
+  'postTraining.job.startedAt': 'Başlangıç',
+  'postTraining.job.multiGpuMemoryHint':
+    'Kaynak tahmini yoksa çoklu GPU işi için GPU başına asgari bellek gerekir. Bunu GPU ayarlarında girin.',
+  'postTraining.job.executor': 'Yürütücü',
+  'postTraining.job.stepCount': '{count} adım',
+  'postTraining.job.epochCount': '{count} dönem',
+  'postTraining.options.title': 'Eğitim parametreleri',
+  'postTraining.options.memoryHelp':
+    'Daha büyük gruplar, daha uzun diziler ve daha fazla üretim daha fazla GPU belleği kullanır.',
+  'postTraining.options.advanced': 'Gelişmiş parametreler',
+  'postTraining.options.range': 'Aralık {min}–{max}',
+  'postTraining.options.rangeDefault':
+    'Aralık {min}–{max} · Varsayılan {value}',
+  'postTraining.options.default': 'Varsayılan {value}',
+  'postTraining.options.on': 'Açık',
+  'postTraining.options.off': 'Kapalı',
+  'postTraining.options.sameAsSave': 'Kaydetme aralığıyla aynı',
+  'postTraining.options.length': 'Eğitim süresi',
+  'postTraining.options.lengthHelp':
+    'Belirli sayıda optimizasyon adımından ya da eğitim verisi üzerinde belirli sayıda geçişten sonra durur.',
+  'postTraining.options.lengthSteps': 'Adım',
+  'postTraining.options.lengthEpochs': 'Dönem',
+  'postTraining.options.max_steps': 'Maksimum adım',
+  'postTraining.options.max_stepsHelp':
+    'Optimizasyon güncellemesi sayısı. Her adım GPU başına grup × gradyan biriktirme × GPU sayısı kadar örnek işler.',
+  'postTraining.options.num_train_epochs': 'Dönem sayısı',
+  'postTraining.options.num_train_epochsHelp':
+    'Eğitim verisi üzerinden geçiş sayısı. Kesirli değerler son geçişin ortasında durur.',
+  'postTraining.options.generationBatch':
+    'GPU başına grup × gradyan biriktirme × GPU sayısı = {effective}; bu değer üretim sayısına ({generations}) tam bölünmüyor.',
+  'postTraining.options.generationBatchSuggest':
+    'Örneğin gradyan biriktirme adımlarını {value} yapın.',
+  'postTraining.options.targetModules.mixed':
+    'all-linear ile belirli modül adlarını birlikte kullanmayın.',
+  'postTraining.options.targetModules.tooMany':
+    'En fazla {max} modül adı girin.',
+  'postTraining.options.targetModules.invalid':
+    'Modül adları yalnızca harf, rakam, alt çizgi ve nokta içerebilir.',
+  'postTraining.options.section.basic': 'Optimizasyon',
+  'postTraining.options.section.dpo': 'Tercih eğitimi',
+  'postTraining.options.section.grpo': 'Üretim ve ödül',
+  'postTraining.options.section.opd': 'Damıtma',
+  'postTraining.options.section.lora': 'LoRA',
+  'postTraining.options.section.efficiency': 'Bellek ve paralellik',
+  'postTraining.options.section.checkpoint':
+    'Kontrol noktaları ve değerlendirme',
+  'postTraining.options.section.schedule': 'Öğrenme hızı planı',
+  'postTraining.options.section.other': 'Diğer parametreler',
+  'postTraining.options.learning_rate': 'Öğrenme hızı',
+  'postTraining.options.learning_rateHelp':
+    'Her güncellemenin büyüklüğü. Çok yüksekse eğitim kararsızlaşır, çok düşükse ilerleme yavaşlar.',
+  'postTraining.options.per_device_train_batch_size':
+    'GPU başına toplu iş boyutu',
+  'postTraining.options.per_device_train_batch_sizeHelp':
+    "Her GPU'nun aynı anda işlediği örnek sayısı. Büyük değerler daha fazla GPU belleği kullanır.",
+  'postTraining.options.gradient_accumulation_steps':
+    'Gradyan biriktirme adımları',
+  'postTraining.options.gradient_accumulation_stepsHelp':
+    'Her güncellemeden önce biriktirilen grup sayısı. Ek GPU belleği olmadan etkin grubu büyütür.',
+  'postTraining.options.max_length': 'Maksimum dizi uzunluğu',
+  'postTraining.options.max_lengthHelp':
+    'Örnek başına belirteç sınırı; daha uzun örnekler kırpılır. Uzun diziler daha fazla GPU belleği kullanır.',
+  'postTraining.options.lora_rank': 'LoRA rank',
+  'postTraining.options.lora_rankHelp':
+    'Adaptörün kapasitesi. Yüksek rank daha fazla öğrenebilir ancak daha fazla bellek kullanır ve aşırı öğrenme riski taşır.',
+  'postTraining.options.lora_alpha': 'LoRA alpha',
+  'postTraining.options.lora_alphaHelp':
+    'Adaptör güncellemesini ölçekler. Etkin ölçek alpha / rank değeridir.',
+  'postTraining.options.lora_dropout': 'LoRA dropout',
+  'postTraining.options.lora_dropoutHelp':
+    'Aşırı öğrenmeyi azaltmak için eğitim sırasında adaptör girdilerini rastgele düşürür.',
+  'postTraining.options.target_modules': 'Hedef modüller',
+  'postTraining.options.target_modulesHelp':
+    'Adaptör eklenen katmanlar. all-linear tüm doğrusal katmanları kapsar; q_proj gibi modülleri listelemek bellek tasarrufu sağlar.',
+  'postTraining.options.gradient_checkpointing': 'Gradyan kontrol noktaları',
+  'postTraining.options.gradient_checkpointingHelp':
+    'Geri yayılımda aktivasyonları yeniden hesaplar. Daha yavaş adımlar karşılığında GPU belleğinden tasarruf eder.',
+  'postTraining.options.distributed': 'Dağıtım stratejisi',
+  'postTraining.options.distributedHelp':
+    "DDP her GPU'da tam bir kopya tutar. ZeRO-2 optimizasyon durumunu ve gradyanları böler; ZeRO-3 ağırlıkları da böler, daha az bellek ama daha fazla iletişim kullanır.",
+  'postTraining.options.save_steps': 'Kontrol noktası aralığı (adım)',
+  'postTraining.options.save_stepsHelp':
+    'Kontrol noktaları arasındaki adım sayısı. Kısa aralıklar hata durumunda daha az ilerleme kaybettirir ancak daha fazla disk kullanır.',
+  'postTraining.options.eval_steps': 'Değerlendirme aralığı (adım)',
+  'postTraining.options.eval_stepsHelp':
+    'Doğrulama çalıştırmaları arasındaki adım sayısı. Kontrol noktası aralığını kullanmak için boş bırakın.',
+  'postTraining.options.seed': 'Rastgele tohum',
+  'postTraining.options.seedHelp':
+    'Veri sırasını ve başlatmayı çalıştırmalar arasında tekrarlanabilir kılar.',
+  'postTraining.options.warmup_ratio': 'Isınma oranı',
+  'postTraining.options.warmup_ratioHelp':
+    'Öğrenme hızının sıfırdan yükseldiği eğitim oranı. Başlangıçta kararlılığa yardımcı olur.',
+  'postTraining.options.lr_scheduler_type': 'Öğrenme hızı planı',
+  'postTraining.options.lr_scheduler_typeHelp':
+    'Isınmadan sonra öğrenme hızının değişimi: kosinüs azalma, doğrusal azalma veya sabit.',
+  'postTraining.options.dpoBeta': 'DPO beta',
+  'postTraining.options.dpoBetaHelp':
+    'Modelin referans modelden ne kadar uzaklaşabileceğini belirler. Düşük değerler daha büyük değişikliklere izin verir.',
+  'postTraining.options.loss_type': 'Kayıp türü',
+  'postTraining.options.loss_typeHelp':
+    "sigmoid standart DPO'dur; ipo ve hinge gürültülü tercih çiftlerine karşı daha dayanıklıdır.",
+  'postTraining.options.num_generations': 'İstem başına üretim',
+  'postTraining.options.num_generationsHelp':
+    'Her istem için örneklenen ve karşılaştırılan yanıt sayısı. Daha fazla üretim daha iyi bir taban çizgisi sağlar ancak daha fazla işlem gerektirir.',
+  'postTraining.options.max_completion_length': 'Maksimum yanıt belirteci',
+  'postTraining.options.max_completion_lengthHelp':
+    'Üretilen yanıtın en fazla uzunluğu. Uzun yanıtlar daha fazla bellek ve zaman kullanır.',
+  'postTraining.options.temperature': 'Sıcaklık',
+  'postTraining.options.temperatureHelp':
+    'Örnekleme rastgeleliği. Yüksek değerler daha çeşitli yanıtlar keşfeder.',
+  'postTraining.options.top_p': 'Top-p',
+  'postTraining.options.top_pHelp':
+    'Yalnızca toplam olasılığı bu değere ulaşan en olası belirteçlerden örnekler.',
+  'postTraining.options.grpoBeta': 'KL katsayısı β',
+  'postTraining.options.grpoBetaHelp':
+    'Referans modelden uzaklaşma cezası. 0 cezayı kapatır ve bellek tasarrufu sağlar.',
+  'postTraining.options.use_vllm': 'vLLM ile üret',
+  'postTraining.options.use_vllmHelp':
+    'vLLM ile üretim mevcut eğitim imajında kullanılamaz; üretim eğitim modeliyle yapılır.',
+  'postTraining.options.vllm_gpu_memory_utilization': 'vLLM GPU bellek payı',
+  'postTraining.options.vllm_gpu_memory_utilizationHelp':
+    'vLLM için ayrılan GPU belleği oranı. Kalan kısım eğitime bırakılır.',
+  'postTraining.options.max_turns': 'Maksimum araç turu',
+  'postTraining.options.max_turnsHelp':
+    'Üretim başına izin verilen araç çağrısı turu. Daha fazla tur daha uzun bağlam kullanır.',
+  'postTraining.options.lmbda': 'Politika içi oran λ',
+  'postTraining.options.lmbdaHelp':
+    'Öğrenci modelin ürettiği örneklerin payı. 1 tamamen politika içidir; 0 yalnızca veri kümesi yanıtlarını kullanır.',
+  'postTraining.options.opdBeta': 'Iraksama katsayısı β',
+  'postTraining.options.opdBetaHelp':
+    '0 ileri KL, 0.5 Jensen–Shannon ıraksaması, 1 ters KL kullanır.',
+  'postTraining.error.nextSteps': 'Deneyebilecekleriniz',
+  'postTraining.error.raw': 'Özgün hata',
+  'postTraining.error.category.oom': 'GPU belleği yetersiz',
+  'postTraining.error.category.device': 'GPU hatası',
+  'postTraining.error.category.model_load': 'Model yüklenemedi',
+  'postTraining.error.category.input': 'Geçersiz girdi',
+  'postTraining.error.category.network': 'Ağ hatası',
+  'postTraining.error.category.executor': 'Yürütücü hatası',
+  'postTraining.error.category.worker_lost': 'Çalışan kayboldu',
+  'postTraining.error.category.timeout': 'Zaman aşımı',
+  'postTraining.error.category.unknown': 'Sınıflandırılmamış',
+  'postTraining.error.summary.oom':
+    "Eğitim, atanan GPU'ların sahip olduğundan daha fazla bellek gerektirdi.",
+  'postTraining.error.summary.device':
+    'Eğitim sırasında bir GPU veya sürücü arızalandı.',
+  'postTraining.error.summary.model_load':
+    'Model veya belirteçleyicisi yüklenemedi.',
+  'postTraining.error.summary.input':
+    'Veri kümesi veya parametreler yürütücü tarafından reddedildi.',
+  'postTraining.error.summary.network':
+    'Model veya diğer kaynaklar indirilemedi.',
+  'postTraining.error.summary.executor':
+    'Eğitim yürütücüsü beklenmedik şekilde durdu.',
+  'postTraining.error.summary.worker_lost':
+    'Eğitim çalışanı rapor göndermeyi bıraktı.',
+  'postTraining.error.summary.timeout':
+    'İş izin verilen çalışma süresini aştı.',
+  'postTraining.error.summary.unknown':
+    'İş, sınıflandırılamayan bir nedenle başarısız oldu.',
+  'postTraining.error.advice.reduceBatch':
+    'GPU başına toplu iş boyutunu azaltın ve etkin grubu korumak için gradyan biriktirmeyi artırın.',
+  'postTraining.error.advice.reduceLength':
+    'Maksimum dizi uzunluğunu veya yanıt belirteci sınırını azaltın.',
+  'postTraining.error.advice.gradientCheckpointing':
+    "Gradyan kontrol noktalarını açın veya birden çok GPU ile DeepSpeed ZeRO-2/3'e geçin.",
+  'postTraining.error.advice.moreMemory':
+    'Daha fazla GPU isteyin veya daha büyük bir kart kullanılması için GPU başına asgari belleği artırın.',
+  'postTraining.error.advice.copyRetry':
+    'Bu işi kopyalayın, parametreleri ayarlayın ve yeniden gönderin.',
+  'postTraining.error.advice.checkDevice':
+    'Çalışandaki GPU ve sürücü durumunu kontrol edip yeniden deneyin.',
+  'postTraining.error.advice.resumeOrCopy':
+    'Son kontrol noktasından sürdürün veya baştan denemek için işi kopyalayın.',
+  'postTraining.error.advice.checkModel':
+    'Model yolunun veya deposunun Safetensors ağırlıklarını, config.json dosyasını ve belirteçleyiciyi içerdiğini doğrulayın.',
+  'postTraining.error.advice.checkInput':
+    'Veri kümesinin bu tarife uygunluğunu ve özgün hatada belirtilen parametre değerlerini kontrol edin.',
+  'postTraining.error.advice.checkNetwork':
+    'Çalışanın model merkezine veya yansıya erişebildiğini doğrulayıp yeniden deneyin.',
+  'postTraining.error.advice.checkLogs':
+    'Ayrıntılar için eğitim günlüklerini açın.',
+  'postTraining.error.advice.workerResume':
+    'Çalışan yeniden çevrimiçi olduğunda son kontrol noktasından sürdürün.',
+  'postTraining.error.advice.timeoutLimit':
+    'Eğitim süresini kısaltın veya bir yöneticiden çalışma süresi sınırını artırmasını isteyin.',
   'postTraining.job.opdHelp':
     'Eğitim ve doğrulama için istemler kullanın. Her konuşma bir kullanıcı mesajıyla bitmelidir.',
   'postTraining.job.clustersFailed':

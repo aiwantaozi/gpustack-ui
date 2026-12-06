@@ -34,6 +34,24 @@ test('job actions follow the current attempt state and available outputs', () =>
   ]);
 });
 
+test('admins can force cancel attempts that a worker may have abandoned', () => {
+  const common = ['logs', 'copy', 'evaluate'];
+  for (const state of ['claimed', 'running'] as const) {
+    assert.deepEqual(jobActions(job(state), true), [
+      ...common,
+      'cancel',
+      'forceCancel'
+    ]);
+  }
+  assert.deepEqual(jobActions(job('cancelling'), true), [
+    ...common,
+    'forceCancel'
+  ]);
+  assert.deepEqual(jobActions(job('cancelling')), common);
+  assert.deepEqual(jobActions(job('queued'), true), [...common, 'cancel']);
+  assert.deepEqual(jobActions(job('failed'), true), common);
+});
+
 test('the logs action opens the logs tab and retains the visible search', () => {
   const route = new URL(
     trainingJobPath(7, '中文 & DPO #2', 'logs'),

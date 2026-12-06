@@ -1,4 +1,5 @@
 import {
+  CloseCircleOutlined,
   CopyOutlined,
   DownloadOutlined,
   ExperimentOutlined,
@@ -27,23 +28,29 @@ const actions = {
   copy: { label: 'postTraining.job.copy', icon: <CopyOutlined /> },
   evaluate: { label: 'evaluations.create', icon: <ExperimentOutlined /> },
   cancel: { label: 'postTraining.job.cancel', icon: <StopOutlined /> },
-  resume: { label: 'postTraining.job.resume', icon: <PlayCircleOutlined /> }
+  resume: { label: 'postTraining.job.resume', icon: <PlayCircleOutlined /> },
+  forceCancel: {
+    label: 'postTraining.job.forceCancel',
+    icon: <CloseCircleOutlined />
+  }
 };
 
 export default function JobActions({
   job,
+  isAdmin,
   onAction
 }: {
   job: TrainingJob;
+  isAdmin: boolean;
   onAction: (action: Exclude<JobAction, 'download'>, job: TrainingJob) => void;
 }) {
   const items = [
     'logs' as const,
-    ...jobActions(job).filter((key) => key !== 'logs')
+    ...jobActions(job, isAdmin).filter((key) => key !== 'logs')
   ].map((key) => ({
     key,
     ...actions[key],
-    danger: key === 'cancel'
+    danger: key === 'cancel' || key === 'forceCancel'
   }));
 
   const handleSelect = (key: JobAction) => {

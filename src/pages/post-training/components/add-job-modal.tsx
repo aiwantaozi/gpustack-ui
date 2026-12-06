@@ -24,6 +24,20 @@ import {
   buildTokenizerPreviewInput,
   isPreviewRecipe
 } from '../config/tokenizer-preview';
+import {
+  advancedSections,
+  copiedTrainingForm,
+  copiedVllmRollout,
+  defaultMaxSteps,
+  defaultOomRetryLimit,
+  defaultTrainingForm,
+  gpuCountRange,
+  oomRetryLimit,
+  oomRetryLimitRange,
+  optionFields,
+  trainingPayload,
+  type TrainingFormValues
+} from '../config/training-options';
 import type {
   TrainingDataset,
   TrainingJob,
@@ -85,11 +99,23 @@ interface Props {
 
 type JobForm = Omit<
   TrainingJobInput,
-  'model_id' | 'model_source' | 'teacher_model_id' | 'teacher_model_source'
-> & {
-  baseModel?: TrainingModelSelection;
-  teacherModel?: TrainingModelSelection;
-};
+  | 'model_id'
+  | 'model_source'
+  | 'teacher_model_id'
+  | 'teacher_model_source'
+  | 'max_steps'
+  | 'gpu_count'
+  | 'training_options'
+> &
+  TrainingFormValues & {
+    baseModel?: TrainingModelSelection;
+    teacherModel?: TrainingModelSelection;
+  };
+
+const isAdvancedOption = (recipe: string | undefined, key: unknown) =>
+  advancedSections.some((section) =>
+    optionFields(recipe, section).some((field) => field.key === key)
+  );
 
 export default function AddJobModal({
   recipes,
@@ -112,11 +138,11 @@ export default function AddJobModal({
   const suffix = t('job.copySuffix');
   const [recipeId, setRecipeId] = useState(initialRecipe?.id);
   const [error, setError] = useState('');
-  const [optionsOpen, setOptionsOpen] = useState(
-    !!(sourceJob?.opd_options || sourceJob?.dpo_options)
-  );
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [gpuOptionsOpen, setGpuOptionsOpen] = useState(
-    sourceJob?.min_gpu_memory_gib != null
+    sourceJob?.min_gpu_memory_gib != null ||
+      (sourceJob?.gpu_count ?? 1) > 1 ||
+      oomRetryLimit(sourceJob) !== defaultOomRetryLimit
   );
   const { loading, guard, release, run } = useSubmitLock();
   const {
@@ -126,9 +152,13 @@ export default function AddJobModal({
   } = useRequest(fetchTrainingClusters);
   const clusterId = Form.useWatch('cluster_id', form);
   const minimumGpuMemory = Form.useWatch('min_gpu_memory_gib', form);
+  const gpuCount = Form.useWatch('gpu_count', form);
   const selectedBaseModel = Form.useWatch('baseModel', form);
   const selectedDataset = Form.useWatch('dataset_id', form);
-  const selectedDpoOptions = Form.useWatch('dpo_options', form);
+  const selectedMaxLength = Form.useWatch(
+    ['training_options', 'max_length'],
+    form
+  );
   const { data: previewEnabled } = useRequest(
     fetchTokenizerPreviewCapabilities
   );
@@ -143,14 +173,6 @@ export default function AddJobModal({
       : trainingClusters.ready.size === 0);
   const recipe = recipes.find((item) => item.id === recipeId);
   const isOpd = recipe?.id === 'opd';
-  const optionsRecipe = isOpd
-    ? 'opd'
-    : recipe?.id === 'dpo'
-      ? 'dpo'
-      : undefined;
-  const optionDefaults = optionsRecipe
-    ? recipe?.[`${optionsRecipe}_options`]
-    : undefined;
   const previewInput =
     clusterOptions.length > 1 && selectedCluster === undefined
       ? undefined
@@ -159,7 +181,10 @@ export default function AddJobModal({
           baseModel: selectedBaseModel,
           datasetId: selectedDataset,
           clusterId: selectedCluster,
-          dpoOptions: selectedDpoOptions
+          trainingOptions:
+            selectedMaxLength == null
+              ? undefined
+              : { max_length: selectedMaxLength }
         });
   const configuredIds = recipe
     ? [...new Set([recipe.model_id, ...(recipe.model_ids ?? [])])]
@@ -181,15 +206,12 @@ export default function AddJobModal({
           'baseModel',
           'dataset_id',
           ...(clusterOptions.length > 1 ? ['cluster_id' as const] : []),
-          ...(optionsRecipe === 'dpo' && optionDefaults
-            ? ['dpo_options' as const]
-            : [])
+          ['training_options', 'max_length'] as const
         ],
         { recursive: true }
       );
       return true;
     } catch {
-      if (optionsRecipe === 'dpo') setOptionsOpen(true);
       return false;
     }
   };
@@ -199,21 +221,29 @@ export default function AddJobModal({
       setError('');
       try {
         const {
-          opd_options,
-          dpo_options,
           min_gpu_memory_gib,
           baseModel,
           teacherModel,
+          gpu_count,
+          length_mode,
+          max_steps,
+          num_train_epochs,
+          training_options,
           ...jobInput
         } = data;
         onCreated(
           await createJob({
             ...jobInput,
             ...modelSelectionPayload(data.recipe, { baseModel, teacherModel }),
+            ...trainingPayload(data.recipe, {
+              gpu_count,
+              length_mode,
+              max_steps,
+              num_train_epochs,
+              training_options
+            }),
             name: data.name.trim(),
-            ...(min_gpu_memory_gib == null ? {} : { min_gpu_memory_gib }),
-            ...(data.recipe === 'opd' && optionDefaults ? { opd_options } : {}),
-            ...(data.recipe === 'dpo' && optionDefaults ? { dpo_options } : {})
+            ...(min_gpu_memory_gib == null ? {} : { min_gpu_memory_gib })
           })
         );
       } catch (cause) {
@@ -263,25 +293,35 @@ export default function AddJobModal({
             : configuredModelSelections(initialRecipe)),
           dataset_id: initialDataset,
           cluster_id: sourceJob?.cluster_id ?? undefined,
-          max_steps: sourceJob?.max_steps ?? 5,
           min_gpu_memory_gib: sourceJob?.min_gpu_memory_gib ?? undefined,
-          opd_options: sourceJob?.opd_options ?? initialRecipe?.opd_options,
-          dpo_options: sourceJob?.dpo_options ?? initialRecipe?.dpo_options
+          oom_retry_limit: oomRetryLimit(sourceJob),
+          ...(sourceJob
+            ? copiedTrainingForm(sourceJob, initialRecipe?.training_options)
+            : defaultTrainingForm(
+                initialRecipe?.id,
+                initialRecipe?.training_options
+              ))
         }}
         onFinish={submit}
         onFinishFailed={({ errorFields }) => {
           release();
           if (
-            errorFields.some(({ name }) => name[0] === 'min_gpu_memory_gib')
+            errorFields.some(({ name }) =>
+              ['min_gpu_memory_gib', 'oom_retry_limit'].includes(
+                name[0] as string
+              )
+            )
           ) {
             setGpuOptionsOpen(true);
           }
           if (
             errorFields.some(
-              ({ name }) => name[0] === `${optionsRecipe}_options`
+              ({ name }) =>
+                name[0] === 'training_options' &&
+                isAdvancedOption(recipeId, name[1])
             )
           ) {
-            setOptionsOpen(true);
+            setAdvancedOpen(true);
           }
         }}
         onValuesChange={() => setError('')}
@@ -307,7 +347,7 @@ export default function AddJobModal({
               const nextRecipe = recipes.find((item) => item.id === value);
               const defaults = configuredModelSelections(nextRecipe);
               setRecipeId(value);
-              setOptionsOpen(false);
+              setAdvancedOpen(false);
               form.setFields([
                 { name: 'dataset_id', errors: [] },
                 { name: 'baseModel', value: defaults.baseModel, errors: [] },
@@ -317,13 +357,11 @@ export default function AddJobModal({
                   errors: []
                 },
                 {
-                  name: 'opd_options',
-                  value: nextRecipe?.opd_options,
-                  errors: []
-                },
-                {
-                  name: 'dpo_options',
-                  value: nextRecipe?.dpo_options,
+                  name: 'training_options',
+                  value: defaultTrainingForm(
+                    value,
+                    nextRecipe?.training_options
+                  ).training_options,
                   errors: []
                 }
               ]);
@@ -375,6 +413,14 @@ export default function AddJobModal({
             message={t('job.waitingForWorker')}
           />
         )}
+        {sourceJob && copiedVllmRollout(sourceJob) && (
+          <Alert
+            className="m-b-16"
+            type="info"
+            showIcon
+            message={t('job.copyVllmReset')}
+          />
+        )}
         {sourceJob && initialDataset === undefined && (
           <Alert
             className="m-b-16"
@@ -411,12 +457,27 @@ export default function AddJobModal({
           />
         </Form.Item>
         <Form.Item
-          name="max_steps"
-          label={t('job.maxSteps')}
-          rules={[{ required: true, type: 'integer', min: 1, max: 200 }]}
+          name="gpu_count"
+          label={t('job.gpuCount')}
+          extra={t('job.gpuCountHelp')}
+          rules={[{ required: true, type: 'integer', ...gpuCountRange }]}
         >
-          <InputNumber min={1} max={200} precision={0} />
+          <InputNumber
+            {...gpuCountRange}
+            precision={0}
+            onChange={(value) => {
+              if ((value ?? 1) > 1) setGpuOptionsOpen(true);
+            }}
+          />
         </Form.Item>
+        {gpuCount > 1 && minimumGpuMemory == null && (
+          <Alert
+            className="m-b-16"
+            type="info"
+            showIcon
+            message={t('job.multiGpuMemoryHint')}
+          />
+        )}
         <Collapse
           className="m-b-16"
           activeKey={gpuOptionsOpen ? ['gpu'] : []}
@@ -431,42 +492,73 @@ export default function AddJobModal({
                   : `${intl.formatNumber(minimumGpuMemory)} GiB`,
               forceRender: true,
               children: (
-                <Form.Item
-                  className="m-b-0"
-                  name="min_gpu_memory_gib"
-                  label={t('job.minGpuMemory')}
-                  extra={t('job.minGpuMemoryHelp')}
-                  rules={[
-                    {
-                      type: 'integer',
-                      ...minimumGpuMemoryRange,
-                      message: intl.formatMessage(
-                        { id: 'postTraining.job.minGpuMemoryRange' },
-                        minimumGpuMemoryRange
-                      )
-                    }
-                  ]}
-                >
-                  <InputNumber
-                    placeholder={t('job.autoGpuEstimate')}
-                    style={{ width: '100%' }}
-                  />
-                </Form.Item>
+                <>
+                  <Form.Item
+                    name="min_gpu_memory_gib"
+                    label={t('job.minGpuMemory')}
+                    extra={t('job.minGpuMemoryHelp')}
+                    rules={[
+                      {
+                        type: 'integer',
+                        ...minimumGpuMemoryRange,
+                        message: intl.formatMessage(
+                          { id: 'postTraining.job.minGpuMemoryRange' },
+                          minimumGpuMemoryRange
+                        )
+                      }
+                    ]}
+                  >
+                    <InputNumber
+                      placeholder={t('job.autoGpuEstimate')}
+                      style={{ width: '100%' }}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    className="m-b-0"
+                    name="oom_retry_limit"
+                    label={t('job.oomRetryLimit')}
+                    tooltip={t('job.oomRetryLimitHelp')}
+                    rules={[
+                      {
+                        required: true,
+                        type: 'integer',
+                        ...oomRetryLimitRange,
+                        message: intl.formatMessage(
+                          { id: 'postTraining.job.oomRetryLimitRange' },
+                          oomRetryLimitRange
+                        )
+                      }
+                    ]}
+                  >
+                    <InputNumber
+                      {...oomRetryLimitRange}
+                      precision={0}
+                      style={{ width: '100%' }}
+                    />
+                  </Form.Item>
+                </>
               )
             }
           ]}
         />
-        {optionsRecipe && optionDefaults && (
-          <TrainingOptionsFields
-            key={optionsRecipe}
-            recipe={optionsRecipe}
-            open={optionsOpen}
-            onOpenChange={setOptionsOpen}
-            onReset={() =>
-              form.setFieldValue(`${optionsRecipe}_options`, optionDefaults)
-            }
-          />
-        )}
+        <TrainingOptionsFields
+          key={recipeId}
+          recipe={recipeId}
+          serverDefaults={recipe?.training_options}
+          advancedOpen={advancedOpen}
+          onAdvancedOpenChange={setAdvancedOpen}
+          onReset={() =>
+            form.setFieldsValue({
+              length_mode: 'steps',
+              max_steps: defaultMaxSteps,
+              num_train_epochs: undefined,
+              training_options: defaultTrainingForm(
+                recipeId,
+                recipe?.training_options
+              ).training_options
+            })
+          }
+        />
         {previewEnabled && isPreviewRecipe(recipeId) && (
           <TokenizerPreviewPanel
             key={JSON.stringify(previewInput)}

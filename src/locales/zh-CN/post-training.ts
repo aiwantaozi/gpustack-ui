@@ -48,6 +48,8 @@ export default {
   'postTraining.job.copySuffix': '（副本）',
   'postTraining.job.copyLoadFailed': '无法加载复制配置所需的数据。',
   'postTraining.job.copyRecipeUnavailable': '原训练配方当前不可用。',
+  'postTraining.job.copyVllmReset':
+    '复制的任务开启了 vLLM 采样，当前训练镜像不支持，已自动关闭。',
   'postTraining.job.copyDatasetUnavailable':
     '请选择一个启用的数据集用于新作业。',
   'postTraining.job.waitingForWorker': '此作业会等待已启用训练的 CUDA Worker。',
@@ -62,6 +64,12 @@ export default {
     '等待支持绑定指定 GPU 的新版 Docker 训练 Worker。',
   'postTraining.logs.queue.insufficient_gpu_memory':
     '等待符合调度条件且有单张 GPU 总显存达到最低要求的训练 Worker。',
+  'postTraining.logs.queue.insufficient_gpu_count':
+    '等待拥有足够可分配 GPU 的训练 Worker。可减少 GPU 数，或为训练 Worker 增加 GPU。',
+  'postTraining.logs.queue.no_vllm_training_worker':
+    '没有就绪的训练 Worker 运行带 vLLM 的训练镜像。请管理员用 GPUSTACK_POST_TRAINING_IMAGE_VLLM 启动一个，或者关闭 vLLM 生成后复制作业。',
+  'postTraining.logs.queue.insufficient_free_gpus':
+    '等待其他进行中的训练作业释放 GPU。同一 Worker 上有足够空闲 GPU 后作业会自动开始。',
   'postTraining.logs.queue.inference_busy': '训练 Worker 仍有推理部署占用。',
   'postTraining.logs.queue.training_busy':
     '可用的训练 Worker 正在执行其他训练作业。',
@@ -264,12 +272,17 @@ export default {
     '仓库根目录必须包含 config.json 和完整的 Safetensors 权重。',
   'postTraining.job.modelSelection.useModel': '使用模型',
   'postTraining.job.dataset': '数据集',
-  'postTraining.job.maxSteps': '最大步数',
   'postTraining.job.minGpuMemory': '单卡最低显存（GiB）',
   'postTraining.job.minGpuMemoryHelp':
     '留空时按模型和配方估算显存。填写后，调度将采用你指定的单卡最低显存。',
   'postTraining.job.minGpuMemoryRange': '请输入 {min} 到 {max} 之间的整数。',
   'postTraining.job.gpuOptions': 'GPU 设置（高级）',
+  'postTraining.job.oomRetryLimit': '显存不足自动重试次数',
+  'postTraining.job.oomRetryLimitHelp':
+    '任务因 GPU 显存不足失败时，会自动提高单卡最低显存要求并重新排队，以调度到显存更大的 GPU 上。设为 0 表示关闭。仅在同一 Worker 上重试时才会从最近的检查点恢复。',
+  'postTraining.job.oomRetryLimitRange': '请输入 {min} 到 {max} 之间的整数。',
+  'postTraining.job.oomRetries': '显存不足自动重试',
+  'postTraining.job.retryNote': '自动重试',
   'postTraining.job.autoGpuEstimate': '自动估算',
   'postTraining.gpu.estimate': '预估单卡显存',
   'postTraining.gpu.unavailable':
@@ -314,30 +327,183 @@ export default {
     'DPO 的训练与验证样本须以用户消息结尾，并提供不同的 chosen 和 rejected 回答。',
   'postTraining.job.grpoHelp': 'GRPO 的训练与验证样本需要参考答案。',
   'postTraining.job.sftHelp': 'SFT 的训练与验证对话须以 assistant 消息结尾。',
-  'postTraining.opd.advanced': '高级参数',
-  'postTraining.opd.optimizer': '优化',
-  'postTraining.opd.lora': 'LoRA',
-  'postTraining.opd.sampling': '采样',
-  'postTraining.opd.loss': '蒸馏损失',
-  'postTraining.opd.memoryHelp': '增大批次或生成长度会占用更多显存。',
-  'postTraining.opd.range': '范围 {min}–{max}',
-  'postTraining.opd.learning_rate': '学习率',
-  'postTraining.opd.per_device_train_batch_size': '每卡批次大小',
-  'postTraining.opd.gradient_accumulation_steps': '梯度累积步数',
-  'postTraining.opd.lora_rank': 'LoRA 秩',
-  'postTraining.opd.lora_alpha': 'LoRA Alpha',
-  'postTraining.opd.max_completion_length': '最大生成 Token 数',
-  'postTraining.opd.temperature': '温度',
-  'postTraining.opd.top_p': 'Top-p',
-  'postTraining.opd.beta': '损失系数 β',
-  'postTraining.opd.betaHelp':
-    '0 使用正向 KL，0.5 使用 Jensen–Shannon 散度，1 使用反向 KL。',
-  'postTraining.dpo.loss': '偏好训练',
-  'postTraining.dpo.memoryHelp':
-    '每个样本包含两个回答。增大批次或序列长度会占用更多显存。',
-  'postTraining.dpo.max_length': '最大序列长度',
-  'postTraining.dpo.beta': 'DPO β',
-  'postTraining.dpo.betaHelp': '控制偏好目标相对参考模型的强度。',
+  'postTraining.job.gpuCount': 'GPU 数',
+  'postTraining.job.gpuCountHelp':
+    '同一训练 Worker 上的整卡数量。每卡批次大小对每张卡分别生效。',
+  'postTraining.job.forceCancel': '强制取消',
+  'postTraining.job.forceCancelConfirm': '强制取消此训练任务？',
+  'postTraining.job.forceCancelHelp':
+    '仅在训练 Worker 失联时使用。任务会直接标记为已取消，不再等待 Worker 响应。若 Worker 仍在上报，请求会被拒绝，请改用“取消任务”。',
+  'postTraining.job.forceCancelFailed': '无法强制取消该任务。',
+  'postTraining.job.heartbeat': '最近心跳',
+  'postTraining.job.startedAt': '开始时间',
+  'postTraining.job.multiGpuMemoryHint':
+    '没有资源估算时，多卡作业需要填写单卡最低显存。请在 GPU 设置中填写。',
+  'postTraining.job.executor': '执行器',
+  'postTraining.job.stepCount': '{count} 步',
+  'postTraining.job.epochCount': '{count} 轮',
+  'postTraining.options.title': '训练参数',
+  'postTraining.options.memoryHelp':
+    '增大批次、序列长度或生成数量会占用更多显存。',
+  'postTraining.options.advanced': '高级参数',
+  'postTraining.options.range': '范围 {min}–{max}',
+  'postTraining.options.rangeDefault': '范围 {min}–{max} · 默认 {value}',
+  'postTraining.options.default': '默认 {value}',
+  'postTraining.options.on': '开启',
+  'postTraining.options.off': '关闭',
+  'postTraining.options.sameAsSave': '与保存间隔相同',
+  'postTraining.options.length': '训练长度',
+  'postTraining.options.lengthHelp':
+    '按固定的优化步数停止，或按遍历训练数据的轮数停止。',
+  'postTraining.options.lengthSteps': '步数',
+  'postTraining.options.lengthEpochs': '轮数',
+  'postTraining.options.max_steps': '最大步数',
+  'postTraining.options.max_stepsHelp':
+    '优化器更新次数。每步处理 每卡批次 × 梯度累积 × GPU 数 条样本。',
+  'postTraining.options.num_train_epochs': '训练轮数',
+  'postTraining.options.num_train_epochsHelp':
+    '遍历训练数据的次数。小数表示在最后一轮中途停止。',
+  'postTraining.options.generationBatch':
+    '每卡批次 × 梯度累积 × GPU 数 = {effective}，不能被每条提示的生成数（{generations}）整除。',
+  'postTraining.options.generationBatchSuggest':
+    '例如将梯度累积步数设为 {value}。',
+  'postTraining.options.targetModules.mixed':
+    'all-linear 与具体模块名不能同时使用。',
+  'postTraining.options.targetModules.tooMany': '最多填写 {max} 个模块名。',
+  'postTraining.options.targetModules.invalid':
+    '模块名只能包含字母、数字、下划线和点。',
+  'postTraining.options.section.basic': '优化',
+  'postTraining.options.section.dpo': '偏好训练',
+  'postTraining.options.section.grpo': '生成与奖励',
+  'postTraining.options.section.opd': '蒸馏',
+  'postTraining.options.section.lora': 'LoRA',
+  'postTraining.options.section.efficiency': '显存与并行',
+  'postTraining.options.section.checkpoint': '检查点与评估',
+  'postTraining.options.section.schedule': '学习率调度',
+  'postTraining.options.section.other': '其他参数',
+  'postTraining.options.learning_rate': '学习率',
+  'postTraining.options.learning_rateHelp':
+    '每次更新的步长。过高可能导致训练不稳定，过低则进展缓慢。',
+  'postTraining.options.per_device_train_batch_size': '每卡批次大小',
+  'postTraining.options.per_device_train_batch_sizeHelp':
+    '每张 GPU 一次处理的样本数。越大占用显存越多。',
+  'postTraining.options.gradient_accumulation_steps': '梯度累积步数',
+  'postTraining.options.gradient_accumulation_stepsHelp':
+    '每次更新前累积的批次数。可在不增加显存的情况下增大有效批次。',
+  'postTraining.options.max_length': '最大序列长度',
+  'postTraining.options.max_lengthHelp':
+    '每条样本的 Token 上限，超出部分会被截断。序列越长占用显存越多。',
+  'postTraining.options.lora_rank': 'LoRA 秩',
+  'postTraining.options.lora_rankHelp':
+    '适配器的容量。秩越高可学习的内容越多，但显存占用更大，也更容易过拟合。',
+  'postTraining.options.lora_alpha': 'LoRA Alpha',
+  'postTraining.options.lora_alphaHelp':
+    '缩放适配器的更新，实际缩放系数为 alpha / 秩。',
+  'postTraining.options.lora_dropout': 'LoRA dropout',
+  'postTraining.options.lora_dropoutHelp':
+    '训练时随机丢弃适配器输入，以减轻过拟合。',
+  'postTraining.options.target_modules': '目标模块',
+  'postTraining.options.target_modulesHelp':
+    '加入适配器的层。all-linear 覆盖全部线性层；指定 q_proj 等模块可降低显存。',
+  'postTraining.options.gradient_checkpointing': '梯度检查点',
+  'postTraining.options.gradient_checkpointingHelp':
+    '在反向传播时重算激活值，以较慢的速度换取更少的显存占用。',
+  'postTraining.options.distributed': '分布式策略',
+  'postTraining.options.distributedHelp':
+    'DDP 在每张卡保留完整副本；ZeRO-2 切分优化器状态和梯度；ZeRO-3 还切分权重，显存更省但通信更多。',
+  'postTraining.options.save_steps': '检查点间隔（步）',
+  'postTraining.options.save_stepsHelp':
+    '两次保存检查点之间的步数。间隔越短，失败时损失的进度越少，但占用更多磁盘。',
+  'postTraining.options.eval_steps': '评估间隔（步）',
+  'postTraining.options.eval_stepsHelp':
+    '两次验证之间的步数。留空则与检查点间隔相同。',
+  'postTraining.options.seed': '随机种子',
+  'postTraining.options.seedHelp': '使数据顺序和初始化在多次运行间保持可复现。',
+  'postTraining.options.warmup_ratio': '预热比例',
+  'postTraining.options.warmup_ratioHelp':
+    '学习率从零逐步升高所占的训练比例，有助于训练初期的稳定。',
+  'postTraining.options.lr_scheduler_type': '学习率调度',
+  'postTraining.options.lr_scheduler_typeHelp':
+    '预热后学习率的变化方式：余弦衰减、线性衰减或保持不变。',
+  'postTraining.options.dpoBeta': 'DPO beta',
+  'postTraining.options.dpoBetaHelp':
+    '控制模型可偏离参考模型的程度。数值越小，允许的变化越大。',
+  'postTraining.options.loss_type': '损失类型',
+  'postTraining.options.loss_typeHelp':
+    'sigmoid 为标准 DPO；ipo 和 hinge 对有噪声的偏好对更稳健。',
+  'postTraining.options.num_generations': '每条提示的生成数',
+  'postTraining.options.num_generationsHelp':
+    '每条提示采样并比较的回答数。越多基线越准确，但计算量更大。',
+  'postTraining.options.max_completion_length': '最大生成 Token 数',
+  'postTraining.options.max_completion_lengthHelp':
+    '生成回答的最大长度。越长占用的显存和时间越多。',
+  'postTraining.options.temperature': '温度',
+  'postTraining.options.temperatureHelp': '采样的随机程度。越高回答越多样。',
+  'postTraining.options.top_p': 'Top-p',
+  'postTraining.options.top_pHelp':
+    '只从累计概率达到该值的高概率 Token 中采样。',
+  'postTraining.options.grpoBeta': 'KL 系数 β',
+  'postTraining.options.grpoBetaHelp':
+    '偏离参考模型的惩罚。设为 0 时关闭惩罚并节省显存。',
+  'postTraining.options.use_vllm': '使用 vLLM 生成',
+  'postTraining.options.use_vllmHelp':
+    '当前训练镜像不包含 vLLM，暂不支持 vLLM 采样，生成由训练模型完成。',
+  'postTraining.options.vllm_gpu_memory_utilization': 'vLLM 显存占比',
+  'postTraining.options.vllm_gpu_memory_utilizationHelp':
+    '为 vLLM 预留的显存比例，其余留给训练。',
+  'postTraining.options.max_turns': '最大工具轮数',
+  'postTraining.options.max_turnsHelp':
+    '每次采样允许的工具调用轮数。轮数越多上下文越长。',
+  'postTraining.options.lmbda': '在策略比例 λ',
+  'postTraining.options.lmbdaHelp':
+    '由学生模型生成的样本占比。1 表示完全在策略，0 表示只使用数据集中的回答。',
+  'postTraining.options.opdBeta': '散度系数 β',
+  'postTraining.options.opdBetaHelp':
+    '0 使用前向 KL，0.5 使用 Jensen–Shannon 散度，1 使用反向 KL。',
+  'postTraining.error.nextSteps': '可以尝试',
+  'postTraining.error.raw': '原始错误',
+  'postTraining.error.category.oom': '显存不足',
+  'postTraining.error.category.device': 'GPU 故障',
+  'postTraining.error.category.model_load': '模型加载失败',
+  'postTraining.error.category.input': '输入无效',
+  'postTraining.error.category.network': '网络错误',
+  'postTraining.error.category.executor': '执行器错误',
+  'postTraining.error.category.worker_lost': 'Worker 失联',
+  'postTraining.error.category.timeout': '运行超时',
+  'postTraining.error.category.unknown': '未分类',
+  'postTraining.error.summary.oom': '训练所需显存超过了已分配 GPU 的容量。',
+  'postTraining.error.summary.device': '训练过程中 GPU 或驱动出现故障。',
+  'postTraining.error.summary.model_load': '无法加载模型或其分词器。',
+  'postTraining.error.summary.input': '数据集或参数被执行器拒绝。',
+  'postTraining.error.summary.network': '下载模型或其他资源失败。',
+  'postTraining.error.summary.executor': '训练执行器意外停止。',
+  'postTraining.error.summary.worker_lost': '训练 Worker 已停止上报。',
+  'postTraining.error.summary.timeout': '任务运行时间超过了允许的上限。',
+  'postTraining.error.summary.unknown': '任务失败，原因无法归类。',
+  'postTraining.error.advice.reduceBatch':
+    '减小每卡批次大小，并提高梯度累积以保持有效批次。',
+  'postTraining.error.advice.reduceLength':
+    '减小最大序列长度或最大生成 Token 数。',
+  'postTraining.error.advice.gradientCheckpointing':
+    '开启梯度检查点，或在多卡时改用 DeepSpeed ZeRO-2/3。',
+  'postTraining.error.advice.moreMemory':
+    '申请更多 GPU，或提高单卡最低显存以使用更大显存的卡。',
+  'postTraining.error.advice.copyRetry': '复制此任务，调整参数后重新提交。',
+  'postTraining.error.advice.checkDevice':
+    '检查 Worker 上 GPU 和驱动的状态后重试。',
+  'postTraining.error.advice.resumeOrCopy':
+    '从最近的检查点恢复，或复制任务从头重试。',
+  'postTraining.error.advice.checkModel':
+    '确认模型路径或仓库包含 Safetensors 权重、config.json 和分词器。',
+  'postTraining.error.advice.checkInput':
+    '检查数据集是否符合该配方的格式，以及原始错误中提到的参数值。',
+  'postTraining.error.advice.checkNetwork':
+    '确认 Worker 能访问模型仓库或镜像站后重试。',
+  'postTraining.error.advice.checkLogs': '查看训练日志了解详情。',
+  'postTraining.error.advice.workerResume':
+    '待 Worker 恢复在线后，从最近的检查点恢复。',
+  'postTraining.error.advice.timeoutLimit':
+    '缩短训练长度，或请管理员调高运行时长上限。',
   'postTraining.job.opdHelp':
     '训练和验证使用提示数据。每条对话必须以用户消息结尾。',
   'postTraining.job.clustersFailed': '无法加载包含训练节点的集群。',

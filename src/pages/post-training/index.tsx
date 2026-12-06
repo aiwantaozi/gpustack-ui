@@ -22,7 +22,7 @@ import {
   ThemeTag,
   useBodyScroll
 } from '@gpustack/core-ui';
-import { Link, useIntl, useLocation, useNavigate } from '@umijs/max';
+import { Link, useAccess, useIntl, useLocation, useNavigate } from '@umijs/max';
 import { useDebounce, useUnmountedRef } from 'ahooks';
 import { Alert, App, Button, Flex, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
@@ -32,6 +32,7 @@ import DatasetLifecycleModal, {
   type DatasetAction
 } from './components/dataset-lifecycle-modal';
 import DatasetPreview from './components/dataset-preview';
+import { formErrorMessage } from './components/form-error';
 import JobActions from './components/job-actions';
 import JobStatus from './components/job-status';
 import {
@@ -116,6 +117,7 @@ function TrainingCatalog({
   const intl = useIntl();
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
+  const { canSeeAdmin } = useAccess();
   const unmounted = useUnmountedRef();
   const t = (id: string) => intl.formatMessage({ id: `postTraining.${id}` });
   const lifecycle = (id: string) => t(`dataset.lifecycle.${id}`);
@@ -237,11 +239,21 @@ function TrainingCatalog({
   };
 
   const confirmJobChange = (job: TrainingJob, action: JobLifecycleAction) => {
+    const force = action === 'forceCancel';
     modal.confirm({
       title: t(`job.${action}Confirm`),
-      content: job.name,
+      content: force ? (
+        <Flex vertical gap="small">
+          <Typography.Text strong>{job.name}</Typography.Text>
+          <Typography.Text type="secondary">
+            {t('job.forceCancelHelp')}
+          </Typography.Text>
+        </Flex>
+      ) : (
+        job.name
+      ),
       okText: t(`job.${action}`),
-      okButtonProps: { danger: action === 'cancel' },
+      okButtonProps: { danger: action !== 'resume' },
       onOk: async () => {
         try {
           const updated = await changeJob(job.id, action);
@@ -256,8 +268,13 @@ function TrainingCatalog({
                 )
               }
           );
-        } catch {
-          // The shared request handler displays the backend error.
+        } catch (cause) {
+          // The shared request handler displays other backend errors.
+          if (force && !unmounted.current) {
+            void message.error(
+              formErrorMessage(cause, t('job.forceCancelFailed'))
+            );
+          }
         } finally {
           if (!unmounted.current) void reloadJobs();
         }
@@ -293,6 +310,7 @@ function TrainingCatalog({
         break;
       case 'cancel':
       case 'resume':
+      case 'forceCancel':
         confirmJobChange(job, action);
         break;
     }
@@ -322,12 +340,19 @@ function TrainingCatalog({
       title: t('job.model'),
       dataIndex: 'model_id',
       minWidth: 220,
-      span: 5,
+      span: 4,
       render: (id: string) => (
         <AutoTooltip ghost title={id}>
           {id}
         </AutoTooltip>
       )
+    },
+    {
+      title: t('job.gpuCount'),
+      dataIndex: 'gpu_count',
+      minWidth: 80,
+      span: 1,
+      render: (count: number | undefined) => count ?? 1
     },
     {
       title: label('common.table.status'),
@@ -344,7 +369,11 @@ function TrainingCatalog({
       title: label('common.table.operation'),
       ...listOperationColumn,
       render: (_: unknown, job: TrainingJob) => (
-        <JobActions job={job} onAction={handleJobAction} />
+        <JobActions
+          job={job}
+          isAdmin={!!canSeeAdmin}
+          onAction={handleJobAction}
+        />
       )
     }
   ];

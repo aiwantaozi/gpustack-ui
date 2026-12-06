@@ -2,7 +2,7 @@ import { GPUSTACK_API_BASE_URL } from '@/config/settings';
 import { createEvaluationPath } from '@/pages/evaluations/config';
 import type { TrainingJob } from './types';
 
-export type JobLifecycleAction = 'cancel' | 'resume';
+export type JobLifecycleAction = 'cancel' | 'resume' | 'forceCancel';
 export type JobAction =
   | 'deploy'
   | 'download'
@@ -16,7 +16,7 @@ export const hasTrainingArtifact = (job: TrainingJob) =>
 
 export function jobLifecycleAction(
   job: TrainingJob
-): JobLifecycleAction | undefined {
+): Exclude<JobLifecycleAction, 'forceCancel'> | undefined {
   if (
     job.state === 'queued' ||
     job.state === 'claimed' ||
@@ -30,13 +30,25 @@ export function jobLifecycleAction(
   return undefined;
 }
 
-export function jobActions(job: TrainingJob) {
+/**
+ * Admins can mark an attempt cancelled when its worker stopped reporting.
+ * The server only accepts it once the worker is unreachable or the lease
+ * expired; otherwise it answers 409.
+ */
+export const canForceCancel = (job: TrainingJob, isAdmin: boolean) =>
+  isAdmin &&
+  (job.state === 'claimed' ||
+    job.state === 'running' ||
+    job.state === 'cancelling');
+
+export function jobActions(job: TrainingJob, isAdmin = false) {
   const actions: JobAction[] = hasTrainingArtifact(job)
     ? ['deploy', 'download']
     : [];
   actions.push('logs', 'copy', 'evaluate');
   const lifecycle = jobLifecycleAction(job);
   if (lifecycle) actions.push(lifecycle);
+  if (canForceCancel(job, isAdmin)) actions.push('forceCancel');
   return actions;
 }
 

@@ -3,15 +3,21 @@ import {
   modelSelectionPayload,
   type TrainingModelSelection
 } from './model-selection';
-import type { DpoTrainingOptions, TrainingJobInput } from './types';
+import type { TrainingJobInput } from './types';
 
 export type PreviewRecipe = 'sft-lora' | 'dpo';
 
+/** The preview only needs the sequence limit; other options use defaults. */
+export interface PreviewTrainingOptions {
+  max_length: number;
+}
+
 export interface TokenizerPreviewInput extends Pick<
   TrainingJobInput,
-  'dataset_id' | 'cluster_id' | 'dpo_options'
+  'dataset_id' | 'cluster_id'
 > {
   recipe: PreviewRecipe;
+  training_options?: PreviewTrainingOptions;
   model_id: string;
   model_source?: 'local_path';
 }
@@ -52,13 +58,13 @@ export function buildTokenizerPreviewInput({
   baseModel,
   datasetId,
   clusterId,
-  dpoOptions
+  trainingOptions
 }: {
   recipe?: string;
   baseModel?: TrainingModelSelection;
   datasetId?: number;
   clusterId?: number;
-  dpoOptions?: DpoTrainingOptions | null;
+  trainingOptions?: PreviewTrainingOptions | null;
 }): TokenizerPreviewInput | undefined {
   if (!isPreviewRecipe(recipe) || !datasetId || !baseModel) return;
   if (baseModel.source !== 'configured' && baseModel.source !== 'local_path')
@@ -79,6 +85,6 @@ export function buildTokenizerPreviewInput({
     ...(model_source === 'local_path' ? { model_source } : {}),
     dataset_id: datasetId,
     ...(clusterId !== undefined ? { cluster_id: clusterId } : {}),
-    ...(recipe === 'dpo' && dpoOptions ? { dpo_options: dpoOptions } : {})
+    ...(trainingOptions ? { training_options: trainingOptions } : {})
   };
 }

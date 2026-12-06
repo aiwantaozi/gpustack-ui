@@ -109,7 +109,7 @@ export interface TrainingDataset {
   sources?: Partial<Record<DatasetSplit, DatasetSource>> | null;
 }
 
-interface LoraTrainingOptions {
+interface LegacyLoraTrainingOptions {
   learning_rate: number;
   per_device_train_batch_size: number;
   gradient_accumulation_steps: number;
@@ -117,16 +117,112 @@ interface LoraTrainingOptions {
   lora_alpha: number;
 }
 
-export interface OpdTrainingOptions extends LoraTrainingOptions {
+/** Options submitted by clients before `training_options` existed. */
+export interface OpdTrainingOptions extends LegacyLoraTrainingOptions {
   max_completion_length: number;
   temperature: number;
   top_p: number;
   beta: number;
 }
 
-export interface DpoTrainingOptions extends LoraTrainingOptions {
+/** Options submitted by clients before `training_options` existed. */
+export interface DpoTrainingOptions extends LegacyLoraTrainingOptions {
   max_length: number;
   beta: number;
+}
+
+export type TrainingRecipeId =
+  | 'sft-lora'
+  | 'dpo'
+  | 'grpo'
+  | 'agentic-grpo'
+  | 'opd';
+export type DistributedBackend = 'ddp' | 'zero2' | 'zero3';
+export type LrSchedulerType = 'cosine' | 'linear' | 'constant';
+export type DpoLossType = 'sigmoid' | 'ipo' | 'hinge';
+
+export interface CommonTrainingOptions {
+  num_train_epochs?: number | null;
+  learning_rate: number;
+  per_device_train_batch_size: number;
+  gradient_accumulation_steps: number;
+  max_length: number;
+  lora_rank: number;
+  lora_alpha: number;
+  lora_dropout: number;
+  target_modules: 'all-linear' | string[];
+  gradient_checkpointing: boolean;
+  distributed: DistributedBackend;
+  save_steps: number;
+  eval_steps?: number | null;
+  seed: number;
+  warmup_ratio: number;
+  lr_scheduler_type: LrSchedulerType;
+}
+
+export interface DpoRecipeOptions extends CommonTrainingOptions {
+  beta: number;
+  loss_type: DpoLossType;
+}
+
+export interface GrpoRecipeOptions extends CommonTrainingOptions {
+  num_generations: number;
+  max_completion_length: number;
+  temperature: number;
+  top_p: number;
+  beta: number;
+  use_vllm: boolean;
+  vllm_gpu_memory_utilization: number;
+}
+
+export interface AgenticGrpoRecipeOptions extends GrpoRecipeOptions {
+  max_turns: number;
+}
+
+export interface OpdRecipeOptions extends CommonTrainingOptions {
+  lmbda: number;
+  beta: number;
+  temperature: number;
+  max_completion_length: number;
+}
+
+export type TrainingOptions =
+  | CommonTrainingOptions
+  | DpoRecipeOptions
+  | GrpoRecipeOptions
+  | AgenticGrpoRecipeOptions
+  | OpdRecipeOptions;
+
+/** Every option any recipe accepts; a recipe uses a subset. */
+export type AnyTrainingOptions = CommonTrainingOptions &
+  Omit<DpoRecipeOptions, keyof CommonTrainingOptions> &
+  Omit<AgenticGrpoRecipeOptions, keyof CommonTrainingOptions> &
+  Omit<OpdRecipeOptions, keyof CommonTrainingOptions>;
+export type TrainingOptionKey = keyof AnyTrainingOptions;
+
+export type TrainingErrorCategory =
+  | 'oom'
+  | 'device'
+  | 'model_load'
+  | 'input'
+  | 'network'
+  | 'executor'
+  | 'worker_lost'
+  | 'timeout'
+  | 'unknown';
+
+export interface TrainingGpuAssignment {
+  index: number;
+  uuid: string;
+  name: string;
+  memory_bytes: number | null;
+}
+
+export interface TrainingExecutor {
+  name: string;
+  version: string;
+  image?: string | null;
+  image_digest?: string | null;
 }
 
 export type TrainingModelSource = 'huggingface' | 'modelscope' | 'local_path';
@@ -139,6 +235,8 @@ export interface TrainingRecipe {
   teacher_model_id?: string | null;
   opd_options?: OpdTrainingOptions | null;
   dpo_options?: DpoTrainingOptions | null;
+  /** Resolved defaults for the recipe; absent on older servers. */
+  training_options?: Partial<AnyTrainingOptions> | null;
 }
 
 export type TrainingState =
@@ -158,11 +256,14 @@ export interface TrainingJobInput {
   model_source?: TrainingModelSource | null;
   teacher_model_id?: string | null;
   teacher_model_source?: TrainingModelSource | null;
-  max_steps: number;
+  /** Exactly one of max_steps and training_options.num_train_epochs. */
+  max_steps?: number | null;
+  gpu_count?: number;
   min_gpu_memory_gib?: number | null;
   cluster_id?: number;
-  opd_options?: OpdTrainingOptions | null;
-  dpo_options?: DpoTrainingOptions | null;
+  training_options?: Partial<AnyTrainingOptions> | null;
+  /** Automatic requeues after out-of-GPU-memory failures (0-3, default 1). */
+  oom_retry_limit?: number;
 }
 
 export interface TrainingJob extends TrainingJobInput {
@@ -176,6 +277,9 @@ export interface TrainingJob extends TrainingJobInput {
     | 'inference_busy'
     | 'training_busy'
     | 'waiting_for_assignment'
+    | 'insufficient_gpu_count'
+    | 'insufficient_free_gpus'
+    | 'no_vllm_training_worker'
     | null;
   evaluation_row_count?: number | null;
   model_id: string;
@@ -184,15 +288,23 @@ export interface TrainingJob extends TrainingJobInput {
   attempt: number;
   worker_id: number | null;
   resource_estimate?: TrainingResourceEstimate | null;
-  assigned_gpu?: {
-    index: number;
-    uuid: string;
-    name: string;
-    memory_bytes: number | null;
-  } | null;
+  assigned_gpu?: TrainingGpuAssignment | null;
   artifact: string | null;
   checkpoint: string | null;
   error: string | null;
+  error_category?: TrainingErrorCategory | null;
+  /** Automatic OOM requeues already done; absent on older servers. */
+  oom_retries?: number;
+  /** English note about the latest automatic retry. */
+  retry_note?: string | null;
+  gpu_count?: number;
+  assigned_gpus?: TrainingGpuAssignment[] | null;
+  executor?: TrainingExecutor | null;
+  heartbeat_at?: string | null;
+  started_at?: string | null;
+  /** Legacy option fields; present on jobs created before training_options. */
+  opd_options?: OpdTrainingOptions | null;
+  dpo_options?: DpoTrainingOptions | null;
   created_at: string;
   updated_at: string;
 }

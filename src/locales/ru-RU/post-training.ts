@@ -58,6 +58,8 @@ export default {
     'Не удалось загрузить входные данные конфигурации.',
   'postTraining.job.copyRecipeUnavailable':
     'Исходный рецепт обучения недоступен.',
+  'postTraining.job.copyVllmReset':
+    'Скопированное задание использовало генерацию через vLLM, недоступную в текущем образе обучения. Она отключена.',
   'postTraining.job.copyDatasetUnavailable':
     'Выберите активный набор данных для нового задания.',
   'postTraining.job.waitingForWorker':
@@ -76,6 +78,12 @@ export default {
     'Ожидание обновлённого узла обучения Docker с поддержкой назначения конкретного GPU.',
   'postTraining.logs.queue.insufficient_gpu_memory':
     'Ожидание подходящего узла обучения с GPU, общий объём памяти которого соответствует минимуму.',
+  'postTraining.logs.queue.insufficient_gpu_count':
+    'Ожидание узла обучения с достаточным числом GPU, которые можно назначить одному заданию. Уменьшите число GPU или добавьте GPU на узел обучения.',
+  'postTraining.logs.queue.no_vllm_training_worker':
+    'Нет готового узла обучения с образом, содержащим vLLM. Попросите администратора запустить его с GPUSTACK_POST_TRAINING_IMAGE_VLLM или скопируйте задание с выключенной генерацией через vLLM.',
+  'postTraining.logs.queue.insufficient_free_gpus':
+    'Ожидание освобождения GPU, занятых другими активными заданиями обучения. Задание начнётся, когда на одном узле освободится достаточно GPU.',
   'postTraining.logs.queue.inference_busy':
     'Узлы обучения заняты развёртываниями инференса.',
   'postTraining.logs.queue.training_busy':
@@ -301,13 +309,20 @@ export default {
     'В корне репозитория должны быть config.json и полные веса в формате Safetensors.',
   'postTraining.job.modelSelection.useModel': 'Использовать модель',
   'postTraining.job.dataset': 'Набор данных',
-  'postTraining.job.maxSteps': 'Максимум шагов',
   'postTraining.job.minGpuMemory': 'Минимум памяти на один GPU (GiB)',
   'postTraining.job.minGpuMemoryHelp':
     'Оставьте поле пустым для оценки памяти по модели и рецепту. Указанное вручную значение используется при выборе GPU.',
   'postTraining.job.minGpuMemoryRange':
     'Введите целое число от {min} до {max}.',
   'postTraining.job.gpuOptions': 'Параметры GPU (дополнительно)',
+  'postTraining.job.oomRetryLimit':
+    'Число автоповторов при нехватке памяти GPU',
+  'postTraining.job.oomRetryLimitHelp':
+    'Если задаче не хватит памяти GPU, она автоматически вернётся в очередь с повышенным минимумом памяти на один GPU, чтобы запуститься на GPU с большим объёмом памяти. 0 отключает автоповторы. Продолжение с последней контрольной точки возможно только при повторе на том же воркере.',
+  'postTraining.job.oomRetryLimitRange':
+    'Введите целое число от {min} до {max}.',
+  'postTraining.job.oomRetries': 'Автоповторы при нехватке памяти GPU',
+  'postTraining.job.retryNote': 'Автоматический повтор',
   'postTraining.job.autoGpuEstimate': 'Автоматическая оценка',
   'postTraining.gpu.estimate': 'Оценка памяти на GPU',
   'postTraining.gpu.unavailable':
@@ -358,32 +373,204 @@ export default {
     'Для строк обучения и валидации GRPO нужны эталонные ответы.',
   'postTraining.job.sftHelp':
     'Диалоги обучения и валидации SFT должны завершаться сообщением assistant.',
-  'postTraining.opd.advanced': 'Расширенные параметры',
-  'postTraining.opd.optimizer': 'Оптимизация',
-  'postTraining.opd.lora': 'LoRA',
-  'postTraining.opd.sampling': 'Сэмплирование',
-  'postTraining.opd.loss': 'Потери дистилляции',
-  'postTraining.opd.memoryHelp':
-    'Большие пакеты и длинные ответы требуют больше памяти GPU.',
-  'postTraining.opd.range': 'Диапазон {min}–{max}',
-  'postTraining.opd.learning_rate': 'Скорость обучения',
-  'postTraining.opd.per_device_train_batch_size': 'Размер пакета на GPU',
-  'postTraining.opd.gradient_accumulation_steps': 'Шаги накопления градиента',
-  'postTraining.opd.lora_rank': 'Ранг LoRA',
-  'postTraining.opd.lora_alpha': 'LoRA Alpha',
-  'postTraining.opd.max_completion_length': 'Максимум токенов ответа',
-  'postTraining.opd.temperature': 'Температура',
-  'postTraining.opd.top_p': 'Top-p',
-  'postTraining.opd.beta': 'Коэффициент потерь β',
-  'postTraining.opd.betaHelp':
-    '0 — прямая дивергенция KL, 0.5 — дивергенция Дженсена — Шеннона, 1 — обратная дивергенция KL.',
-  'postTraining.dpo.loss': 'Обучение на предпочтениях',
-  'postTraining.dpo.memoryHelp':
-    'Каждый пример содержит два ответа. Больший пакет и более длинные последовательности требуют больше памяти GPU.',
-  'postTraining.dpo.max_length': 'Максимальная длина последовательности',
-  'postTraining.dpo.beta': 'DPO β',
-  'postTraining.dpo.betaHelp':
-    'Управляет силой цели предпочтений относительно эталонной модели.',
+  'postTraining.job.gpuCount': 'GPU',
+  'postTraining.job.gpuCountHelp':
+    'Число целых GPU на одном обучающем воркере. Размер пакета на GPU применяется к каждому из них.',
+  'postTraining.job.forceCancel': 'Отменить принудительно',
+  'postTraining.job.forceCancelConfirm':
+    'Принудительно отменить задание обучения?',
+  'postTraining.job.forceCancelHelp':
+    'Используйте, только если обучающий воркер перестал отвечать. Задание будет отмечено как отменённое без ожидания воркера. Если воркер ещё отправляет отчёты, запрос будет отклонён — используйте «Отменить задание».',
+  'postTraining.job.forceCancelFailed':
+    'Не удалось принудительно отменить задание.',
+  'postTraining.job.heartbeat': 'Последний сигнал',
+  'postTraining.job.startedAt': 'Запущено',
+  'postTraining.job.multiGpuMemoryHint':
+    'Без оценки ресурсов для задания с несколькими GPU нужен минимум памяти на GPU. Укажите его в настройках GPU.',
+  'postTraining.job.executor': 'Исполнитель',
+  'postTraining.job.stepCount':
+    '{count, plural, one {# шаг} few {# шага} other {# шагов}}',
+  'postTraining.job.epochCount':
+    '{count, plural, one {# эпоха} few {# эпохи} other {# эпох}}',
+  'postTraining.options.title': 'Параметры обучения',
+  'postTraining.options.memoryHelp':
+    'Большие пакеты, длинные последовательности и больше генераций требуют больше памяти GPU.',
+  'postTraining.options.advanced': 'Расширенные параметры',
+  'postTraining.options.range': 'Диапазон {min}–{max}',
+  'postTraining.options.rangeDefault':
+    'Диапазон {min}–{max} · По умолчанию {value}',
+  'postTraining.options.default': 'По умолчанию {value}',
+  'postTraining.options.on': 'Вкл.',
+  'postTraining.options.off': 'Выкл.',
+  'postTraining.options.sameAsSave': 'Как интервал сохранения',
+  'postTraining.options.length': 'Длительность обучения',
+  'postTraining.options.lengthHelp':
+    'Остановить после заданного числа шагов оптимизатора или после заданного числа проходов по обучающим данным.',
+  'postTraining.options.lengthSteps': 'Шаги',
+  'postTraining.options.lengthEpochs': 'Эпохи',
+  'postTraining.options.max_steps': 'Максимум шагов',
+  'postTraining.options.max_stepsHelp':
+    'Число обновлений оптимизатора. Каждый шаг обрабатывает пакет на GPU × накопление градиента × число GPU примеров.',
+  'postTraining.options.num_train_epochs': 'Эпохи',
+  'postTraining.options.num_train_epochsHelp':
+    'Число проходов по обучающим данным. Дробное значение останавливает обучение посреди последнего прохода.',
+  'postTraining.options.generationBatch':
+    'Пакет на GPU × накопление градиента × число GPU = {effective}, что не делится на число генераций ({generations}).',
+  'postTraining.options.generationBatchSuggest':
+    'Например, задайте накопление градиента равным {value}.',
+  'postTraining.options.targetModules.mixed':
+    'Укажите либо all-linear, либо конкретные модули, но не одновременно.',
+  'postTraining.options.targetModules.tooMany':
+    'Укажите не более {max} модулей.',
+  'postTraining.options.targetModules.invalid':
+    'Имена модулей могут содержать только буквы, цифры, подчёркивания и точки.',
+  'postTraining.options.section.basic': 'Оптимизация',
+  'postTraining.options.section.dpo': 'Обучение на предпочтениях',
+  'postTraining.options.section.grpo': 'Генерация и награда',
+  'postTraining.options.section.opd': 'Дистилляция',
+  'postTraining.options.section.lora': 'LoRA',
+  'postTraining.options.section.efficiency': 'Память и параллелизм',
+  'postTraining.options.section.checkpoint': 'Контрольные точки и оценка',
+  'postTraining.options.section.schedule': 'Расписание скорости обучения',
+  'postTraining.options.section.other': 'Прочие параметры',
+  'postTraining.options.learning_rate': 'Скорость обучения',
+  'postTraining.options.learning_rateHelp':
+    'Размер каждого обновления. Слишком большое значение делает обучение нестабильным, слишком малое — медленным.',
+  'postTraining.options.per_device_train_batch_size': 'Размер пакета на GPU',
+  'postTraining.options.per_device_train_batch_sizeHelp':
+    'Сколько примеров каждый GPU обрабатывает за раз. Больше значение — больше памяти GPU.',
+  'postTraining.options.gradient_accumulation_steps':
+    'Шаги накопления градиента',
+  'postTraining.options.gradient_accumulation_stepsHelp':
+    'Число пакетов, накапливаемых перед обновлением. Увеличивает эффективный пакет без дополнительной памяти GPU.',
+  'postTraining.options.max_length': 'Максимальная длина последовательности',
+  'postTraining.options.max_lengthHelp':
+    'Лимит токенов на пример; более длинные примеры обрезаются. Длинные последовательности требуют больше памяти GPU.',
+  'postTraining.options.lora_rank': 'Ранг LoRA',
+  'postTraining.options.lora_rankHelp':
+    'Ёмкость адаптера. Высокий ранг может выучить больше, но требует больше памяти и рискует переобучением.',
+  'postTraining.options.lora_alpha': 'LoRA alpha',
+  'postTraining.options.lora_alphaHelp':
+    'Масштабирует обновление адаптера. Фактический масштаб — alpha / ранг.',
+  'postTraining.options.lora_dropout': 'Dropout LoRA',
+  'postTraining.options.lora_dropoutHelp':
+    'Случайно отбрасывает входы адаптера при обучении, чтобы снизить переобучение.',
+  'postTraining.options.target_modules': 'Целевые модули',
+  'postTraining.options.target_modulesHelp':
+    'Слои, к которым добавляются адаптеры. all-linear охватывает все линейные слои; перечисление модулей, например q_proj, экономит память.',
+  'postTraining.options.gradient_checkpointing': 'Контрольные точки градиента',
+  'postTraining.options.gradient_checkpointingHelp':
+    'Пересчитывает активации при обратном проходе. Экономит память GPU ценой более медленных шагов.',
+  'postTraining.options.distributed': 'Стратегия распределения',
+  'postTraining.options.distributedHelp':
+    'DDP хранит полную копию на каждом GPU. ZeRO-2 разделяет состояние оптимизатора и градиенты; ZeRO-3 также разделяет веса — меньше памяти, но больше обмена данными.',
+  'postTraining.options.save_steps': 'Интервал контрольных точек (шаги)',
+  'postTraining.options.save_stepsHelp':
+    'Шаги между контрольными точками. Чем короче интервал, тем меньше теряется при сбое, но тем больше занято диска.',
+  'postTraining.options.eval_steps': 'Интервал оценки (шаги)',
+  'postTraining.options.eval_stepsHelp':
+    'Шаги между проверками на валидации. Оставьте пустым, чтобы использовать интервал контрольных точек.',
+  'postTraining.options.seed': 'Случайное зерно',
+  'postTraining.options.seedHelp':
+    'Делает порядок данных и инициализацию воспроизводимыми между запусками.',
+  'postTraining.options.warmup_ratio': 'Доля разогрева',
+  'postTraining.options.warmup_ratioHelp':
+    'Доля обучения, в течение которой скорость обучения растёт от нуля. Повышает стабильность в начале.',
+  'postTraining.options.lr_scheduler_type': 'Расписание скорости обучения',
+  'postTraining.options.lr_scheduler_typeHelp':
+    'Как меняется скорость обучения после разогрева: косинусное убывание, линейное убывание или постоянная.',
+  'postTraining.options.dpoBeta': 'DPO beta',
+  'postTraining.options.dpoBetaHelp':
+    'Насколько модель может отклоняться от эталонной. Меньшие значения допускают большие изменения.',
+  'postTraining.options.loss_type': 'Тип потерь',
+  'postTraining.options.loss_typeHelp':
+    'sigmoid — стандартный DPO; ipo и hinge устойчивее к шумным парам предпочтений.',
+  'postTraining.options.num_generations': 'Генераций на запрос',
+  'postTraining.options.num_generationsHelp':
+    'Сколько ответов генерируется и сравнивается для каждого запроса. Больше генераций — точнее базовый уровень, но больше вычислений.',
+  'postTraining.options.max_completion_length': 'Максимум токенов ответа',
+  'postTraining.options.max_completion_lengthHelp':
+    'Максимальная длина генерируемого ответа. Длинные ответы требуют больше памяти и времени.',
+  'postTraining.options.temperature': 'Температура',
+  'postTraining.options.temperatureHelp':
+    'Случайность выборки. Высокие значения дают более разнообразные ответы.',
+  'postTraining.options.top_p': 'Top-p',
+  'postTraining.options.top_pHelp':
+    'Выборка только из наиболее вероятных токенов, суммарная вероятность которых достигает этого значения.',
+  'postTraining.options.grpoBeta': 'Коэффициент KL β',
+  'postTraining.options.grpoBetaHelp':
+    'Штраф за отклонение от эталонной модели. 0 отключает штраф и экономит память.',
+  'postTraining.options.use_vllm': 'Генерация через vLLM',
+  'postTraining.options.use_vllmHelp':
+    'Генерация через vLLM недоступна в текущем образе обучения, поэтому ответы генерирует обучаемая модель.',
+  'postTraining.options.vllm_gpu_memory_utilization':
+    'Доля памяти GPU для vLLM',
+  'postTraining.options.vllm_gpu_memory_utilizationHelp':
+    'Доля памяти GPU, резервируемая для vLLM. Остальное остаётся для обучения.',
+  'postTraining.options.max_turns': 'Максимум ходов с инструментами',
+  'postTraining.options.max_turnsHelp':
+    'Число раундов вызова инструментов на одну генерацию. Больше ходов — длиннее контекст.',
+  'postTraining.options.lmbda': 'Доля on-policy λ',
+  'postTraining.options.lmbdaHelp':
+    'Доля примеров, сгенерированных моделью-учеником. 1 — полностью on-policy; 0 — только ответы из датасета.',
+  'postTraining.options.opdBeta': 'Коэффициент дивергенции β',
+  'postTraining.options.opdBetaHelp':
+    '0 — прямая KL-дивергенция, 0.5 — дивергенция Йенсена–Шеннона, 1 — обратная KL-дивергенция.',
+  'postTraining.error.nextSteps': 'Что можно сделать',
+  'postTraining.error.raw': 'Исходная ошибка',
+  'postTraining.error.category.oom': 'Недостаточно памяти GPU',
+  'postTraining.error.category.device': 'Ошибка GPU',
+  'postTraining.error.category.model_load': 'Ошибка загрузки модели',
+  'postTraining.error.category.input': 'Некорректные входные данные',
+  'postTraining.error.category.network': 'Сетевая ошибка',
+  'postTraining.error.category.executor': 'Ошибка исполнителя',
+  'postTraining.error.category.worker_lost': 'Воркер недоступен',
+  'postTraining.error.category.timeout': 'Превышено время',
+  'postTraining.error.category.unknown': 'Без категории',
+  'postTraining.error.summary.oom':
+    'Обучению потребовалось больше памяти, чем есть на назначенных GPU.',
+  'postTraining.error.summary.device':
+    'Во время обучения произошёл сбой GPU или драйвера.',
+  'postTraining.error.summary.model_load':
+    'Не удалось загрузить модель или её токенизатор.',
+  'postTraining.error.summary.input':
+    'Исполнитель отклонил датасет или параметры.',
+  'postTraining.error.summary.network':
+    'Не удалось загрузить модель или другие ресурсы.',
+  'postTraining.error.summary.executor':
+    'Исполнитель обучения неожиданно остановился.',
+  'postTraining.error.summary.worker_lost':
+    'Обучающий воркер перестал отправлять отчёты.',
+  'postTraining.error.summary.timeout':
+    'Задание работало дольше допустимого времени.',
+  'postTraining.error.summary.unknown':
+    'Задание завершилось ошибкой, причину которой не удалось определить.',
+  'postTraining.error.advice.reduceBatch':
+    'Уменьшите размер пакета на GPU и увеличьте накопление градиента, чтобы сохранить эффективный пакет.',
+  'postTraining.error.advice.reduceLength':
+    'Уменьшите максимальную длину последовательности или максимум токенов ответа.',
+  'postTraining.error.advice.gradientCheckpointing':
+    'Включите контрольные точки градиента или перейдите на DeepSpeed ZeRO-2/3 с несколькими GPU.',
+  'postTraining.error.advice.moreMemory':
+    'Запросите больше GPU или увеличьте минимум памяти на GPU, чтобы использовать карту большего объёма.',
+  'postTraining.error.advice.copyRetry':
+    'Скопируйте задание, измените параметры и отправьте его снова.',
+  'postTraining.error.advice.checkDevice':
+    'Проверьте состояние GPU и драйвера на воркере и повторите попытку.',
+  'postTraining.error.advice.resumeOrCopy':
+    'Продолжите с последней контрольной точки или скопируйте задание, чтобы начать заново.',
+  'postTraining.error.advice.checkModel':
+    'Убедитесь, что путь или репозиторий модели содержит веса Safetensors, config.json и токенизатор.',
+  'postTraining.error.advice.checkInput':
+    'Проверьте формат датасета для этого рецепта и значения параметров, указанные в исходной ошибке.',
+  'postTraining.error.advice.checkNetwork':
+    'Убедитесь, что воркер имеет доступ к хабу моделей или зеркалу, и повторите попытку.',
+  'postTraining.error.advice.checkLogs':
+    'Подробности смотрите в журналах обучения.',
+  'postTraining.error.advice.workerResume':
+    'Когда воркер снова будет в сети, продолжите с последней контрольной точки.',
+  'postTraining.error.advice.timeoutLimit':
+    'Сократите длительность обучения или попросите администратора увеличить лимит времени.',
   'postTraining.job.opdHelp':
     'Используйте запросы для обучения и валидации. Каждый диалог должен заканчиваться сообщением пользователя.',
   'postTraining.job.clustersFailed':

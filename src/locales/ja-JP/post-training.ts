@@ -59,6 +59,8 @@ export default {
     '設定をコピーするための入力を読み込めませんでした。',
   'postTraining.job.copyRecipeUnavailable':
     '元の学習レシピは現在利用できません。',
+  'postTraining.job.copyVllmReset':
+    'コピー元のジョブは vLLM ロールアウトを使用していましたが、現在のトレーニングイメージでは利用できないためオフにしました。',
   'postTraining.job.copyDatasetUnavailable':
     '新しいジョブに有効なデータセットを選択してください。',
   'postTraining.job.waitingForWorker':
@@ -77,6 +79,12 @@ export default {
     '特定の GPU を割り当てられる新しい Docker 学習 Worker を待っています。',
   'postTraining.logs.queue.insufficient_gpu_memory':
     '総メモリが最小要件を満たす GPU を備えた、割り当て可能な学習 Worker を待っています。',
+  'postTraining.logs.queue.insufficient_gpu_count':
+    '1 つのジョブに割り当て可能な GPU を十分に備えた学習 Worker を待っています。GPU 数を減らすか、学習 Worker に GPU を追加してください。',
+  'postTraining.logs.queue.no_vllm_training_worker':
+    'vLLM 対応の学習イメージで動作している準備済みの学習 Worker がありません。管理者に GPUSTACK_POST_TRAINING_IMAGE_VLLM 付きで起動してもらうか、vLLM 生成をオフにしてジョブをコピーしてください。',
+  'postTraining.logs.queue.insufficient_free_gpus':
+    '他の実行中の学習ジョブが使用している GPU の解放を待っています。1 つの Worker で十分な GPU が空くとジョブが開始されます。',
   'postTraining.logs.queue.inference_busy':
     '学習 Worker は推論デプロイメントで使用中です。',
   'postTraining.logs.queue.training_busy':
@@ -302,13 +310,19 @@ export default {
     'リポジトリのルートに config.json と完全な Safetensors の重みが必要です。',
   'postTraining.job.modelSelection.useModel': 'モデルを使用',
   'postTraining.job.dataset': 'データセット',
-  'postTraining.job.maxSteps': '最大ステップ数',
   'postTraining.job.minGpuMemory': 'GPU 1 枚あたりの最小メモリ（GiB）',
   'postTraining.job.minGpuMemoryHelp':
     '空欄にするとモデルとレシピから GPU メモリを見積もります。値を入力すると、その値で割り当てます。',
   'postTraining.job.minGpuMemoryRange':
     '{min} から {max} までの整数を入力してください。',
   'postTraining.job.gpuOptions': 'GPU 設定（詳細）',
+  'postTraining.job.oomRetryLimit': 'メモリ不足時の自動再試行回数',
+  'postTraining.job.oomRetryLimitHelp':
+    'ジョブが GPU メモリ不足で失敗した場合、GPU 1 枚あたりの最小メモリ要件を引き上げて自動的に再キューし、より大容量の GPU に割り当てます。0 にすると無効になります。最新のチェックポイントから再開されるのは、同じワーカーで再試行される場合のみです。',
+  'postTraining.job.oomRetryLimitRange':
+    '{min} から {max} までの整数を入力してください。',
+  'postTraining.job.oomRetries': 'メモリ不足時の自動再試行',
+  'postTraining.job.retryNote': '自動再試行',
   'postTraining.job.autoGpuEstimate': '自動見積もり',
   'postTraining.gpu.estimate': 'GPU 1 枚の推定メモリ容量',
   'postTraining.gpu.unavailable':
@@ -357,31 +371,199 @@ export default {
   'postTraining.job.grpoHelp': 'GRPO の学習行と検証行には参照回答が必要です。',
   'postTraining.job.sftHelp':
     'SFT の学習・検証会話は assistant メッセージで終わる必要があります。',
-  'postTraining.opd.advanced': '詳細パラメータ',
-  'postTraining.opd.optimizer': '最適化',
-  'postTraining.opd.lora': 'LoRA',
-  'postTraining.opd.sampling': 'サンプリング',
-  'postTraining.opd.loss': '蒸留損失',
-  'postTraining.opd.memoryHelp':
-    'バッチサイズや生成長を増やすと、GPU メモリの使用量が増加します。',
-  'postTraining.opd.range': '設定範囲 {min}～{max}',
-  'postTraining.opd.learning_rate': '学習率',
-  'postTraining.opd.per_device_train_batch_size': 'GPU あたりのバッチサイズ',
-  'postTraining.opd.gradient_accumulation_steps': '勾配累積ステップ数',
-  'postTraining.opd.lora_rank': 'LoRA ランク',
-  'postTraining.opd.lora_alpha': 'LoRA Alpha',
-  'postTraining.opd.max_completion_length': '最大生成トークン数',
-  'postTraining.opd.temperature': '温度',
-  'postTraining.opd.top_p': 'Top-p',
-  'postTraining.opd.beta': '損失係数 β',
-  'postTraining.opd.betaHelp':
+  'postTraining.job.gpuCount': 'GPU 数',
+  'postTraining.job.gpuCountHelp':
+    '1 台のトレーニングワーカー上で使用する GPU の枚数です。GPU あたりのバッチサイズは各 GPU に適用されます。',
+  'postTraining.job.forceCancel': '強制キャンセル',
+  'postTraining.job.forceCancelConfirm':
+    'このトレーニングジョブを強制キャンセルしますか？',
+  'postTraining.job.forceCancelHelp':
+    'トレーニングワーカーが応答しなくなった場合にのみ使用してください。ワーカーを待たずにジョブをキャンセル済みにします。ワーカーがまだ報告している場合は拒否されるため、「ジョブをキャンセル」を使用してください。',
+  'postTraining.job.forceCancelFailed':
+    'ジョブを強制キャンセルできませんでした。',
+  'postTraining.job.heartbeat': '最終ハートビート',
+  'postTraining.job.startedAt': '開始時刻',
+  'postTraining.job.multiGpuMemoryHint':
+    'リソース見積もりがない場合、複数 GPU のジョブには GPU あたりの最小メモリが必要です。GPU 設定で入力してください。',
+  'postTraining.job.executor': '実行環境',
+  'postTraining.job.stepCount': '{count} ステップ',
+  'postTraining.job.epochCount': '{count} エポック',
+  'postTraining.options.title': 'トレーニングパラメータ',
+  'postTraining.options.memoryHelp':
+    'バッチ、シーケンス長、生成数を増やすと GPU メモリの使用量が増加します。',
+  'postTraining.options.advanced': '詳細パラメータ',
+  'postTraining.options.range': '設定範囲 {min}～{max}',
+  'postTraining.options.rangeDefault': '設定範囲 {min}～{max} · 既定値 {value}',
+  'postTraining.options.default': '既定値 {value}',
+  'postTraining.options.on': 'オン',
+  'postTraining.options.off': 'オフ',
+  'postTraining.options.sameAsSave': '保存間隔と同じ',
+  'postTraining.options.length': 'トレーニング期間',
+  'postTraining.options.lengthHelp':
+    '一定のオプティマイザーステップ数、またはトレーニングデータの周回数で停止します。',
+  'postTraining.options.lengthSteps': 'ステップ',
+  'postTraining.options.lengthEpochs': 'エポック',
+  'postTraining.options.max_steps': '最大ステップ数',
+  'postTraining.options.max_stepsHelp':
+    'オプティマイザーの更新回数です。1 ステップで GPU あたりのバッチ × 勾配累積 × GPU 数のサンプルを処理します。',
+  'postTraining.options.num_train_epochs': 'エポック数',
+  'postTraining.options.num_train_epochsHelp':
+    'トレーニングデータを周回する回数です。小数の場合は最後の周回の途中で停止します。',
+  'postTraining.options.generationBatch':
+    'GPU あたりのバッチ × 勾配累積 × GPU 数は {effective} で、プロンプトあたりの生成数（{generations}）で割り切れません。',
+  'postTraining.options.generationBatchSuggest':
+    '例えば勾配累積ステップ数を {value} に設定してください。',
+  'postTraining.options.targetModules.mixed':
+    'all-linear と個別のモジュール名は同時に指定できません。',
+  'postTraining.options.targetModules.tooMany':
+    'モジュール名は最大 {max} 個まで入力できます。',
+  'postTraining.options.targetModules.invalid':
+    'モジュール名に使用できるのは英数字、アンダースコア、ドットのみです。',
+  'postTraining.options.section.basic': '最適化',
+  'postTraining.options.section.dpo': '選好トレーニング',
+  'postTraining.options.section.grpo': '生成と報酬',
+  'postTraining.options.section.opd': '蒸留',
+  'postTraining.options.section.lora': 'LoRA',
+  'postTraining.options.section.efficiency': 'メモリと並列化',
+  'postTraining.options.section.checkpoint': 'チェックポイントと評価',
+  'postTraining.options.section.schedule': '学習率スケジュール',
+  'postTraining.options.section.other': 'その他のパラメータ',
+  'postTraining.options.learning_rate': '学習率',
+  'postTraining.options.learning_rateHelp':
+    '各更新の大きさです。高すぎると不安定になり、低すぎると学習が進みません。',
+  'postTraining.options.per_device_train_batch_size':
+    'GPU あたりのバッチサイズ',
+  'postTraining.options.per_device_train_batch_sizeHelp':
+    '各 GPU が一度に処理するサンプル数です。大きいほど GPU メモリを多く使用します。',
+  'postTraining.options.gradient_accumulation_steps': '勾配累積ステップ数',
+  'postTraining.options.gradient_accumulation_stepsHelp':
+    '更新前に累積するバッチ数です。GPU メモリを増やさずに実効バッチを大きくできます。',
+  'postTraining.options.max_length': '最大シーケンス長',
+  'postTraining.options.max_lengthHelp':
+    'サンプルあたりのトークン上限で、超過分は切り詰められます。長いほど GPU メモリを多く使用します。',
+  'postTraining.options.lora_rank': 'LoRA ランク',
+  'postTraining.options.lora_rankHelp':
+    'アダプターの容量です。高いほど表現力が増しますが、メモリ使用量と過学習のリスクも増えます。',
+  'postTraining.options.lora_alpha': 'LoRA alpha',
+  'postTraining.options.lora_alphaHelp':
+    'アダプター更新のスケールです。実効スケールは alpha / ランクです。',
+  'postTraining.options.lora_dropout': 'LoRA ドロップアウト',
+  'postTraining.options.lora_dropoutHelp':
+    'トレーニング中にアダプター入力をランダムに落として過学習を抑えます。',
+  'postTraining.options.target_modules': '対象モジュール',
+  'postTraining.options.target_modulesHelp':
+    'アダプターを追加する層です。all-linear はすべての線形層を対象とし、q_proj などを指定するとメモリを節約できます。',
+  'postTraining.options.gradient_checkpointing': '勾配チェックポイント',
+  'postTraining.options.gradient_checkpointingHelp':
+    '逆伝播時に活性値を再計算し、速度と引き換えに GPU メモリを節約します。',
+  'postTraining.options.distributed': '分散方式',
+  'postTraining.options.distributedHelp':
+    'DDP は各 GPU に完全なコピーを保持します。ZeRO-2 はオプティマイザー状態と勾配を分割し、ZeRO-3 は重みも分割してメモリを節約しますが通信が増えます。',
+  'postTraining.options.save_steps': 'チェックポイント間隔（ステップ）',
+  'postTraining.options.save_stepsHelp':
+    'チェックポイントを保存する間隔です。短いほど失敗時に失う進捗が少なくなりますが、ディスクを多く使用します。',
+  'postTraining.options.eval_steps': '評価間隔（ステップ）',
+  'postTraining.options.eval_stepsHelp':
+    '検証を実行する間隔です。空欄の場合はチェックポイント間隔と同じです。',
+  'postTraining.options.seed': '乱数シード',
+  'postTraining.options.seedHelp':
+    'データの順序と初期化を実行間で再現可能にします。',
+  'postTraining.options.warmup_ratio': 'ウォームアップ比率',
+  'postTraining.options.warmup_ratioHelp':
+    '学習率を 0 から徐々に上げる期間の割合です。初期の安定性を高めます。',
+  'postTraining.options.lr_scheduler_type': '学習率スケジュール',
+  'postTraining.options.lr_scheduler_typeHelp':
+    'ウォームアップ後の学習率の変化方法：コサイン減衰、線形減衰、一定。',
+  'postTraining.options.dpoBeta': 'DPO beta',
+  'postTraining.options.dpoBetaHelp':
+    '参照モデルからどれだけ離れてよいかを制御します。小さいほど大きな変化を許容します。',
+  'postTraining.options.loss_type': '損失の種類',
+  'postTraining.options.loss_typeHelp':
+    'sigmoid は標準の DPO です。ipo と hinge はノイズの多い選好ペアに対して頑健です。',
+  'postTraining.options.num_generations': 'プロンプトあたりの生成数',
+  'postTraining.options.num_generationsHelp':
+    '各プロンプトでサンプリングして比較する回答数です。多いほどベースラインが安定しますが計算量が増えます。',
+  'postTraining.options.max_completion_length': '最大生成トークン数',
+  'postTraining.options.max_completion_lengthHelp':
+    '生成する回答の最大長です。長いほどメモリと時間を多く使用します。',
+  'postTraining.options.temperature': '温度',
+  'postTraining.options.temperatureHelp':
+    'サンプリングのランダム性です。高いほど多様な回答を探索します。',
+  'postTraining.options.top_p': 'Top-p',
+  'postTraining.options.top_pHelp':
+    '累積確率がこの値に達するまでの上位トークンからのみサンプリングします。',
+  'postTraining.options.grpoBeta': 'KL 係数 β',
+  'postTraining.options.grpoBetaHelp':
+    '参照モデルから離れることへのペナルティです。0 にするとペナルティを無効にしてメモリを節約します。',
+  'postTraining.options.use_vllm': 'vLLM で生成',
+  'postTraining.options.use_vllmHelp':
+    '現在のトレーニングイメージでは vLLM ロールアウトを利用できないため、生成はトレーニングモデルで行います。',
+  'postTraining.options.vllm_gpu_memory_utilization': 'vLLM の GPU メモリ割合',
+  'postTraining.options.vllm_gpu_memory_utilizationHelp':
+    'vLLM 用に確保する GPU メモリの割合です。残りはトレーニングに使用します。',
+  'postTraining.options.max_turns': '最大ツールターン数',
+  'postTraining.options.max_turnsHelp':
+    'ロールアウトごとに許可するツール呼び出しの回数です。多いほどコンテキストが長くなります。',
+  'postTraining.options.lmbda': 'オンポリシー比率 λ',
+  'postTraining.options.lmbdaHelp':
+    '生徒モデルが生成するサンプルの割合です。1 は完全なオンポリシー、0 はデータセットの回答のみを使用します。',
+  'postTraining.options.opdBeta': 'ダイバージェンス係数 β',
+  'postTraining.options.opdBetaHelp':
     '0 は順方向 KL、0.5 は Jensen–Shannon ダイバージェンス、1 は逆方向 KL を使用します。',
-  'postTraining.dpo.loss': '選好学習',
-  'postTraining.dpo.memoryHelp':
-    '各サンプルには 2 つの回答があります。バッチサイズや系列長を増やすと GPU メモリの使用量が増えます。',
-  'postTraining.dpo.max_length': '最大系列長',
-  'postTraining.dpo.beta': 'DPO β',
-  'postTraining.dpo.betaHelp': '参照モデルに対する選好目的の強さを調整します。',
+  'postTraining.error.nextSteps': '対処方法',
+  'postTraining.error.raw': '元のエラー',
+  'postTraining.error.category.oom': 'GPU メモリ不足',
+  'postTraining.error.category.device': 'GPU エラー',
+  'postTraining.error.category.model_load': 'モデルの読み込み失敗',
+  'postTraining.error.category.input': '無効な入力',
+  'postTraining.error.category.network': 'ネットワークエラー',
+  'postTraining.error.category.executor': '実行環境エラー',
+  'postTraining.error.category.worker_lost': 'ワーカー喪失',
+  'postTraining.error.category.timeout': 'タイムアウト',
+  'postTraining.error.category.unknown': '未分類',
+  'postTraining.error.summary.oom':
+    'トレーニングに必要な GPU メモリが割り当てられた GPU の容量を超えました。',
+  'postTraining.error.summary.device':
+    'トレーニング中に GPU またはドライバーで障害が発生しました。',
+  'postTraining.error.summary.model_load':
+    'モデルまたはトークナイザーを読み込めませんでした。',
+  'postTraining.error.summary.input':
+    'データセットまたはパラメータが実行環境に拒否されました。',
+  'postTraining.error.summary.network':
+    'モデルなどのリソースのダウンロードに失敗しました。',
+  'postTraining.error.summary.executor':
+    'トレーニング実行環境が予期せず停止しました。',
+  'postTraining.error.summary.worker_lost':
+    'トレーニングワーカーからの報告が途絶えました。',
+  'postTraining.error.summary.timeout': 'ジョブの実行時間が上限を超えました。',
+  'postTraining.error.summary.unknown':
+    'ジョブは分類できない理由で失敗しました。',
+  'postTraining.error.advice.reduceBatch':
+    'GPU あたりのバッチサイズを小さくし、勾配累積を増やして実効バッチを維持してください。',
+  'postTraining.error.advice.reduceLength':
+    '最大シーケンス長または最大生成トークン数を小さくしてください。',
+  'postTraining.error.advice.gradientCheckpointing':
+    '勾配チェックポイントを有効にするか、複数 GPU で DeepSpeed ZeRO-2/3 に切り替えてください。',
+  'postTraining.error.advice.moreMemory':
+    'GPU 数を増やすか、GPU あたりの最小メモリを上げてより大きな GPU を使用してください。',
+  'postTraining.error.advice.copyRetry':
+    'このジョブをコピーし、パラメータを調整して再送信してください。',
+  'postTraining.error.advice.checkDevice':
+    'ワーカーの GPU とドライバーの状態を確認してから再試行してください。',
+  'postTraining.error.advice.resumeOrCopy':
+    '最新のチェックポイントから再開するか、ジョブをコピーして最初からやり直してください。',
+  'postTraining.error.advice.checkModel':
+    'モデルのパスまたはリポジトリに Safetensors の重み、config.json、トークナイザーがあることを確認してください。',
+  'postTraining.error.advice.checkInput':
+    'データセットがこのレシピの形式に合っているか、元のエラーに示されたパラメータ値を確認してください。',
+  'postTraining.error.advice.checkNetwork':
+    'ワーカーがモデルハブまたはミラーに接続できることを確認してから再試行してください。',
+  'postTraining.error.advice.checkLogs':
+    '詳細はトレーニングログを確認してください。',
+  'postTraining.error.advice.workerResume':
+    'ワーカーがオンラインに戻ったら、最新のチェックポイントから再開してください。',
+  'postTraining.error.advice.timeoutLimit':
+    'トレーニング期間を短くするか、管理者に実行時間の上限を引き上げるよう依頼してください。',
   'postTraining.job.opdHelp':
     '学習と検証にはプロンプトを使用します。各会話はユーザーメッセージで終わる必要があります。',
   'postTraining.job.clustersFailed':

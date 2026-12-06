@@ -204,8 +204,25 @@ export const fetchMetrics = (id: number, signal?: AbortSignal) =>
     skipErrorHandler: true
   });
 
-export const changeJob = (id: number, action: 'cancel' | 'resume') =>
-  request<TrainingJob>(`${api}/jobs/${id}/${action}`, { method: 'POST' });
+/**
+ * Admin-only. Accepted only when the worker is unreachable or its lease
+ * expired; the server answers 409 with the reason otherwise, so callers show
+ * that message themselves.
+ */
+export const forceCancelJob = (id: number) =>
+  request<TrainingJob>(`${api}/jobs/${id}/cancel`, {
+    method: 'POST',
+    params: { force: true },
+    skipErrorHandler: true
+  });
+
+export const changeJob = (
+  id: number,
+  action: 'cancel' | 'resume' | 'forceCancel'
+) =>
+  action === 'forceCancel'
+    ? forceCancelJob(id)
+    : request<TrainingJob>(`${api}/jobs/${id}/${action}`, { method: 'POST' });
 
 export const fetchTrajectories = (id: number, signal?: AbortSignal) =>
   request<TrainingTrajectoryEvent[]>(`${api}/jobs/${id}/trajectories`, {

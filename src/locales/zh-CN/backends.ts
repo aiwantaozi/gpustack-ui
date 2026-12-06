@@ -1,13 +1,10 @@
 export default {
-  'backend.form.inheritedDefaults': '继承的默认配置',
-  'backend.form.inheritedEnvKeys': '继承的环境变量（值已隐藏）',
   'backend.router.catalogCapabilities':
     'GPUStack 根据部署配方和实际镜像判定 Router 能力。',
   'backend.router.portCount': '请输入正整数端口数量或单个模板变量。',
   'backend.router.only': '用于 PD 部署中的 Router 角色',
   'backend.router.runnerImage': '随 Runner 提供',
   'backend.router.noRunnerVersion': 'Runner 目录中暂无已确认的 Router 版本。',
-  'backend.router.title': '用作 PD Router',
   'backend.router.versionSettings': '版本默认设置与端口',
   'backend.router.ports': '命名端口',
   'backend.router.portNames': '每个端口都需要唯一名称。',

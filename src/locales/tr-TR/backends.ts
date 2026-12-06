@@ -1,7 +1,4 @@
 export default {
-  'backend.form.inheritedDefaults': 'Devralınan varsayılanlar',
-  'backend.form.inheritedEnvKeys':
-    'Devralınan ortam değişkenleri (değerler gizli)',
   'backend.router.catalogCapabilities':
     'GPUStack, yönlendirici yeteneklerini dağıtım tarifi ve kullanılan imaj üzerinden belirler.',
   'backend.router.portCount':
@@ -10,7 +7,6 @@ export default {
   'backend.router.runnerImage': 'Runner ile birlikte gelir',
   'backend.router.noRunnerVersion':
     'Runner kataloğunda doğrulanmış Router sürümü yok.',
-  'backend.router.title': 'PD Router olarak kullan',
   'backend.router.versionSettings': 'Sürüm varsayılanları ve portlar',
   'backend.router.ports': 'Adlandırılmış Portlar',
   'backend.router.portNames': 'Her portun adı benzersiz olmalıdır.',

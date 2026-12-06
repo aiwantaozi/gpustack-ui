@@ -1,7 +1,4 @@
 export default {
-  'backend.form.inheritedDefaults': 'Inherited defaults',
-  'backend.form.inheritedEnvKeys':
-    'Inherited environment variables (values hidden)',
   'backend.router.catalogCapabilities':
     'GPUStack determines Router capabilities from the deployment recipe and the actual image.',
   'backend.router.portCount':
@@ -10,7 +7,6 @@ export default {
   'backend.router.runnerImage': 'Bundled with Runner',
   'backend.router.noRunnerVersion':
     'No Router versions confirmed in the Runner catalog.',
-  'backend.router.title': 'Use as a PD Router',
   'backend.router.versionSettings': 'Version defaults and ports',
   'backend.router.ports': 'Named Ports',
   'backend.router.portNames': 'Each port needs a unique name.',

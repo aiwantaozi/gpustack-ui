@@ -1,7 +1,4 @@
 export default {
-  'backend.form.inheritedDefaults': 'Унаследованные настройки',
-  'backend.form.inheritedEnvKeys':
-    'Унаследованные переменные среды (значения скрыты)',
   'backend.router.catalogCapabilities':
     'GPUStack определяет возможности маршрутизатора по рецепту развертывания и фактическому образу.',
   'backend.router.portCount':
@@ -10,7 +7,6 @@ export default {
   'backend.router.runnerImage': 'Поставляется в составе Runner',
   'backend.router.noRunnerVersion':
     'В каталоге Runner нет подтверждённых версий Router.',
-  'backend.router.title': 'Использовать как PD Router',
   'backend.router.versionSettings': 'Настройки версии и порты',
   'backend.router.ports': 'Именованные порты',
   'backend.router.portNames': 'Каждому порту нужно уникальное имя.',

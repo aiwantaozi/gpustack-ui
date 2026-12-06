@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BackendVersionDefinition } from '../../config/types';
 
 let watchedVersion: BackendVersionDefinition = {};
+let watchedHealthCheckPath: string | undefined;
 const setFieldValue = mock.fn();
 const form = {
   getFieldValue: (path: string | (string | number)[]) => {
@@ -121,6 +122,7 @@ mock.module('antd', {
         useWatch: (path: string | (string | number)[]) => {
           if (path === 'version_configs') return [watchedVersion];
           if (path === 'backend_source') return 'built_in';
+          if (path === 'health_check_path') return watchedHealthCheckPath;
           if (Array.isArray(path) && path.length === 2) return watchedVersion;
           if (typeof path === 'function') return [];
           const field = Array.isArray(path)
@@ -257,15 +259,32 @@ test('VersionRuntime renders framework select without KV Conductor platform fiel
   );
 });
 
-test('VersionRouter renders settings and PD Router panels cleanly', () => {
+test('VersionRouter renders compatibility directly without toggle switch and hides compatibility on built-in routers', () => {
   watchedVersion = {};
-  const html = renderToStaticMarkup(
+  watchedHealthCheckPath = '/v1/models';
+  const customHtml = renderToStaticMarkup(
     createElement(VersionRouter, { index: 0, defaultOpenRouter: true })
   );
-  assert.match(html, /data-active-panels="router"/);
-  assert.match(html, /data-field="0\.ports"/);
-  assert.match(html, /data-panel="router"/);
-  assert.doesNotMatch(html, /kv_conductor|kvConductor/);
+  assert.match(customHtml, /data-active-panels="router"/);
+  assert.match(customHtml, /data-field="0\.ports"/);
+  assert.match(customHtml, /data-panel="router"/);
+  assert.match(customHtml, /backend\.router\.compatibility/);
+  assert.match(customHtml, /placeholder="\/v1\/models"/);
+  assert.doesNotMatch(customHtml, /type="checkbox"|backend\.router\.title/);
+  assert.doesNotMatch(customHtml, /inheritedDefaults|kv_conductor|kvConductor/);
+
+  const builtInHtml = renderToStaticMarkup(
+    createElement(VersionRouter, {
+      index: 0,
+      builtInRouter: true,
+      backendName: 'vLLM Router',
+      defaultOpenRouter: true
+    })
+  );
+  assert.match(builtInHtml, /data-field="0\.ports"/);
+  assert.doesNotMatch(builtInHtml, /data-panel="router"/);
+  assert.doesNotMatch(builtInHtml, /type="checkbox"|backend\.router\.title/);
+  watchedHealthCheckPath = undefined;
 });
 
 test('VersionItem renders built-in router image name directly without KV Conductor platform', () => {

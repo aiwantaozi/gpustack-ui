@@ -1,6 +1,4 @@
 export default {
-  'backend.form.inheritedDefaults': '継承したデフォルト設定',
-  'backend.form.inheritedEnvKeys': '継承した環境変数（値は非表示）',
   'backend.router.catalogCapabilities':
     'GPUStack はデプロイレシピと実際のイメージからルーターの機能を判定します。',
   'backend.router.portCount':
@@ -9,7 +7,6 @@ export default {
   'backend.router.runnerImage': 'Runner に同梱',
   'backend.router.noRunnerVersion':
     'Runner カタログに確認済みの Router バージョンがありません。',
-  'backend.router.title': 'PD Router として使用',
   'backend.router.versionSettings': 'バージョンの既定値とポート',
   'backend.router.ports': '名前付きポート',
   'backend.router.portNames': 'ポートには一意の名前が必要です。',

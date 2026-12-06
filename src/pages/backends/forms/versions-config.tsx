@@ -22,7 +22,6 @@ import {
   newBackendVersion,
   shiftCollapseKeysOnRemove
 } from '../config/version-fields';
-import VersionInheritancePreview from './version-inheritance-preview';
 import VersionRouter from './version-router';
 import VersionRuntime from './version-runtime';
 // version must be endwith '-custom'
@@ -472,7 +471,6 @@ const VersionsForm: React.FC<AddModalProps> = ({
                           }
                         />
                       )}
-                      <VersionInheritancePreview index={name} />
                     </CollapseContainer>
                   </div>
                 ))}

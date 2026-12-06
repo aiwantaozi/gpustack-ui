@@ -6,7 +6,7 @@ import {
   Textarea as SealTextArea
 } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
-import { Collapse, Flex, Form, Input, Select, Switch, Typography } from 'antd';
+import { Collapse, Flex, Form, Input, Select, Typography } from 'antd';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { backendDisplayName, mindieMotorBackend } from '../config/backend-kind';
 import type {
@@ -97,6 +97,10 @@ export default function VersionRouter({
   const form = Form.useFormInstance();
   const version: BackendVersionDefinition =
     Form.useWatch(['version_configs', index], { form, preserve: true }) || {};
+  const inheritedHealthCheckPath = Form.useWatch('health_check_path', {
+    form,
+    preserve: true
+  });
   const declaration = version.pd_router;
   const usesCatalogCapabilities = !!(
     builtInRouter || declaration?.compatible_with
@@ -108,7 +112,7 @@ export default function VersionRouter({
     version.kv_conductor
   );
   const [activePanels, setActivePanels] = useState<string[]>(() => [
-    ...(defaultOpenRouter ? ['router'] : []),
+    ...(!builtInRouter && defaultOpenRouter ? ['router'] : []),
     ...(isMindieMotor && hasKVConductorConfig ? ['kv_conductor'] : [])
   ]);
   const routerFields = useRef<HTMLDivElement>(null);
@@ -150,6 +154,12 @@ export default function VersionRouter({
               >
                 <CoreInput.Input
                   trim
+                  placeholder={
+                    typeof inheritedHealthCheckPath === 'string' &&
+                    inheritedHealthCheckPath.trim()
+                      ? inheritedHealthCheckPath.trim()
+                      : undefined
+                  }
                   label={intl.formatMessage({
                     id: 'backend.form.healthCheckPath'
                   })}
@@ -319,134 +329,122 @@ export default function VersionRouter({
               }
             ]
           : []),
-        {
-          key: 'router',
-          label: label('title'),
-          forceRender: true,
-          children: (
-            <>
-              <Flex ref={routerFields} vertical gap="small">
-                <Flex align="center" gap="small">
-                  <Switch
-                    aria-label={label('title')}
-                    checked={!!declaration}
-                    onChange={(enabled) =>
-                      setRouter(
-                        enabled ? { compatible_with: null } : undefined
-                      )
-                    }
-                  />
-                  <Typography.Text>{label('title')}</Typography.Text>
-                </Flex>
-                {declaration && (
-                  <Select
-                    aria-label={label('compatibility')}
-                    value={declaration.compatible_with ?? ''}
-                    options={[
-                      { value: '', label: label('custom') },
-                      ...[
-                        ...new Set([
-                          ...routerFamilies,
-                          ...(declaration.compatible_with
-                            ? [declaration.compatible_with]
-                            : [])
-                        ])
-                      ].map((value) => ({
-                        value,
-                        label: backendDisplayName(value, 'router')
-                      }))
-                    ]}
-                    onChange={(compatible_with) =>
-                      setRouter({
-                        compatible_with: compatible_with || null
-                      })
-                    }
-                  />
-                )}
-                <Form.Item
-                  name={path('pd_router')}
-                  hidden={!declaration?.compatible_with}
-                  getValueProps={(
-                    value: BackendVersionDefinition['pd_router']
-                  ) => ({
-                    value: value?.upstream_version ?? ''
-                  })}
-                  getValueFromEvent={(
-                    event: ChangeEvent<HTMLInputElement>
-                  ) => ({
-                    ...declaration,
-                    upstream_version: event.target.value
-                  })}
-                  rules={[
-                    {
-                      validator: async (
-                        _,
+        ...(!builtInRouter
+          ? [
+              {
+                key: 'router',
+                label: label('compatibility'),
+                forceRender: true,
+                children: (
+                  <Flex ref={routerFields} vertical gap="small">
+                    <Select
+                      aria-label={label('compatibility')}
+                      value={declaration?.compatible_with ?? ''}
+                      options={[
+                        { value: '', label: label('custom') },
+                        ...[
+                          ...new Set([
+                            ...routerFamilies,
+                            ...(declaration?.compatible_with
+                              ? [declaration.compatible_with]
+                              : [])
+                          ])
+                        ].map((value) => ({
+                          value,
+                          label: backendDisplayName(value, 'router')
+                        }))
+                      ]}
+                      onChange={(compatible_with) =>
+                        setRouter({
+                          compatible_with: compatible_with || null
+                        })
+                      }
+                    />
+                    <Form.Item
+                      name={path('pd_router')}
+                      hidden={!declaration?.compatible_with}
+                      getValueProps={(
                         value: BackendVersionDefinition['pd_router']
-                      ) => {
-                        if (
-                          !value?.compatible_with ||
-                          value.upstream_version?.trim()
-                        )
-                          return;
-                        setActivePanels((panels) =>
-                          panels.includes('router')
-                            ? panels
-                            : [...panels, 'router']
-                        );
-                        // Reveal the message after the panels finish opening.
-                        window.clearTimeout(upstreamScrollTimer.current);
-                        upstreamScrollTimer.current = window.setTimeout(
-                          () => {
-                            const input =
-                              routerFields.current?.querySelector<HTMLInputElement>(
-                                'input[aria-invalid="true"]'
-                              );
+                      ) => ({
+                        value: value?.upstream_version ?? ''
+                      })}
+                      getValueFromEvent={(
+                        event: ChangeEvent<HTMLInputElement>
+                      ) => ({
+                        ...declaration,
+                        upstream_version: event.target.value
+                      })}
+                      rules={[
+                        {
+                          validator: async (
+                            _,
+                            value: BackendVersionDefinition['pd_router']
+                          ) => {
                             if (
-                              !input ||
-                              input
-                                .closest('form')
-                                ?.querySelector(
-                                  '[aria-invalid="true"]'
-                                ) !== input
+                              !value?.compatible_with ||
+                              value.upstream_version?.trim()
                             )
                               return;
-                            const helpId = input
-                              .getAttribute('aria-describedby')
-                              ?.split(' ')[0];
-                            const help =
-                              helpId && document.getElementById(helpId);
-                            if (help)
-                              help.scrollIntoView({ block: 'center' });
-                            input.focus({ preventScroll: true });
-                          },
-                          350
-                        );
-                        throw new Error(
-                          intl.formatMessage(
-                            { id: 'common.validate.value' },
-                            { name: label('upstream') }
-                          )
-                        );
-                      }
-                    }
-                  ]}
-                >
-                  <CoreInput.Input
-                    trim
-                    required
-                    aria-label={label('upstream')}
-                    label={label('upstream')}
-                  />
-                </Form.Item>
-                {declaration?.compatible_with && (
-                  <Typography.Text type="secondary">
-                    {label('declared')}
-                  </Typography.Text>
-                )}
-              </Flex>
-            </>
-          )
-        }
+                            setActivePanels((panels) =>
+                              panels.includes('router')
+                                ? panels
+                                : [...panels, 'router']
+                            );
+                            // Reveal the message after the panels finish opening.
+                            window.clearTimeout(upstreamScrollTimer.current);
+                            upstreamScrollTimer.current = window.setTimeout(
+                              () => {
+                                const input =
+                                  routerFields.current?.querySelector<HTMLInputElement>(
+                                    'input[aria-invalid="true"]'
+                                  );
+                                if (
+                                  !input ||
+                                  input
+                                    .closest('form')
+                                    ?.querySelector(
+                                      '[aria-invalid="true"]'
+                                    ) !== input
+                                )
+                                  return;
+                                const helpId = input
+                                  .getAttribute('aria-describedby')
+                                  ?.split(' ')[0];
+                                const help =
+                                  helpId && document.getElementById(helpId);
+                                if (help)
+                                  help.scrollIntoView({ block: 'center' });
+                                input.focus({ preventScroll: true });
+                              },
+                              350
+                            );
+                            throw new Error(
+                              intl.formatMessage(
+                                { id: 'common.validate.value' },
+                                { name: label('upstream') }
+                              )
+                            );
+                          }
+                        }
+                      ]}
+                    >
+                      <CoreInput.Input
+                        trim
+                        required
+                        aria-label={label('upstream')}
+                        label={label('upstream')}
+                      />
+                    </Form.Item>
+                    {declaration?.compatible_with && (
+                      <Typography.Text type="secondary">
+                        {label('declared')}
+                      </Typography.Text>
+                    )}
+                  </Flex>
+                )
+              }
+            ]
+          : [])
       ]}
     />
   );

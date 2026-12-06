@@ -86,6 +86,7 @@ const getCatalogModelFields = (values: Partial<FormData>) => ({
 interface DataFormProps {
   initialValues?: FormData;
   trainingArtifact?: boolean;
+  modelRouteDisabledReason?: React.ReactNode;
   ref?: any;
   source: SourceType;
   action: PageActionType;
@@ -127,6 +128,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     realAction,
     initialValues,
     trainingArtifact,
+    modelRouteDisabledReason,
     sourceDisable = true,
     sourceList,
     clusterList = [],
@@ -602,6 +604,9 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
     if (trainingArtifact) {
       allValues.distributed_inference_across_workers = false;
     }
+    if (modelRouteDisabledReason) {
+      allValues.enable_model_route = false;
+    }
     allValues.scaling_schedule = getScalingSchedulePayload(
       allValues.scaling_schedule,
       allValues.replicas
@@ -911,6 +916,7 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         workerLabelOptions: workerLabelOptions,
         initialValues: initialValues,
         trainingArtifact,
+        modelRouteDisabledReason,
         modelContextData: modelContextData,
         submitAttempted: submitAttempted,
         clearCacheFormValues: clearCacheFormValues,

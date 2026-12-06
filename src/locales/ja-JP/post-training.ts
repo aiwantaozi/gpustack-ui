@@ -28,7 +28,9 @@ export default {
   'postTraining.tokenizerPreview.noRows': '表示できるトークン数がありません。',
   'postTraining.deployment.action': '成果物からデプロイ',
   'postTraining.deployment.managedAdapter':
-    '学習済み LoRA アダプターをマウントし、推論ルートを作成します。ローカルのベースモデル、学習クラスター、vLLM バックエンドは固定されています。',
+    '学習済み LoRA アダプターをマウントし、モデルルートのない分離されたデプロイメントとして作成します。モデルルートは、このジョブの候補がリリースゲートに合格した後にのみ有効にできます。ローカルのベースモデル、学習クラスター、vLLM バックエンドは固定されています。',
+  'postTraining.deployment.routeGateRequired':
+    'モデルルートをバインドするには、候補がリリースゲートに合格する必要があります。',
   'postTraining.deployment.created': 'デプロイメントを作成しました',
   'postTraining.deployment.route': 'LoRA 推論ルート',
   'postTraining.deployment.routeUnavailable':
@@ -645,7 +647,7 @@ export default {
   'postTraining.candidate.title': '候補の評価と公開',
   'postTraining.candidate.loadFailed': '候補の状態を更新できませんでした。',
   'postTraining.candidate.gateHelp':
-    '同じホールドアウトデータで 2 つのデプロイを評価します。公開には {count} 件以上の評価、候補の正解 1 件以上、ベースライン以上のスコアが必要です。 重要なケースで精度が低下すると公開できません。',
+    '同じホールドアウトデータで 2 つのデプロイを評価します。公開には、両方で有効に採点されたケースが {count} 件以上必要で、採点できないケースは {invalid} 以下である必要があります。候補が改善したケース数は悪化させたケース数を上回り、片側の正確 McNemar 検定で p < {alpha} を満たす必要があります。保護された（重要な）ケースが 1 件でも悪化すると公開できません。同数の場合は不合格です。',
   'postTraining.candidate.routeHelp':
     'ローカルのベースラインデプロイが 1 つだけあるテストルートを選択します。候補は別のデプロイに起動され、公開時にルートが切り替わります。',
   'postTraining.candidate.testingRoute': 'テストルート',
@@ -705,6 +707,34 @@ export default {
   'postTraining.candidate.baselineDeployment': 'ベースラインのデプロイメント',
   'postTraining.candidate.releaseChanged':
     '公開条件が変更されました。確認してから再試行してください。',
+  'postTraining.candidate.gate.paired': '有効なペアのケース (n)',
+  'postTraining.candidate.gate.pairedValue': '{paired} / {evaluated}',
+  'postTraining.candidate.gate.changes': '悪化 (b) / 改善 (c)',
+  'postTraining.candidate.gate.changesValue': '{b} / {c}',
+  'postTraining.candidate.gate.pValue': 'McNemar p 値（片側・正確）',
+  'postTraining.candidate.gate.diff': '正解率の差',
+  'postTraining.candidate.gate.diffValue':
+    '{diff} ポイント（95% CI {low}〜{high}）',
+  'postTraining.candidate.gate.diffOnly': '{diff} ポイント',
+  'postTraining.candidate.gate.invalid': '採点できないケース',
+  'postTraining.candidate.gate.invalidValue': '{invalid} ({ratio})',
+  'postTraining.candidate.gate.thresholds': 'ゲートのしきい値',
+  'postTraining.candidate.gate.thresholdsValue':
+    'n ≥ {minimum} · p < {alpha} · 採点不可 ≤ {maxInvalid}',
+  'postTraining.candidate.gate.failed':
+    '候補はリリースゲートに合格しませんでした。',
+  'postTraining.candidate.gate.reason.insufficient_pairs':
+    '有効なペアのケースは {paired} 件のみです。{minimum} 件以上必要です。',
+  'postTraining.candidate.gate.reason.invalid_ratio':
+    '{evaluated} 件中 {invalid} 件（{ratio}）を採点できませんでした。許容上限は {maxRatio} です。',
+  'postTraining.candidate.gate.reason.not_better':
+    '候補は {c} 件を改善し、{b} 件を悪化させました。改善数が悪化数を上回る必要があります。',
+  'postTraining.candidate.gate.reason.not_significant':
+    '改善は有意ではありません: McNemar p = {pValue}（{alpha} 未満である必要があります）。',
+  'postTraining.candidate.gate.reason.critical_regression':
+    '保護されたケースが悪化しました: {count} 件。',
+  'postTraining.candidate.gate.reason.critical_incomplete':
+    '両方のデプロイで有効な結果がない保護されたケース: {count} 件。',
   'postTraining.evaluation.changed':
     '候補の状態が変更されました。更新して最新の評価を表示してください。',
   'postTraining.evaluation.label.answer_extracted': '回答を抽出',
@@ -775,6 +805,10 @@ export default {
   'postTraining.evaluation.rejected': '代替回答',
   'postTraining.evaluation.caseNumber': 'ケース #{index}',
   'postTraining.evaluation.noOutput': '回答なし',
+  'postTraining.evaluation.notScored': '未採点',
+  'postTraining.evaluation.error.timeout': 'タイムアウト',
+  'postTraining.evaluation.error.request_failed': 'リクエスト失敗',
+  'postTraining.evaluation.error.invalid_response': '無効な応答',
   'postTraining.evaluation.latency': 'レイテンシ {value} ms',
   'postTraining.evaluation.toolTrace': 'ツールの実行履歴',
   'postTraining.evaluation.toolRound': 'ラウンド {round} · {tool}'

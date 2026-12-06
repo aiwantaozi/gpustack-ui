@@ -27,7 +27,9 @@ export default {
   'postTraining.tokenizerPreview.noRows': 'Gösterilecek token sayımı yok.',
   'postTraining.deployment.action': 'Eğitim çıktısından dağıt',
   'postTraining.deployment.managedAdapter':
-    'Dağıtım, eğitilmiş LoRA adaptörünü bağlar ve çıkarım rotasını oluşturur. Yerel temel model, eğitim kümesi ve vLLM arka ucu sabittir.',
+    'Dağıtım, eğitilmiş LoRA adaptörünü bağlar ve model rotası olmadan yalıtılmış olarak oluşturulur. Model rotası yalnızca bu işin adayı yayın kapısını geçtikten sonra etkinleştirilebilir. Yerel temel model, eğitim kümesi ve vLLM arka ucu sabittir.',
+  'postTraining.deployment.routeGateRequired':
+    'Model rotası bağlamak için adayın yayın kapısını geçmesi gerekir.',
   'postTraining.deployment.created': 'Dağıtım oluşturuldu',
   'postTraining.deployment.route': 'LoRA çıkarım rotası',
   'postTraining.deployment.routeUnavailable':
@@ -650,7 +652,7 @@ export default {
   'postTraining.candidate.title': 'Aday ve yayınlama',
   'postTraining.candidate.loadFailed': 'Aday durumu yenilenemedi.',
   'postTraining.candidate.gateHelp':
-    'İki dağıtımı da aynı ayrılmış veri kümesinde değerlendirin. Yayınlama için en az {count} örnek gerekir. Aday en az bir soruyu doğru yanıtlamalı ve referansın puanına ulaşmalıdır. Kritik bir örnekteki gerileme yayınlamayı engeller.',
+    'İki dağıtımı da aynı ayrılmış veri kümesinde değerlendirin. Yayınlama için her iki tarafta da geçerli puanlanan en az {count} örnek gerekir ve puanlanamayan örneklerin oranı en fazla {invalid} olabilir. Aday, bozduğundan daha fazla örneği düzeltmeli, tek yönlü kesin McNemar testinde p < {alpha} olmalı ve hiçbir korumalı örnekte gerileme olmamalıdır. Eşitlik asla geçmez.',
   'postTraining.candidate.routeHelp':
     'Tek bir yerel referans dağıtımı olan test rotasını seçin. Aday ayrı bir dağıtımda başlar. Rota yayınlama sırasında değişir.',
   'postTraining.candidate.testingRoute': 'Test rotası',
@@ -711,6 +713,33 @@ export default {
   'postTraining.candidate.baselineDeployment': 'Temel dağıtım',
   'postTraining.candidate.releaseChanged':
     'Yayınlama koşulları değişti. Tekrar onaylamadan önce kontrol edin.',
+  'postTraining.candidate.gate.paired': 'Geçerli eşleşen örnekler (n)',
+  'postTraining.candidate.gate.pairedValue': '{paired} / {evaluated}',
+  'postTraining.candidate.gate.changes': 'Bozulan (b) / düzelen (c)',
+  'postTraining.candidate.gate.changesValue': '{b} / {c}',
+  'postTraining.candidate.gate.pValue': 'McNemar p (tek yönlü, kesin)',
+  'postTraining.candidate.gate.diff': 'Doğruluk farkı',
+  'postTraining.candidate.gate.diffValue':
+    '{diff} yp (%95 GA {low} ile {high} arası)',
+  'postTraining.candidate.gate.diffOnly': '{diff} yp',
+  'postTraining.candidate.gate.invalid': 'Puanlanamayan örnekler',
+  'postTraining.candidate.gate.invalidValue': '{invalid} ({ratio})',
+  'postTraining.candidate.gate.thresholds': 'Kapı eşikleri',
+  'postTraining.candidate.gate.thresholdsValue':
+    'n ≥ {minimum} · p < {alpha} · puanlanamayan ≤ {maxInvalid}',
+  'postTraining.candidate.gate.failed': 'Aday yayın kapısını geçemedi.',
+  'postTraining.candidate.gate.reason.insufficient_pairs':
+    'Yalnızca {paired} geçerli eşleşen örnek var; en az {minimum} gerekir.',
+  'postTraining.candidate.gate.reason.invalid_ratio':
+    '{evaluated} örnekten {invalid} tanesi ({ratio}) puanlanamadı; en fazla {maxRatio} kabul edilir.',
+  'postTraining.candidate.gate.reason.not_better':
+    'Aday {c} örneği düzeltti ve {b} örneği bozdu; düzelttiği örnek sayısı bozduğundan fazla olmalıdır.',
+  'postTraining.candidate.gate.reason.not_significant':
+    'İyileşme anlamlı değil: McNemar p = {pValue}, {alpha} değerinin altında olmalıdır.',
+  'postTraining.candidate.gate.reason.critical_regression':
+    'Gerileyen korumalı örnek: {count}.',
+  'postTraining.candidate.gate.reason.critical_incomplete':
+    'Her iki dağıtımdan geçerli sonucu olmayan korumalı örnek: {count}.',
   'postTraining.evaluation.changed':
     'Adayın durumu değişti. Son değerlendirmeyi yüklemek için yenileyin.',
   'postTraining.evaluation.label.answer_extracted': 'Yanıt çıkarıldı',
@@ -781,6 +810,10 @@ export default {
   'postTraining.evaluation.rejected': 'Alternatif cevap',
   'postTraining.evaluation.caseNumber': 'Örnek #{index}',
   'postTraining.evaluation.noOutput': 'Cevap yok',
+  'postTraining.evaluation.notScored': 'Puanlanmadı',
+  'postTraining.evaluation.error.timeout': 'Zaman aşımı',
+  'postTraining.evaluation.error.request_failed': 'İstek başarısız',
+  'postTraining.evaluation.error.invalid_response': 'Geçersiz yanıt',
   'postTraining.evaluation.latency': 'Gecikme {value} ms',
   'postTraining.evaluation.toolTrace': 'Araç izi',
   'postTraining.evaluation.toolRound': 'Tur {round} · {tool}'

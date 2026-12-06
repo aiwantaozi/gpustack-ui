@@ -28,6 +28,7 @@ const AdvanceConfig = ({
     onValuesChange,
     realAction,
     trainingArtifact,
+    modelRouteDisabledReason,
     action,
     backendOptions,
     flatBackendOptions,
@@ -171,9 +172,10 @@ const AdvanceConfig = ({
             name="enable_model_route"
             valuePropName="checked"
             style={{ marginBottom: 8 }}
+            extra={modelRouteDisabledReason}
           >
             <CheckboxField
-              disabled={trainingArtifact}
+              disabled={!!modelRouteDisabledReason}
               description={intl.formatMessage({
                 id: 'models.form.enableModelRoute.tips'
               })}

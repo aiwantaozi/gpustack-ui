@@ -26,7 +26,9 @@ export default {
   'postTraining.tokenizerPreview.noRows': 'No token counts available.',
   'postTraining.deployment.action': 'Deploy from artifact',
   'postTraining.deployment.managedAdapter':
-    'This deployment mounts the trained LoRA adapter and creates its inference route. The local base model, training cluster, and vLLM backend are fixed.',
+    'This deployment mounts the trained LoRA adapter as an isolated deployment without a model route. A model route can be enabled only after the candidate from this job passes the release gate. The local base model, training cluster, and vLLM backend are fixed.',
+  'postTraining.deployment.routeGateRequired':
+    'Binding a model route requires the candidate to pass the release gate.',
   'postTraining.deployment.created': 'Deployment created',
   'postTraining.deployment.route': 'LoRA inference route',
   'postTraining.deployment.routeUnavailable':
@@ -635,7 +637,7 @@ export default {
   'postTraining.candidate.title': 'Candidate and release',
   'postTraining.candidate.loadFailed': 'Could not refresh the candidate.',
   'postTraining.candidate.gateHelp':
-    'Evaluate both deployments on the same held-out split. Publishing requires at least {count} cases. The candidate must answer at least one case correctly and score at or above the baseline. A regression on a critical case blocks publishing.',
+    'Evaluate both deployments on the same held-out split. Publishing requires at least {count} cases scored validly on both deployments, with at most {invalid} of cases unscorable. The candidate must fix more cases than it breaks, with a one-sided exact McNemar test p < {alpha}, and no protected case may regress. Ties never pass.',
   'postTraining.candidate.routeHelp':
     'Choose a testing route with a single local baseline deployment. Creating the candidate starts an isolated deployment. The route changes when you publish.',
   'postTraining.candidate.testingRoute': 'Testing route',
@@ -695,6 +697,34 @@ export default {
   'postTraining.candidate.baselineDeployment': 'Baseline deployment',
   'postTraining.candidate.releaseChanged':
     'Release conditions changed. Review them before confirming again.',
+  'postTraining.candidate.gate.paired': 'Paired valid cases (n)',
+  'postTraining.candidate.gate.pairedValue': '{paired} of {evaluated}',
+  'postTraining.candidate.gate.changes': 'Broken (b) / fixed (c)',
+  'postTraining.candidate.gate.changesValue': '{b} / {c}',
+  'postTraining.candidate.gate.pValue': 'McNemar p (one-sided, exact)',
+  'postTraining.candidate.gate.diff': 'Accuracy difference',
+  'postTraining.candidate.gate.diffValue':
+    '{diff} pp (95% CI {low} to {high} pp)',
+  'postTraining.candidate.gate.diffOnly': '{diff} pp',
+  'postTraining.candidate.gate.invalid': 'Unscorable cases',
+  'postTraining.candidate.gate.invalidValue': '{invalid} ({ratio})',
+  'postTraining.candidate.gate.thresholds': 'Gate thresholds',
+  'postTraining.candidate.gate.thresholdsValue':
+    'n ≥ {minimum} · p < {alpha} · unscorable ≤ {maxInvalid}',
+  'postTraining.candidate.gate.failed':
+    'The candidate did not pass the release gate.',
+  'postTraining.candidate.gate.reason.insufficient_pairs':
+    'Only {paired} paired valid cases; at least {minimum} are required.',
+  'postTraining.candidate.gate.reason.invalid_ratio':
+    '{invalid} of {evaluated} cases ({ratio}) could not be scored; at most {maxRatio} is allowed.',
+  'postTraining.candidate.gate.reason.not_better':
+    'The candidate fixed {c} cases and broke {b}; it must fix more than it breaks.',
+  'postTraining.candidate.gate.reason.not_significant':
+    'The improvement is not significant: McNemar p = {pValue}, which must be below {alpha}.',
+  'postTraining.candidate.gate.reason.critical_regression':
+    'Protected cases regressed: {count}.',
+  'postTraining.candidate.gate.reason.critical_incomplete':
+    'Protected cases without valid results from both deployments: {count}.',
   'postTraining.evaluation.changed':
     'The candidate state changed. Refresh to load the latest evaluation.',
   'postTraining.evaluation.label.answer_extracted': 'Answer extracted',
@@ -766,6 +796,10 @@ export default {
   'postTraining.evaluation.rejected': 'Alternative response',
   'postTraining.evaluation.caseNumber': 'Case #{index}',
   'postTraining.evaluation.noOutput': 'No answer',
+  'postTraining.evaluation.notScored': 'Not scored',
+  'postTraining.evaluation.error.timeout': 'Timed out',
+  'postTraining.evaluation.error.request_failed': 'Request failed',
+  'postTraining.evaluation.error.invalid_response': 'Invalid response',
   'postTraining.evaluation.latency': 'Latency {value} ms',
   'postTraining.evaluation.toolTrace': 'Tool trace',
   'postTraining.evaluation.toolRound': 'Round {round} · {tool}'

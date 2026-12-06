@@ -1,12 +1,13 @@
+import { StatusMaps } from '@/config';
 import { readResponseError } from '@/utils/download-stream';
 import { DownloadOutlined } from '@ant-design/icons';
 import {
   AutoTooltip,
   BaseSelect,
+  StatusTag,
   Table,
   useSubmitLock
 } from '@gpustack/core-ui';
-import { useIntl } from '@umijs/max';
 import {
   Alert,
   App,
@@ -33,6 +34,7 @@ import type {
 } from '../../config/types';
 import useEvaluationText from '../../hooks/use-evaluation-text';
 import { downloadEvaluationCases } from '../../services/requests';
+import useScoreFormat from '../hooks/use-score-format';
 
 export interface EvaluationTarget {
   id: number;
@@ -55,6 +57,7 @@ export interface CaseResultsProps {
 const outcomes: EvaluationCaseOutcome[] = [
   'completed',
   'inference_error',
+  'timeout',
   'scoring_error',
   'judge_error',
   'judge_failed'
@@ -65,7 +68,7 @@ function referenceText(value: unknown) {
 }
 
 export function ScoreValues({ scores }: { scores: Record<string, number> }) {
-  const intl = useIntl();
+  const format = useScoreFormat();
   const entries = Object.entries(scores);
   return entries.length ? (
     <Descriptions
@@ -73,16 +76,8 @@ export function ScoreValues({ scores }: { scores: Record<string, number> }) {
       column={1}
       items={entries.map(([key, value]) => ({
         key,
-        label: intl.formatMessage({
-          id: `evaluations.score.${key}`,
-          defaultMessage: key.replaceAll('_', ' ')
-        }),
-        children: intl.formatNumber(
-          value,
-          key === 'judge_pass'
-            ? { style: 'percent', maximumFractionDigits: 2 }
-            : { maximumFractionDigits: 4 }
-        )
+        label: format.label(key),
+        children: format.value(key, value)
       }))}
     />
   ) : (
@@ -99,7 +94,17 @@ function ResultEvidence({ result }: { result?: CaseResult }) {
   const t = useEvaluationText();
   return result ? (
     <Flex vertical gap="small">
-      {result.error && <Alert type="error" showIcon message={result.error} />}
+      {result.error &&
+        (result.error_kind === 'timeout' ? (
+          <Alert
+            type="warning"
+            showIcon
+            message={t('caseTimeout')}
+            description={result.error}
+          />
+        ) : (
+          <Alert type="error" showIcon message={result.error} />
+        ))}
       <Typography.Text style={evidenceStyle}>
         {result.output ?? '—'}
       </Typography.Text>
@@ -230,6 +235,17 @@ export default function CaseResults({
         if (!result) return '—';
         return (
           <Flex vertical gap="small">
+            {result.error_kind === 'timeout' && (
+              <Flex>
+                <StatusTag
+                  statusValue={{
+                    status: StatusMaps.warning,
+                    text: t('caseTimeout'),
+                    message: result.error ?? undefined
+                  }}
+                />
+              </Flex>
+            )}
             {result.error ? (
               <Typography.Text type="danger">
                 {preview(result.error)}

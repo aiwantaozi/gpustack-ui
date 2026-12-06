@@ -216,6 +216,7 @@ export default {
   'evaluations.allOutcomes': 'All outcomes',
   'evaluations.outcome.completed': 'Completed (any outcome)',
   'evaluations.outcome.inference_error': 'Inference error',
+  'evaluations.outcome.timeout': 'Inference timeout',
   'evaluations.outcome.scoring_error': 'Scoring error',
   'evaluations.outcome.judge_error': 'Judge error',
   'evaluations.outcome.judge_failed': 'Below judge threshold',
@@ -224,5 +225,50 @@ export default {
   'evaluations.modelOutput': '{role} · {name}',
   'evaluations.action': 'Actions',
   'evaluations.viewCase': 'View case',
-  'evaluations.caseTitle': 'Case {id}'
+  'evaluations.caseTitle': 'Case {id}',
+  'evaluations.incomplete': 'Incomplete',
+  'evaluations.incompleteHint':
+    'Scored coverage is below {threshold} for at least one deployment or metric. Results may be biased.',
+  'evaluations.incompleteTitle': 'Incomplete evaluation',
+  'evaluations.incompleteDescription':
+    'Scored coverage is below {threshold} for at least one deployment or metric. Failed and timed-out cases count as 0 in primary scores, and results may be biased.',
+  'evaluations.lowCoverage': 'Low coverage',
+  'evaluations.lowCoverageHint':
+    'Scored coverage for this deployment or one of its metrics is below {threshold}.',
+  'evaluations.coverage': 'Coverage',
+  'evaluations.plannedCases': 'Planned cases',
+  'evaluations.errorKind.timeout': 'Timeout',
+  'evaluations.errorKind.inference_error': 'Inference error',
+  'evaluations.errorKind.unscored': 'Unscored (scorer failure)',
+  'evaluations.errorKind.judge_error': 'Judge error',
+  'evaluations.errorKindCount': '{kind} {count, number}',
+  'evaluations.primaryScores': 'Primary scores',
+  'evaluations.primaryScoresHint':
+    'Averaged over all planned cases. Failed, timed-out, and unscored cases count as 0.',
+  'evaluations.validOnlyValue': 'Valid only: {value}',
+  'evaluations.validOnlyHint':
+    'Mean over valid samples only; failed samples are excluded.',
+  'evaluations.validOnlyScores': 'Scores (valid samples only)',
+  'evaluations.metricCoverage': '{scored, number} / {planned, number} scored',
+  'evaluations.legacySummary':
+    'Historical task: scores are means over valid samples only. Failed samples were not counted, and coverage and paired statistics are unavailable.',
+  'evaluations.caseTimeout': 'Timeout',
+  'evaluations.comparison.title': 'Paired comparison',
+  'evaluations.comparison.note':
+    'Differences (target − comparator) use only cases that both deployments scored validly. Binary metric differences are in percentage points. p values are one-sided (H1: target is better). Bootstrap seed: {seed}.',
+  'evaluations.comparison.metric': 'Metric',
+  'evaluations.comparison.pairedCases': 'Paired cases',
+  'evaluations.comparison.baselineMean': 'Comparator mean',
+  'evaluations.comparison.candidateMean': 'Target mean',
+  'evaluations.comparison.diff': 'Difference',
+  'evaluations.comparison.ci95': '95% CI',
+  'evaluations.comparison.pValue': 'p value (one-sided)',
+  'evaluations.comparison.signTest': 'Sign test p (one-sided): {value}',
+  'evaluations.comparison.winLossTie': 'Wins / losses / ties',
+  'evaluations.comparison.pp': '{value} pp',
+  'evaluations.comparison.method.mcnemar_exact_newcombe':
+    'Exact McNemar · Newcombe CI',
+  'evaluations.comparison.method.paired_bootstrap': 'Paired bootstrap',
+  'evaluations.comparison.bySuite': 'By suite or group',
+  'evaluations.comparison.empty': 'No metrics can be compared.'
 };

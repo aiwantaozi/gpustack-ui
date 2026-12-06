@@ -12,6 +12,7 @@ import { Alert, Button, Skeleton, message } from 'antd';
 import { useState } from 'react';
 import { modelSourceMap } from '../../config';
 import { modalConfig } from '../../config/button-actions';
+import { trainingArtifactRouteGate } from '../../config/training-artifact';
 import type { ClusterOption, FormData } from '../../config/types';
 import DeployModal from './deploy-modal';
 
@@ -66,6 +67,11 @@ export default function TrainingArtifactDeployment({
     );
   }
 
+  const routeGate = trainingArtifactRouteGate(data);
+  const routeDisabledReason = routeGate.allowed
+    ? undefined
+    : [t('routeGateRequired'), routeGate.reason].filter(Boolean).join(' ');
+
   const onSubmit = async (values: FormData) => {
     setSubmitError('');
     try {
@@ -96,10 +102,13 @@ export default function TrainingArtifactDeployment({
         backend: data.backend,
         backend_parameters: ['--load-format=safetensors'],
         worker_selector: data.worker_selector,
-        distributed_inference_across_workers: false
+        distributed_inference_across_workers: false,
+        // Isolated by default; a route needs an explicit opt-in after the gate.
+        enable_model_route: false
       }}
       trainingArtifact={{
         workerSelector: data.worker_selector,
+        routeDisabledReason,
         notice: (
           <>
             <Alert

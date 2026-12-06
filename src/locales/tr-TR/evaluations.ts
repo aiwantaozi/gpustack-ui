@@ -216,6 +216,7 @@ export default {
   'evaluations.allOutcomes': 'Tüm sonuçlar',
   'evaluations.outcome.completed': 'Tamamlandı (tüm sonuçlar)',
   'evaluations.outcome.inference_error': 'Çıkarım hatası',
+  'evaluations.outcome.timeout': 'Çıkarım zaman aşımı',
   'evaluations.outcome.scoring_error': 'Puanlama hatası',
   'evaluations.outcome.judge_error': 'Hakem hatası',
   'evaluations.outcome.judge_failed': 'Hakem eşiğinin altında',
@@ -224,5 +225,51 @@ export default {
   'evaluations.modelOutput': '{role} · {name}',
   'evaluations.action': 'İşlemler',
   'evaluations.viewCase': 'Örneği görüntüle',
-  'evaluations.caseTitle': 'Örnek {id}'
+  'evaluations.caseTitle': 'Örnek {id}',
+  'evaluations.incomplete': 'Kısmen tamamlandı',
+  'evaluations.incompleteHint':
+    'En az bir dağıtım veya metrik için puanlama kapsamı {threshold} altında. Sonuçlar yanlı olabilir.',
+  'evaluations.incompleteTitle': 'Değerlendirme eksik',
+  'evaluations.incompleteDescription':
+    'En az bir dağıtım veya metrik için puanlama kapsamı {threshold} altında. Başarısız ve zaman aşımına uğrayan örnekler birincil puanlarda 0 sayılır; sonuçlar yanlı olabilir.',
+  'evaluations.lowCoverage': 'Düşük kapsam',
+  'evaluations.lowCoverageHint':
+    'Bu dağıtımın veya metriklerinden birinin puanlama kapsamı {threshold} altında.',
+  'evaluations.coverage': 'Kapsam',
+  'evaluations.plannedCases': 'Planlanan örnekler',
+  'evaluations.errorKind.timeout': 'Zaman aşımı',
+  'evaluations.errorKind.inference_error': 'Çıkarım hatası',
+  'evaluations.errorKind.unscored': 'Puanlanmadı (puanlayıcı hatası)',
+  'evaluations.errorKind.judge_error': 'Hakem hatası',
+  'evaluations.errorKindCount': '{kind} {count, number}',
+  'evaluations.primaryScores': 'Birincil puanlar',
+  'evaluations.primaryScoresHint':
+    'Planlanan tüm örnekler üzerinden ortalama alınır. Başarısız, zaman aşımına uğrayan ve puanlanmayan örnekler 0 sayılır.',
+  'evaluations.validOnlyValue': 'Yalnızca geçerli: {value}',
+  'evaluations.validOnlyHint':
+    'Yalnızca geçerli örneklerin ortalaması; başarısız örnekler hariçtir.',
+  'evaluations.validOnlyScores': 'Puanlar (yalnızca geçerli örnekler)',
+  'evaluations.metricCoverage':
+    '{scored, number} / {planned, number} puanlandı',
+  'evaluations.legacySummary':
+    'Geçmiş görev: puanlar yalnızca geçerli örneklerin ortalamasıdır. Başarısız örnekler sayılmamıştır; kapsam ve eşleştirilmiş istatistikler kullanılamaz.',
+  'evaluations.caseTimeout': 'Zaman aşımı',
+  'evaluations.comparison.title': 'Eşleştirilmiş karşılaştırma',
+  'evaluations.comparison.note':
+    'Farklar (hedef − karşılaştırma) yalnızca her iki dağıtımın da geçerli şekilde puanladığı örnekler üzerinden hesaplanır. İkili metrik farkları yüzde puan cinsindendir. p değerleri tek yönlüdür (H1: hedef daha iyi). Bootstrap tohumu: {seed}.',
+  'evaluations.comparison.metric': 'Metrik',
+  'evaluations.comparison.pairedCases': 'Eşleştirilmiş örnekler',
+  'evaluations.comparison.baselineMean': 'Karşılaştırma ortalaması',
+  'evaluations.comparison.candidateMean': 'Hedef ortalaması',
+  'evaluations.comparison.diff': 'Fark',
+  'evaluations.comparison.ci95': '%95 GA',
+  'evaluations.comparison.pValue': 'p değeri (tek yönlü)',
+  'evaluations.comparison.signTest': 'İşaret testi p (tek yönlü): {value}',
+  'evaluations.comparison.winLossTie': 'Kazanç / kayıp / beraberlik',
+  'evaluations.comparison.pp': '{value} yp',
+  'evaluations.comparison.method.mcnemar_exact_newcombe':
+    'Kesin McNemar · Newcombe GA',
+  'evaluations.comparison.method.paired_bootstrap': 'Eşleştirilmiş bootstrap',
+  'evaluations.comparison.bySuite': 'Paket veya gruba göre',
+  'evaluations.comparison.empty': 'Karşılaştırılabilecek metrik yok.'
 };

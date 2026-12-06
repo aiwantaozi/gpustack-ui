@@ -17,6 +17,7 @@ import {
 import { useState } from 'react';
 import TaskStatus from './components/task-status';
 import { evaluationsListPath, readEvaluationsListQuery } from './config';
+import { formatPercent, isIncompleteSummary } from './config/summary';
 import { canCancelEvaluation } from './config/task-actions';
 import type {
   EvaluationCaseFilters,
@@ -175,6 +176,19 @@ function EvaluationDetailPage({ taskId }: { taskId?: number }) {
         {task && (
           <>
             {task.error && <Alert type="error" showIcon message={task.error} />}
+            {isIncompleteSummary(task.summary) && (
+              <Alert
+                type="warning"
+                showIcon
+                message={t('incompleteTitle')}
+                description={t('incompleteDescription', {
+                  threshold: formatPercent(
+                    task.summary?.coverage_threshold,
+                    intl.locale
+                  )
+                })}
+              />
+            )}
             <Tabs
               type="card"
               size="middle"

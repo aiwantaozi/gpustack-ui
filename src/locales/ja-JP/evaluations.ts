@@ -216,6 +216,7 @@ export default {
   'evaluations.allOutcomes': 'すべての評価結果',
   'evaluations.outcome.completed': '処理済み（すべての結果）',
   'evaluations.outcome.inference_error': '推論エラー',
+  'evaluations.outcome.timeout': '推論タイムアウト',
   'evaluations.outcome.scoring_error': '採点エラー',
   'evaluations.outcome.judge_error': 'ジャッジエラー',
   'evaluations.outcome.judge_failed': 'ジャッジの合格基準未満',
@@ -224,5 +225,50 @@ export default {
   'evaluations.modelOutput': '{role} · {name}',
   'evaluations.action': '操作',
   'evaluations.viewCase': 'ケースを表示',
-  'evaluations.caseTitle': 'ケース {id}'
+  'evaluations.caseTitle': 'ケース {id}',
+  'evaluations.incomplete': '一部未完了',
+  'evaluations.incompleteHint':
+    '少なくとも 1 つのデプロイまたは指標で、有効な採点のカバー率が {threshold} を下回っています。結果に偏りがある可能性があります。',
+  'evaluations.incompleteTitle': '評価が完了していません',
+  'evaluations.incompleteDescription':
+    '少なくとも 1 つのデプロイまたは指標で、有効な採点のカバー率が {threshold} を下回っています。失敗やタイムアウトしたケースは主スコアで 0 として扱われ、結果に偏りがある可能性があります。',
+  'evaluations.lowCoverage': 'カバー率不足',
+  'evaluations.lowCoverageHint':
+    'このデプロイまたはその指標のいずれかで、有効な採点のカバー率が {threshold} を下回っています。',
+  'evaluations.coverage': 'カバー率',
+  'evaluations.plannedCases': '計画ケース数',
+  'evaluations.errorKind.timeout': 'タイムアウト',
+  'evaluations.errorKind.inference_error': '推論エラー',
+  'evaluations.errorKind.unscored': '未採点（スコアラー失敗）',
+  'evaluations.errorKind.judge_error': 'ジャッジエラー',
+  'evaluations.errorKindCount': '{kind} {count, number}',
+  'evaluations.primaryScores': '主スコア',
+  'evaluations.primaryScoresHint':
+    '計画したすべてのケースで平均します。失敗、タイムアウト、未採点のケースは 0 として扱います。',
+  'evaluations.validOnlyValue': '有効のみ: {value}',
+  'evaluations.validOnlyHint':
+    '有効なサンプルのみの平均です。失敗したサンプルは除外されます。',
+  'evaluations.validOnlyScores': 'スコア（有効なサンプルのみ）',
+  'evaluations.metricCoverage': '採点済み {scored, number} / {planned, number}',
+  'evaluations.legacySummary':
+    '過去のタスク: スコアは有効なサンプルのみの平均です。失敗したサンプルは数えられておらず、カバー率と対応比較の統計はありません。',
+  'evaluations.caseTimeout': 'タイムアウト',
+  'evaluations.comparison.title': '対応比較',
+  'evaluations.comparison.note':
+    '差（対象 − 比較）は、両方のデプロイで有効に採点されたケースのみで計算します。二値指標の差はパーセントポイントです。p 値は片側検定です（H1: 対象の方が優れる）。ブートストラップのシード: {seed}。',
+  'evaluations.comparison.metric': '指標',
+  'evaluations.comparison.pairedCases': '対応ケース数',
+  'evaluations.comparison.baselineMean': '比較デプロイの平均',
+  'evaluations.comparison.candidateMean': '対象デプロイの平均',
+  'evaluations.comparison.diff': '差',
+  'evaluations.comparison.ci95': '95% 信頼区間',
+  'evaluations.comparison.pValue': 'p 値（片側）',
+  'evaluations.comparison.signTest': '符号検定 p（片側）: {value}',
+  'evaluations.comparison.winLossTie': '勝 / 負 / 引き分け',
+  'evaluations.comparison.pp': '{value} pt',
+  'evaluations.comparison.method.mcnemar_exact_newcombe':
+    '正確 McNemar 検定 · Newcombe 信頼区間',
+  'evaluations.comparison.method.paired_bootstrap': '対応ブートストラップ',
+  'evaluations.comparison.bySuite': 'スイートまたはグループ別',
+  'evaluations.comparison.empty': '比較できる指標がありません。'
 };

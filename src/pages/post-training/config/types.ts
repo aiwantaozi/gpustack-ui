@@ -355,6 +355,17 @@ export interface TrainingDeploymentReadiness {
   backend: 'vLLM';
   attempt: number;
   worker_selector: Record<string, string>;
+  /** Whether this artifact may bind a model route; absent on older servers. */
+  route_gate?: TrainingDeploymentRouteGate | null;
+}
+
+export interface TrainingDeploymentRouteGate {
+  passed: boolean;
+  /** English explanation of why routing is not allowed; null when passed. */
+  reason: string | null;
+  candidate_id: number | null;
+  candidate_version: number | null;
+  comparison: CandidateComparison | null;
 }
 
 export interface TrainingDeployment {
@@ -380,10 +391,21 @@ export interface TrainingTrajectoryEvent {
   detail: Record<string, string | number | boolean | null>;
 }
 
+export interface CandidateGateThresholds {
+  minimum_pairs: number;
+  alpha: number;
+  /** 0..1 */
+  max_invalid_ratio: number;
+  policy: string;
+}
+
 export interface CandidateCapabilities {
   enabled: boolean;
+  /** Held-out rows required for a new candidate; equals the gate's minimum pairs. */
   minimum_cases: number;
   maximum_cases?: number;
+  /** Absent on older servers. */
+  gate?: CandidateGateThresholds;
 }
 
 export interface CandidateBinding {
@@ -391,13 +413,59 @@ export interface CandidateBinding {
   route_target_id: number;
 }
 
+export type CandidateGateReasonCode =
+  | 'insufficient_pairs'
+  | 'invalid_ratio'
+  | 'not_better'
+  | 'not_significant'
+  | 'critical_regression'
+  | 'critical_incomplete';
+
+export interface CandidateGateReason {
+  code: CandidateGateReasonCode | (string & {});
+  /** English fallback for codes this client does not know. */
+  message: string;
+  params: Record<string, number | string | null>;
+}
+
+/**
+ * The statistical fields are optional: comparisons recorded before the
+ * McNemar gate only carry the totals.
+ */
 export interface CandidateComparison {
+  /** Held-out cases scored. */
   evaluated: number;
+  /** Correct over paired valid cases (all cases on legacy records). */
   baseline_correct: number;
   candidate_correct: number;
+  /** The gate's minimum paired cases. */
   minimum_cases: number;
   passed: boolean;
   critical_regressions?: number;
+  policy?: string;
+  /** n: cases valid on both sides. */
+  paired?: number;
+  /** Cases invalid on at least one side. */
+  invalid?: number;
+  /** invalid / evaluated, 0..1 */
+  invalid_ratio?: number | null;
+  /** Baseline correct, candidate wrong (regressions). */
+  b?: number;
+  /** Baseline wrong, candidate correct (improvements). */
+  c?: number;
+  /** One-sided exact McNemar p-value. */
+  p_value?: number | null;
+  /** Candidate minus baseline accuracy, -1..1 */
+  diff?: number | null;
+  /** 95% CI of diff, -1..1 */
+  ci95?: [number, number] | null;
+  alpha?: number;
+  /** 0..1 */
+  max_invalid_ratio?: number;
+  /** Protected cases lacking valid results on both sides. */
+  critical_incomplete?: number;
+  /** Empty exactly when passed. */
+  reasons?: CandidateGateReason[];
 }
 
 export interface TrainingCandidate {
@@ -430,6 +498,15 @@ export interface EvaluationResult {
   metrics: Record<string, number>;
   detail: Record<string, unknown>;
   latency_ms: number | null;
+  /** False when the case could not be scored; absent on older records. */
+  valid?: boolean;
+  /** Short category when not valid. */
+  error?:
+    | 'timeout'
+    | 'request_failed'
+    | 'invalid_response'
+    | (string & {})
+    | null;
 }
 
 export interface EvaluationCase {

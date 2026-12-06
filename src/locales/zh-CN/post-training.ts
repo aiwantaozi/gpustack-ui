@@ -24,7 +24,9 @@ export default {
   'postTraining.tokenizerPreview.noRows': '暂无可显示的词元统计。',
   'postTraining.deployment.action': '从训练产物部署',
   'postTraining.deployment.managedAdapter':
-    '部署时自动挂载训练得到的 LoRA 适配器并创建推理路由。本地基座路径、训练集群和 vLLM 后端已固定。',
+    '部署时自动挂载训练得到的 LoRA 适配器，默认作为隔离部署，不创建模型路由。只有该任务的候选通过发布门禁后才能启用模型路由。本地基座路径、训练集群和 vLLM 后端已固定。',
+  'postTraining.deployment.routeGateRequired':
+    '绑定模型路由需要候选通过发布门禁。',
   'postTraining.deployment.created': '部署已创建',
   'postTraining.deployment.route': 'LoRA 推理路由',
   'postTraining.deployment.routeUnavailable': 'LoRA 推理路由不可用。',
@@ -581,7 +583,7 @@ export default {
   'postTraining.candidate.title': '候选验收与发布',
   'postTraining.candidate.loadFailed': '无法刷新候选状态。',
   'postTraining.candidate.gateHelp':
-    '使用同一个留出评测集评测基线和候选。发布至少需要 {count} 条评测样本。候选须至少答对一题，且得分不低于基线。 关键样本退步会阻止发布。',
+    '使用同一个留出评测集评测基线和候选。发布要求至少 {count} 条样本在两侧均被有效评分，且无法评分的样本不超过 {invalid}。候选修复的样本数须多于改坏的样本数，且单侧精确 McNemar 检验 p < {alpha}；任何受保护（关键）样本都不能退步。持平一律不通过。',
   'postTraining.candidate.routeHelp':
     '选择只连接一个本地基线部署的测试路由。创建候选会启动独立部署。确认发布后才会切换路由。',
   'postTraining.candidate.testingRoute': '测试路由',
@@ -636,6 +638,33 @@ export default {
     '请选择训练集群中的标准 vLLM 部署，使用相同的本地基座模型，最多一个副本，且未安装适配器。',
   'postTraining.candidate.baselineDeployment': '基线部署',
   'postTraining.candidate.releaseChanged': '发布条件已变化。请检查后重新确认。',
+  'postTraining.candidate.gate.paired': '有效配对样本 (n)',
+  'postTraining.candidate.gate.pairedValue': '{paired} / {evaluated}',
+  'postTraining.candidate.gate.changes': '改坏 (b) / 修复 (c)',
+  'postTraining.candidate.gate.changesValue': '{b} / {c}',
+  'postTraining.candidate.gate.pValue': 'McNemar p 值（单侧精确）',
+  'postTraining.candidate.gate.diff': '准确率差值',
+  'postTraining.candidate.gate.diffValue':
+    '{diff} 个百分点（95% CI {low} 至 {high}）',
+  'postTraining.candidate.gate.diffOnly': '{diff} 个百分点',
+  'postTraining.candidate.gate.invalid': '无法评分的样本',
+  'postTraining.candidate.gate.invalidValue': '{invalid} ({ratio})',
+  'postTraining.candidate.gate.thresholds': '门禁阈值',
+  'postTraining.candidate.gate.thresholdsValue':
+    'n ≥ {minimum} · p < {alpha} · 无法评分 ≤ {maxInvalid}',
+  'postTraining.candidate.gate.failed': '候选未通过发布门禁。',
+  'postTraining.candidate.gate.reason.insufficient_pairs':
+    '有效配对样本仅 {paired} 条，至少需要 {minimum} 条。',
+  'postTraining.candidate.gate.reason.invalid_ratio':
+    '{evaluated} 条样本中有 {invalid} 条（{ratio}）无法评分，最多允许 {maxRatio}。',
+  'postTraining.candidate.gate.reason.not_better':
+    '候选修复了 {c} 条样本、改坏了 {b} 条；修复数必须多于改坏数。',
+  'postTraining.candidate.gate.reason.not_significant':
+    '改进不显著：McNemar p = {pValue}，需低于 {alpha}。',
+  'postTraining.candidate.gate.reason.critical_regression':
+    '受保护样本退步：{count} 条。',
+  'postTraining.candidate.gate.reason.critical_incomplete':
+    '缺少两侧有效结果的受保护样本：{count} 条。',
   'postTraining.evaluation.changed': '候选状态已变化。请刷新以加载最新评测。',
   'postTraining.evaluation.label.answer_extracted': '已提取答案',
   'postTraining.evaluation.label.json_valid': '有效 JSON',
@@ -705,6 +734,10 @@ export default {
   'postTraining.evaluation.rejected': '备选回答',
   'postTraining.evaluation.caseNumber': '样本 #{index}',
   'postTraining.evaluation.noOutput': '无回答',
+  'postTraining.evaluation.notScored': '未评分',
+  'postTraining.evaluation.error.timeout': '超时',
+  'postTraining.evaluation.error.request_failed': '请求失败',
+  'postTraining.evaluation.error.invalid_response': '无效响应',
   'postTraining.evaluation.latency': '耗时 {value} 毫秒',
   'postTraining.evaluation.toolTrace': '工具轨迹',
   'postTraining.evaluation.toolRound': '第 {round} 轮 · {tool}'

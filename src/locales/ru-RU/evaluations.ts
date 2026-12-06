@@ -220,6 +220,7 @@ export default {
   'evaluations.allOutcomes': 'Все результаты',
   'evaluations.outcome.completed': 'Обработано (все результаты)',
   'evaluations.outcome.inference_error': 'Ошибка генерации',
+  'evaluations.outcome.timeout': 'Тайм-аут генерации',
   'evaluations.outcome.scoring_error': 'Ошибка расчёта оценки',
   'evaluations.outcome.judge_error': 'Ошибка модели-судьи',
   'evaluations.outcome.judge_failed': 'Ниже порога модели-судьи',
@@ -228,5 +229,51 @@ export default {
   'evaluations.modelOutput': '{role} · {name}',
   'evaluations.action': 'Действия',
   'evaluations.viewCase': 'Открыть пример',
-  'evaluations.caseTitle': 'Пример {id}'
+  'evaluations.caseTitle': 'Пример {id}',
+  'evaluations.incomplete': 'Не завершено полностью',
+  'evaluations.incompleteHint':
+    'Покрытие оценками ниже {threshold} хотя бы для одного развертывания или метрики. Результаты могут быть смещены.',
+  'evaluations.incompleteTitle': 'Оценка завершена не полностью',
+  'evaluations.incompleteDescription':
+    'Покрытие оценками ниже {threshold} хотя бы для одного развертывания или метрики. Неудачные случаи и случаи с тайм-аутом считаются как 0 в основных оценках, поэтому результаты могут быть смещены.',
+  'evaluations.lowCoverage': 'Низкое покрытие',
+  'evaluations.lowCoverageHint':
+    'Покрытие оценками для этого развертывания или одной из его метрик ниже {threshold}.',
+  'evaluations.coverage': 'Покрытие',
+  'evaluations.plannedCases': 'Запланировано случаев',
+  'evaluations.errorKind.timeout': 'Тайм-аут',
+  'evaluations.errorKind.inference_error': 'Ошибка инференса',
+  'evaluations.errorKind.unscored': 'Без оценки (сбой оценщика)',
+  'evaluations.errorKind.judge_error': 'Ошибка судьи',
+  'evaluations.errorKindCount': '{kind}: {count, number}',
+  'evaluations.primaryScores': 'Основные оценки',
+  'evaluations.primaryScoresHint':
+    'Среднее по всем запланированным случаям. Неудачные случаи, случаи с тайм-аутом и без оценки считаются как 0.',
+  'evaluations.validOnlyValue': 'Только валидные: {value}',
+  'evaluations.validOnlyHint':
+    'Среднее только по валидным образцам; неудачные образцы исключены.',
+  'evaluations.validOnlyScores': 'Оценки (только валидные образцы)',
+  'evaluations.metricCoverage': 'Оценено {scored, number} / {planned, number}',
+  'evaluations.legacySummary':
+    'Историческая задача: оценки — средние только по валидным образцам. Неудачные образцы не учитывались, покрытие и парная статистика недоступны.',
+  'evaluations.caseTimeout': 'Тайм-аут',
+  'evaluations.comparison.title': 'Парное сравнение',
+  'evaluations.comparison.note':
+    'Разница (целевое − эталонное) вычисляется только по случаям, валидно оцененным для обоих развертываний. Для бинарных метрик разница указана в процентных пунктах. p-значения односторонние (H1: целевое лучше). Seed бутстрепа: {seed}.',
+  'evaluations.comparison.metric': 'Метрика',
+  'evaluations.comparison.pairedCases': 'Парных случаев',
+  'evaluations.comparison.baselineMean': 'Среднее эталонного',
+  'evaluations.comparison.candidateMean': 'Среднее целевого',
+  'evaluations.comparison.diff': 'Разница',
+  'evaluations.comparison.ci95': '95% ДИ',
+  'evaluations.comparison.pValue': 'p-значение (одностороннее)',
+  'evaluations.comparison.signTest':
+    'Критерий знаков p (односторонний): {value}',
+  'evaluations.comparison.winLossTie': 'Победы / поражения / ничьи',
+  'evaluations.comparison.pp': '{value} п.п.',
+  'evaluations.comparison.method.mcnemar_exact_newcombe':
+    'Точный критерий Макнемара · ДИ Ньюкомба',
+  'evaluations.comparison.method.paired_bootstrap': 'Парный бутстреп',
+  'evaluations.comparison.bySuite': 'По наборам или группам',
+  'evaluations.comparison.empty': 'Нет метрик для сравнения.'
 };

@@ -3,11 +3,13 @@ import { Link, useIntl } from '@umijs/max';
 import { Card, Collapse, Descriptions, Flex, Progress, Typography } from 'antd';
 import { deploymentPath, evaluationPath, reuseEvaluationPath } from '../config';
 import { canReuseResponses } from '../config/run';
+import { isLegacySummary } from '../config/summary';
 import useEvaluationText from '../hooks/use-evaluation-text';
 import CaseResults, {
   type CaseResultsProps,
   type EvaluationTarget
 } from './components/case-results';
+import PairedComparison from './components/paired-comparison';
 import TaskSummary from './components/task-summary';
 
 export default function EvaluationReport({
@@ -236,6 +238,11 @@ export default function EvaluationReport({
           judgeConfigured={!!judge}
         />
       )}
+      {task.summary?.comparison &&
+        targets.length > 1 &&
+        !isLegacySummary(task.summary) && (
+          <PairedComparison comparison={task.summary.comparison} />
+        )}
       <CaseResults task={task} targets={targets} {...caseProps} />
     </Flex>
   );

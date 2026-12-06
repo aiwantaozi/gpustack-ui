@@ -13,6 +13,7 @@ import {
 } from 'antd';
 import { isAxiosError } from 'axios';
 import { useRef, useState } from 'react';
+import { gateHelpValues } from '../config/candidate-gate';
 import type {
   CandidateAction,
   CandidateBinding,
@@ -26,6 +27,7 @@ import {
   fetchCandidateCapabilities
 } from '../services/requests';
 import useVisibleRefresh from '../services/use-visible-refresh';
+import CandidateGateDetails, { CandidateGateReasons } from './candidate-gate';
 import CandidateRoutePicker from './candidate-route-picker';
 import EvaluationReview from './evaluation-review';
 
@@ -141,6 +143,12 @@ export default function Candidate({
       { route }
     );
   const comparison = candidate?.comparison;
+  // Scores count paired valid cases; legacy records scored every case.
+  const scored = comparison?.paired ?? comparison?.evaluated ?? 0;
+  const gateReasons =
+    comparison?.passed === false && comparison.reasons?.length ? (
+      <CandidateGateReasons comparison={comparison} />
+    ) : undefined;
   const canCompare =
     candidate &&
     (candidate.state === 'bound' || candidate.state === 'evaluated');
@@ -169,7 +177,7 @@ export default function Candidate({
             <Typography.Text type="secondary" style={{ flex: '1 1 260px' }}>
               {intl.formatMessage(
                 { id: 'postTraining.candidate.gateHelp' },
-                { count: minimum }
+                gateHelpValues(capabilities)
               )}
             </Typography.Text>
           )}
@@ -263,7 +271,7 @@ export default function Candidate({
                   key: 'baseline',
                   label: t('baselineScore'),
                   children: comparison
-                    ? score(comparison.baseline_correct, comparison.evaluated)
+                    ? score(comparison.baseline_correct, scored)
                     : candidate.baseline_evaluated
                       ? t('scored')
                       : t('notScored')
@@ -272,7 +280,7 @@ export default function Candidate({
                   key: 'candidate',
                   label: t('candidateScore'),
                   children: comparison
-                    ? score(comparison.candidate_correct, comparison.evaluated)
+                    ? score(comparison.candidate_correct, scored)
                     : candidate.ready
                       ? t('notScored')
                       : t('waiting')
@@ -293,14 +301,24 @@ export default function Candidate({
                 }
               ]}
             />
+            {comparison && <CandidateGateDetails comparison={comparison} />}
             {candidate.blocker &&
               (!readinessHint || comparison?.passed === false) && (
                 <Alert
                   type={comparison?.passed === false ? 'warning' : 'info'}
                   showIcon
-                  message={candidate.blocker}
+                  title={candidate.blocker}
+                  description={gateReasons}
                 />
               )}
+            {!candidate.blocker && gateReasons && (
+              <Alert
+                type="warning"
+                showIcon
+                title={t('gate.failed')}
+                description={gateReasons}
+              />
+            )}
             {readinessHint && (
               <Flex align="center" gap="small" wrap>
                 <Typography.Text type="secondary">

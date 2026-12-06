@@ -28,6 +28,26 @@ export function EvaluationStatus({ correct }: { correct: boolean }) {
   );
 }
 
+const notScoredErrors = ['timeout', 'request_failed', 'invalid_response'];
+
+/** A result that could not be scored (request failed, timed out, unparsable). */
+function NotScoredStatus({ error }: { error?: string | null }) {
+  const intl = useIntl();
+  const label = intl.formatMessage({ id: 'postTraining.evaluation.notScored' });
+  const reason =
+    error && notScoredErrors.includes(error)
+      ? intl.formatMessage({ id: `postTraining.evaluation.error.${error}` })
+      : undefined;
+  return (
+    <StatusDot
+      statusValue={{
+        status: 'warning',
+        text: reason ? `${label} · ${reason}` : label
+      }}
+    />
+  );
+}
+
 interface ToolResult {
   round: number;
   tool: string;
@@ -65,7 +85,13 @@ function ArmResult({
     <Card
       size="small"
       title={label}
-      extra={<EvaluationStatus correct={result.correct} />}
+      extra={
+        result.valid === false ? (
+          <NotScoredStatus error={result.error} />
+        ) : (
+          <EvaluationStatus correct={result.correct} />
+        )
+      }
     >
       <Flex vertical gap="middle">
         <EvaluationOutput value={result.output || t('noOutput')} />

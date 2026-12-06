@@ -199,6 +199,7 @@ export default {
   'evaluations.allOutcomes': '所有评测结果',
   'evaluations.outcome.completed': '已处理（所有结果）',
   'evaluations.outcome.inference_error': '推理错误',
+  'evaluations.outcome.timeout': '推理超时',
   'evaluations.outcome.scoring_error': '评分错误',
   'evaluations.outcome.judge_error': '裁判错误',
   'evaluations.outcome.judge_failed': '低于裁判通过阈值',
@@ -207,5 +208,49 @@ export default {
   'evaluations.modelOutput': '{role} · {name}',
   'evaluations.action': '操作',
   'evaluations.viewCase': '查看样本',
-  'evaluations.caseTitle': '样本 {id}'
+  'evaluations.caseTitle': '样本 {id}',
+  'evaluations.incomplete': '部分完成',
+  'evaluations.incompleteHint':
+    '至少一个部署或指标的有效评分覆盖率低于 {threshold}，结果可能有偏差。',
+  'evaluations.incompleteTitle': '评测未完整完成',
+  'evaluations.incompleteDescription':
+    '至少一个部署或指标的有效评分覆盖率低于 {threshold}。失败和超时的样本在主分数中按 0 计，结果可能有偏差。',
+  'evaluations.lowCoverage': '覆盖率低',
+  'evaluations.lowCoverageHint':
+    '该部署或其某个指标的有效评分覆盖率低于 {threshold}。',
+  'evaluations.coverage': '覆盖率',
+  'evaluations.plannedCases': '计划样本',
+  'evaluations.errorKind.timeout': '超时',
+  'evaluations.errorKind.inference_error': '推理错误',
+  'evaluations.errorKind.unscored': '未评分（评分器失败）',
+  'evaluations.errorKind.judge_error': '裁判错误',
+  'evaluations.errorKindCount': '{kind} {count, number}',
+  'evaluations.primaryScores': '主分数',
+  'evaluations.primaryScoresHint':
+    '按全部计划样本平均，失败、超时和未评分的样本按 0 计。',
+  'evaluations.validOnlyValue': '仅有效样本：{value}',
+  'evaluations.validOnlyHint': '仅对有效样本求平均，不计入失败样本。',
+  'evaluations.validOnlyScores': '分数（仅有效样本）',
+  'evaluations.metricCoverage': '已评分 {scored, number} / {planned, number}',
+  'evaluations.legacySummary':
+    '历史任务：分数仅为有效样本的平均值，未计入失败样本，无覆盖率和配对统计。',
+  'evaluations.caseTimeout': '超时',
+  'evaluations.comparison.title': '配对比较',
+  'evaluations.comparison.note':
+    '差值（目标 − 对比）仅基于两个部署均有效评分的样本计算。二元指标的差值单位为百分点。p 值为单侧检验（H1：目标更好）。Bootstrap 随机种子：{seed}。',
+  'evaluations.comparison.metric': '指标',
+  'evaluations.comparison.pairedCases': '配对样本',
+  'evaluations.comparison.baselineMean': '对比部署均值',
+  'evaluations.comparison.candidateMean': '目标部署均值',
+  'evaluations.comparison.diff': '差值',
+  'evaluations.comparison.ci95': '95% 置信区间',
+  'evaluations.comparison.pValue': 'p 值（单侧）',
+  'evaluations.comparison.signTest': '符号检验 p（单侧）：{value}',
+  'evaluations.comparison.winLossTie': '胜 / 负 / 平',
+  'evaluations.comparison.pp': '{value} 个百分点',
+  'evaluations.comparison.method.mcnemar_exact_newcombe':
+    '精确 McNemar · Newcombe 置信区间',
+  'evaluations.comparison.method.paired_bootstrap': '配对 Bootstrap',
+  'evaluations.comparison.bySuite': '按套件或分组',
+  'evaluations.comparison.empty': '没有可比较的指标。'
 };

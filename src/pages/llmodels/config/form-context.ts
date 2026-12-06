@@ -16,6 +16,8 @@ type CascaderOption<T extends object = EmptyObject> = {
 interface FormContextProps {
   isGGUF?: boolean;
   trainingArtifact?: boolean;
+  /** When set, the model route checkbox is locked off and this explains why. */
+  modelRouteDisabledReason?: React.ReactNode;
   formKey: DeployFormKey;
   source: string;
   action: PageActionType;

@@ -1,7 +1,9 @@
-import { Card, Col, Descriptions, Flex, Row, Typography } from 'antd';
+import { Alert, Card, Col, Flex, Row, Typography } from 'antd';
+import { isLegacySummary } from '../../config/summary';
 import type { EvaluationSummary, ModelSummary } from '../../config/types';
 import useEvaluationText from '../../hooks/use-evaluation-text';
-import { ScoreValues, type EvaluationTarget } from './case-results';
+import { type EvaluationTarget } from './case-results';
+import ModelSummaryCard from './model-summary-card';
 
 interface Props {
   summary: Partial<EvaluationSummary>;
@@ -15,62 +17,18 @@ export default function TaskSummary({
   judgeConfigured
 }: Props) {
   const t = useEvaluationText();
-  const renderModels = (models: ModelSummary[]) => (
+  const renderModels = (models: ModelSummary[] = []) => (
     <Row gutter={[16, 16]}>
       {models.map((model) => {
         const target = targets.find(({ id }) => id === model.model_id);
         return (
           <Col key={model.model_id} xs={24} md={models.length > 1 ? 12 : 24}>
-            <Card size="small" title={target?.name ?? `#${model.model_id}`}>
-              <Flex vertical gap="small">
-                <Descriptions
-                  size="small"
-                  column={1}
-                  items={[
-                    {
-                      key: 'scored',
-                      label: t('scoredCases'),
-                      children: model.scored_cases
-                    },
-                    {
-                      key: 'errors',
-                      label: t('errorCases'),
-                      children: model.error_cases
-                    },
-                    ...(model.available_outputs != null &&
-                    model.missing_outputs != null
-                      ? [
-                          {
-                            key: 'availableOutputs',
-                            label: t('reuse.availableOutputs'),
-                            children: model.available_outputs
-                          },
-                          {
-                            key: 'missingOutputs',
-                            label: t('reuse.missingOutputs'),
-                            children: model.missing_outputs
-                          }
-                        ]
-                      : []),
-                    ...(judgeConfigured
-                      ? [
-                          {
-                            key: 'judged',
-                            label: t('judgeScoredCases'),
-                            children: model.score_counts?.judge_score ?? 0
-                          },
-                          {
-                            key: 'judgeErrors',
-                            label: t('judgeErrorCases'),
-                            children: model.judge_error_cases ?? 0
-                          }
-                        ]
-                      : [])
-                  ]}
-                />
-                <ScoreValues scores={model.scores} />
-              </Flex>
-            </Card>
+            <ModelSummaryCard
+              model={model}
+              name={target?.name ?? `#${model.model_id}`}
+              coverageThreshold={summary.coverage_threshold}
+              judgeConfigured={judgeConfigured}
+            />
           </Col>
         );
       })}
@@ -79,6 +37,9 @@ export default function TaskSummary({
   return (
     <Card title={t('summary')}>
       <Flex vertical gap="middle">
+        {isLegacySummary(summary) && (
+          <Alert type="info" showIcon message={t('legacySummary')} />
+        )}
         {summary.paired_cases != null && targets.length > 1 && (
           <Typography.Text>
             {t('pairedCases', { count: summary.paired_cases })}
@@ -91,7 +52,7 @@ export default function TaskSummary({
               {t('judgePairedCases', { count: summary.judge_paired_cases })}
             </Typography.Text>
           )}
-        {renderModels(summary.models ?? [])}
+        {renderModels(summary.models)}
         {(summary.suites ?? []).map((suite) => (
           <Flex vertical gap="small" key={suite.suite}>
             <Typography.Text strong>{suite.suite}</Typography.Text>

@@ -66,6 +66,8 @@ type AddModalProps = {
   trainingArtifact?: {
     notice: ReactNode;
     workerSelector: Record<string, string>;
+    /** Locks the model route off when set; the text explains why. */
+    routeDisabledReason?: ReactNode;
   };
   onOk: (values: FormData) => void;
   onCancel: () => void;
@@ -702,6 +704,7 @@ const AddModal: FC<AddModalProps> = (props) => {
             {trainingArtifact?.notice}
             <DataForm
               trainingArtifact={!!trainingArtifact}
+              modelRouteDisabledReason={trainingArtifact?.routeDisabledReason}
               formKey={DeployFormKeyMap.DEPLOYMENT}
               initialValues={initialValues}
               source={source}

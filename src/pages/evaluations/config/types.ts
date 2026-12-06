@@ -84,20 +84,66 @@ export interface ModelSummary {
   scores: Record<string, number>;
   score_counts?: Record<string, number>;
   judge_error_cases?: number;
+  /** Absent on historical (legacy) summaries. */
+  planned_cases?: number;
+  coverage?: number;
+  error_counts?: Partial<EvaluationErrorCounts>;
+  /** Primary metric: failed or timed-out samples count as 0. */
+  primary_scores?: Record<string, number>;
+  planned_counts?: Record<string, number>;
+  metric_coverage?: Record<string, number>;
+}
+
+export interface EvaluationErrorCounts {
+  timeout: number;
+  inference_error: number;
+  unscored: number;
+  judge_error: number;
+}
+
+export interface MetricComparison {
+  metric: string;
+  kind: 'binary' | 'continuous';
+  method: 'mcnemar_exact_newcombe' | 'paired_bootstrap';
+  paired_cases: number;
+  baseline_mean: number | null;
+  candidate_mean: number | null;
+  diff: number | null;
+  ci95: [number, number] | null;
+  /** One-sided, H1: candidate better. */
+  p_value: number | null;
+  sign_test_p_value?: number | null;
+  wins: number;
+  losses: number;
+  ties: number;
+}
+
+export interface EvaluationComparison {
+  candidate_model_id: number;
+  baseline_model_id: number;
+  seed: number;
+  metrics: MetricComparison[];
+  suites: { suite: string; metrics: MetricComparison[] }[];
+}
+
+export interface SuiteSummary {
+  suite: string;
+  case_count: number;
+  completed_cases: number;
+  models: ModelSummary[];
+  judge_paired_cases?: number;
 }
 
 export interface EvaluationSummary {
   generation_calls?: number;
   models: ModelSummary[];
-  suites: {
-    suite: string;
-    case_count: number;
-    completed_cases: number;
-    models: ModelSummary[];
-    judge_paired_cases?: number;
-  }[];
+  suites: SuiteSummary[];
   paired_cases: number;
   judge_paired_cases?: number;
+  planned_cases?: number;
+  coverage_threshold?: number;
+  incomplete?: boolean;
+  comparison?: EvaluationComparison;
 }
 
 export interface CaseResult {
@@ -107,6 +153,7 @@ export interface CaseResult {
   judge?: JudgeResult | null;
   judge_error?: string | null;
   error?: string | null;
+  error_kind?: 'timeout' | 'inference_error' | 'unscored';
 }
 
 export interface EvaluationCase {
@@ -120,6 +167,7 @@ export interface EvaluationCase {
 export type EvaluationCaseOutcome =
   | 'completed'
   | 'inference_error'
+  | 'timeout'
   | 'scoring_error'
   | 'judge_error'
   | 'judge_failed';

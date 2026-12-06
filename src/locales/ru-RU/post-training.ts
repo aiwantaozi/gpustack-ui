@@ -28,7 +28,9 @@ export default {
     'Нет доступных данных о числе токенов.',
   'postTraining.deployment.action': 'Развернуть из артефакта',
   'postTraining.deployment.managedAdapter':
-    'Развертывание подключает обученный адаптер LoRA и создает маршрут инференса. Локальная базовая модель, кластер обучения и бэкенд vLLM фиксированы.',
+    'Развертывание подключает обученный адаптер LoRA и создаётся изолированным, без маршрута модели. Маршрут модели можно включить только после того, как кандидат этого задания пройдёт контроль выпуска. Локальная базовая модель, кластер обучения и бэкенд vLLM фиксированы.',
+  'postTraining.deployment.routeGateRequired':
+    'Чтобы привязать маршрут модели, кандидат должен пройти контроль выпуска.',
   'postTraining.deployment.created': 'Развёртывание создано',
   'postTraining.deployment.route': 'Маршрут инференса LoRA',
   'postTraining.deployment.routeUnavailable':
@@ -652,7 +654,7 @@ export default {
   'postTraining.candidate.loadFailed':
     'Не удалось обновить состояние кандидата.',
   'postTraining.candidate.gateHelp':
-    'Оцените оба развёртывания на одной отложенной выборке. Для публикации нужно не менее {count} примеров и хотя бы один правильный ответ кандидата. Результат кандидата должен быть не ниже базового. Ухудшение на критическом примере блокирует публикацию.',
+    'Оцените оба развёртывания на одной отложенной выборке. Для публикации нужно не менее {count} примеров с корректной оценкой на обеих сторонах, а доля неоцениваемых примеров не должна превышать {invalid}. Кандидат должен исправить больше примеров, чем испортить, при одностороннем точном тесте Макнемара p < {alpha}, и не ухудшить ни один защищённый пример. Ничья не проходит.',
   'postTraining.candidate.routeHelp':
     'Выберите тестовый маршрут с одним локальным базовым развёртыванием. Кандидат создаётся в отдельном развёртывании. Маршрут переключается при публикации.',
   'postTraining.candidate.testingRoute': 'Тестовый маршрут',
@@ -713,6 +715,33 @@ export default {
   'postTraining.candidate.baselineDeployment': 'Базовое развёртывание',
   'postTraining.candidate.releaseChanged':
     'Условия публикации изменились. Проверьте их перед повторным подтверждением.',
+  'postTraining.candidate.gate.paired': 'Валидные пары (n)',
+  'postTraining.candidate.gate.pairedValue': '{paired} из {evaluated}',
+  'postTraining.candidate.gate.changes': 'Ухудшено (b) / исправлено (c)',
+  'postTraining.candidate.gate.changesValue': '{b} / {c}',
+  'postTraining.candidate.gate.pValue': 'p Макнемара (односторонний точный)',
+  'postTraining.candidate.gate.diff': 'Разница точности',
+  'postTraining.candidate.gate.diffValue':
+    '{diff} п.п. (95% ДИ от {low} до {high})',
+  'postTraining.candidate.gate.diffOnly': '{diff} п.п.',
+  'postTraining.candidate.gate.invalid': 'Неоценённые примеры',
+  'postTraining.candidate.gate.invalidValue': '{invalid} ({ratio})',
+  'postTraining.candidate.gate.thresholds': 'Пороги контроля',
+  'postTraining.candidate.gate.thresholdsValue':
+    'n ≥ {minimum} · p < {alpha} · неоценённых ≤ {maxInvalid}',
+  'postTraining.candidate.gate.failed': 'Кандидат не прошёл контроль выпуска.',
+  'postTraining.candidate.gate.reason.insufficient_pairs':
+    'Валидных пар всего {paired}; требуется не менее {minimum}.',
+  'postTraining.candidate.gate.reason.invalid_ratio':
+    'Не удалось оценить {invalid} из {evaluated} примеров ({ratio}); допускается не более {maxRatio}.',
+  'postTraining.candidate.gate.reason.not_better':
+    'Кандидат исправил {c} примеров и испортил {b}; исправленных должно быть больше.',
+  'postTraining.candidate.gate.reason.not_significant':
+    'Улучшение незначимо: p Макнемара = {pValue}, требуется меньше {alpha}.',
+  'postTraining.candidate.gate.reason.critical_regression':
+    'Ухудшено защищённых примеров: {count}.',
+  'postTraining.candidate.gate.reason.critical_incomplete':
+    'Защищённых примеров без валидных результатов с обеих сторон: {count}.',
   'postTraining.evaluation.changed':
     'Состояние кандидата изменилось. Обновите страницу оценки, чтобы увидеть последние результаты.',
   'postTraining.evaluation.label.answer_extracted': 'Ответ извлечён',
@@ -787,6 +816,10 @@ export default {
   'postTraining.evaluation.rejected': 'Альтернативный ответ',
   'postTraining.evaluation.caseNumber': 'Пример № {index}',
   'postTraining.evaluation.noOutput': 'Нет ответа',
+  'postTraining.evaluation.notScored': 'Не оценено',
+  'postTraining.evaluation.error.timeout': 'Тайм-аут',
+  'postTraining.evaluation.error.request_failed': 'Ошибка запроса',
+  'postTraining.evaluation.error.invalid_response': 'Некорректный ответ',
   'postTraining.evaluation.latency': 'Задержка {value} мс',
   'postTraining.evaluation.toolTrace': 'Трассировка инструментов',
   'postTraining.evaluation.toolRound': 'Раунд {round} · {tool}'

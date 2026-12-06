@@ -17,7 +17,6 @@ mock.module('@umijs/max', {
 });
 const {
   default: PDPreviewResult,
-  differingChecks,
   getStartupDetails,
   groupReasons
 } = await import('../pd-preview-result.tsx');
@@ -48,7 +47,7 @@ test('startup details reflect recipe connectors and Router metadata when provide
   });
 });
 
-test('compatibility messages group affected roles and retain changed scope', () => {
+test('compatibility messages group affected roles', () => {
   const fact = {
     code: 'image_identity_unconfirmed',
     message: 'No platform manifest digest is confirmed.'
@@ -60,16 +59,6 @@ test('compatibility messages group affected roles and retain changed scope', () 
   assert.deepEqual(
     [...selected.values()][0].roles,
     new Set(['prefill', 'decode'])
-  );
-  assert.equal(
-    differingChecks(groupReasons([decode, prefill]), selected).size,
-    0
-  );
-  assert.equal(differingChecks(groupReasons([prefill]), selected).size, 1);
-  assert.equal(
-    differingChecks(groupReasons([{ ...prefill, setting: 'image' }]), selected)
-      .size,
-    1
   );
 });
 
@@ -512,8 +501,17 @@ test('PDPreviewResult Details modal renders collapsible launch_preview for roles
                 }
               }
             },
-            candidates: [],
-            reasons: []
+            candidates: [
+              {
+                router: 'vLLM Router',
+                recipe_revision: 1,
+                status: 'needs_confirmation',
+                role_versions: {},
+                reasons: []
+              }
+            ],
+            reasons: [],
+            related_verifications: []
           } as unknown as PDDeploymentResolution,
           detailsOpen: true,
           onDetailsOpenChange: () => {}
@@ -523,6 +521,10 @@ test('PDPreviewResult Details modal renders collapsible launch_preview for roles
 
     const dialog = dom.window.document.querySelector('[role="dialog"]')!;
     assert.ok(dialog);
+    assert.doesNotMatch(
+      dialog.textContent || '',
+      /preview\.alternatives|preview\.sameChecks|preview\.noRelatedTests/
+    );
     const previewBlocks = dialog.querySelectorAll(
       '[data-launch-command-preview]'
     );

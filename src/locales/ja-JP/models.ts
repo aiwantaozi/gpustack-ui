@@ -20,7 +20,6 @@ export default {
   'models.form.pd.preview.membership.dynamic': '動的に更新',
   'models.form.pd.preview.membership.restart': 'メンバー変更時に再起動',
   'models.form.pd.preview.membership.manual': '手動で更新',
-  'models.form.pd.preview.noRelatedTests': 'この計画の検証記録はありません。',
   'models.form.pd.preview.savedRevisionChanged':
     '新しいデプロイリビジョンが保存されました。エディターを開き直し、内容を確認してから保存してください。',
   'models.form.pd.preview.conductorIncluded': 'あり',
@@ -31,8 +30,6 @@ export default {
   'models.form.pd.preview.launchCommandNote':
     'IP、ポート、モデルパス、およびスケジューリング時に決定される並列度は起動時に自動設定されるため、ここでは省略されます。',
   'models.form.pd.preview.checks': '互換性チェック',
-  'models.form.pd.preview.sameChecks': '選択したプランと同じチェック結果です。',
-  'models.form.pd.preview.alternatives': '他の候補',
   'models.form.pd.preview.checking': '互換性を確認中…',
   'models.form.pd.preview.kvEventsRecipeUnavailable':
     '選択したレシピリビジョンでは、KV イベントルーティングを利用できません。',

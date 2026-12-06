@@ -1,10 +1,10 @@
+import { backendDisplayName } from '@/pages/backends/config/backend-kind';
 import {
   CheckCircleFilled,
   CloseCircleFilled,
   CloseOutlined,
   ExclamationCircleFilled
 } from '@ant-design/icons';
-import { backendDisplayName } from '@/pages/backends/config/backend-kind';
 import { useIntl } from '@umijs/max';
 import { Button, Flex, Modal, Typography } from 'antd';
 import type { ReactNode } from 'react';
@@ -104,21 +104,6 @@ export function groupReasons(reasons: PDResolutionReason[]) {
     }
   }
   return groups;
-}
-
-export function differingChecks(
-  candidate: Map<string, GroupedReason>,
-  selected: Map<string, GroupedReason>
-) {
-  return new Map(
-    Array.from(candidate).filter(([key, { roles }]) => {
-      const selectedRoles = selected.get(key)?.roles;
-      return (
-        roles.size !== selectedRoles?.size ||
-        Array.from(roles).some((role) => !selectedRoles.has(role))
-      );
-    })
-  );
 }
 
 const normalizedRole = (name: string) =>
@@ -361,20 +346,6 @@ export default function PDPreviewResult({
             border: '1px solid var(--ant-color-success-border)',
             background: 'var(--ant-color-success-bg)'
           };
-  const alternatives = candidates
-    .filter((candidate) => candidate !== chosen)
-    .map((candidate) => {
-      const candidateChecks = displayChecks(candidate.reasons);
-      const differences = differingChecks(candidateChecks, checks);
-      return {
-        candidate,
-        differences,
-        sameChecks:
-          checks.size > 0 &&
-          candidateChecks.size === checks.size &&
-          differences.size === 0
-      };
-    });
   const runtimes = roleRuntimes(plan?.roles ?? {});
   const runtimeSummary = new Map<
     string,
@@ -386,11 +357,7 @@ export default function PDPreviewResult({
     else runtimeSummary.set(summaryKey, { names: [name], program });
   }
   const relatedTests = resolution.related_verifications ?? [];
-  const hasDetails =
-    !!plan ||
-    checks.size > 0 ||
-    alternatives.length > 0 ||
-    relatedTests.length > 0;
+  const hasDetails = !!plan || checks.size > 0 || relatedTests.length > 0;
   const revision = plan?.recipe_revision ?? chosen?.recipe_revision;
   const startup = plan && getStartupDetails(plan);
   const unknown = intl.formatMessage({ id: 'common.action.none' });
@@ -628,40 +595,6 @@ export default function PDPreviewResult({
                 ]}
               />
             </Flex>
-          )}
-          {alternatives.length > 0 && (
-            <Flex vertical gap={8}>
-              <Typography.Text strong>{label('alternatives')}</Typography.Text>
-              {alternatives.map(({ candidate, differences, sameChecks }) => (
-                <Flex
-                  key={`${candidate.router}-${candidate.recipe_revision}`}
-                  vertical
-                  gap={4}
-                >
-                  <Typography.Text>
-                    {[
-                      routerLabel(candidate.router),
-                      revisionLabel(candidate.recipe_revision),
-                      label(candidate.status)
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Typography.Text>
-                  {sameChecks ? (
-                    <Typography.Text type="secondary">
-                      {label('sameChecks')}
-                    </Typography.Text>
-                  ) : (
-                    <CheckList reasons={differences} roleLabel={roleLabel} />
-                  )}
-                </Flex>
-              ))}
-            </Flex>
-          )}
-          {plan && relatedTests.length === 0 && (
-            <Typography.Text type="secondary">
-              {label('noRelatedTests')}
-            </Typography.Text>
           )}
           {relatedTests.length > 0 && (
             <Flex vertical gap={8}>

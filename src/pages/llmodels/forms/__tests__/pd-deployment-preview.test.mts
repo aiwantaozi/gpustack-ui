@@ -1068,7 +1068,10 @@ test('the result keeps scoped related tests in details until opened', async (con
     assert.equal(connector?.nextElementSibling?.textContent, 'nixl');
     assert.match(initialDetails.textContent!, /preview\.source\.recipe/);
     assert.match(initialDetails.textContent!, /preview\.membership\.dynamic/);
-    assert.match(initialDetails.textContent!, /preview\.noRelatedTests/);
+    assert.doesNotMatch(
+      initialDetails.textContent!,
+      /preview\.noRelatedTests|preview\.relatedTests/
+    );
 
     await act(async () => form.setFieldValue('backend_version', '0.32.0'));
     await waitForPreview(context);

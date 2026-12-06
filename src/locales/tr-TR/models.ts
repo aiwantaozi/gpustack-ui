@@ -19,7 +19,6 @@ export default {
   'models.form.pd.preview.membership.restart':
     'Üyeler değiştiğinde yeniden başlat',
   'models.form.pd.preview.membership.manual': 'El ile güncelleme',
-  'models.form.pd.preview.noRelatedTests': 'Bu plan için doğrulama kaydı yok.',
   'models.form.pd.preview.savedRevisionChanged':
     'Daha yeni bir dağıtım revizyonu kaydedildi. Kaydetmeden önce düzenleyiciyi yeniden açıp yeni revizyonu inceleyin.',
   'models.form.pd.preview.conductorIncluded': 'Dahil',
@@ -30,8 +29,6 @@ export default {
   'models.form.pd.preview.launchCommandNote':
     'IP adresleri, portlar, model yolu ve zamanlama sırasında belirlenen paralellik başlatmada atanır ve burada gösterilmez.',
   'models.form.pd.preview.checks': 'Uyumluluk kontrolleri',
-  'models.form.pd.preview.sameChecks': 'Kontroller seçili planla aynı.',
-  'models.form.pd.preview.alternatives': 'Diğer adaylar',
   'models.form.pd.preview.checking': 'Uyumluluk kontrol ediliyor…',
   'models.form.pd.preview.kvEventsRecipeUnavailable':
     'Seçilen tarif revizyonu KV Olay Yönlendirmesini desteklemiyor.',

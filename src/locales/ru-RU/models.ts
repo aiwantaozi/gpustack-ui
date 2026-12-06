@@ -21,8 +21,6 @@ export default {
   'models.form.pd.preview.membership.dynamic': 'Динамическое обновление',
   'models.form.pd.preview.membership.restart': 'Перезапуск при смене состава',
   'models.form.pd.preview.membership.manual': 'Ручное обновление',
-  'models.form.pd.preview.noRelatedTests':
-    'Для этого плана нет записей о проверке.',
   'models.form.pd.preview.savedRevisionChanged':
     'Сохранена более новая ревизия развёртывания. Откройте редактор заново и проверьте её перед сохранением.',
   'models.form.pd.preview.conductorIncluded': 'Включён',
@@ -33,9 +31,6 @@ export default {
   'models.form.pd.preview.launchCommandNote':
     'IP-адреса, порты, путь к модели и определяемый планировщиком параллелизм назначаются при запуске и здесь не отображаются.',
   'models.form.pd.preview.checks': 'Проверки совместимости',
-  'models.form.pd.preview.sameChecks':
-    'Результаты проверок совпадают с выбранным планом.',
-  'models.form.pd.preview.alternatives': 'Другие кандидаты',
   'models.form.pd.preview.checking': 'Проверка совместимости…',
   'models.form.pd.preview.kvEventsRecipeUnavailable':
     'В выбранной ревизии пресета маршрутизация по событиям KV недоступна.',

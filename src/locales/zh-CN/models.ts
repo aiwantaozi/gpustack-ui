@@ -17,7 +17,6 @@ export default {
   'models.form.pd.preview.membership.dynamic': '动态更新',
   'models.form.pd.preview.membership.restart': '成员变更时重启',
   'models.form.pd.preview.membership.manual': '手动更新',
-  'models.form.pd.preview.noRelatedTests': '此计划暂无验证记录。',
   'models.form.pd.preview.savedRevisionChanged':
     '部署已有更新的已保存修订。请重新打开编辑页，查看新修订后再保存。',
   'models.form.pd.preview.conductorIncluded': '包含',
@@ -28,8 +27,6 @@ export default {
   'models.form.pd.preview.launchCommandNote':
     'IP、端口、模型路径和调度确定的并行度将在启动时自动补充，预览中不展示。',
   'models.form.pd.preview.checks': '兼容性检查',
-  'models.form.pd.preview.sameChecks': '与当前方案的检查结果相同。',
-  'models.form.pd.preview.alternatives': '其他候选',
   'models.form.pd.preview.checking': '正在检查兼容性…',
   'models.form.pd.preview.kvEventsRecipeUnavailable':
     '所选配方修订未提供 KV 事件选路。',

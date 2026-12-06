@@ -18,8 +18,6 @@ export default {
   'models.form.pd.preview.membership.dynamic': 'Dynamic updates',
   'models.form.pd.preview.membership.restart': 'Restart on membership change',
   'models.form.pd.preview.membership.manual': 'Manual updates',
-  'models.form.pd.preview.noRelatedTests':
-    'No verification records for this plan.',
   'models.form.pd.preview.savedRevisionChanged':
     'A newer deployment revision was saved. Reopen the editor to review it before saving.',
   'models.form.pd.preview.conductorIncluded': 'Included',
@@ -30,8 +28,6 @@ export default {
   'models.form.pd.preview.launchCommandNote':
     'Addresses, ports, model path, and scheduling-dependent parallelism are assigned at launch and omitted here.',
   'models.form.pd.preview.checks': 'Compatibility checks',
-  'models.form.pd.preview.sameChecks': 'Same checks as the selected plan.',
-  'models.form.pd.preview.alternatives': 'Other candidates',
   'models.form.pd.preview.checking': 'Checking compatibility…',
   'models.form.pd.preview.kvEventsRecipeUnavailable':
     'The selected recipe revision does not provide KV Event Routing.',

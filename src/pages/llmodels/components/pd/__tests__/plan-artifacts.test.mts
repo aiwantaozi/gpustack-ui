@@ -34,9 +34,41 @@ test('plan artifact summaries show pinned identities and preserve missing histor
     })
   );
   assert.match(summary, /Stored revision/);
+  assert.match(summary, /Router/);
   assert.match(summary, /registry\.example\/router:0\.1\.17/);
   assert.match(summary, /sha256:67f3/);
   assert.match(summary, /linux\/arm64/);
+  const grid = renderToStaticMarkup(
+    createElement(PDPlanArtifacts, {
+      title: 'Running plan v1',
+      layout: 'grid',
+      plan: {
+        mode: 'vllm-nixl',
+        topology: 'epd',
+        recipe_revision: 2,
+        router: 'vLLM Router',
+        roles: {
+          router: {
+            backend: 'vLLM Router',
+            backend_version: '0.1.17',
+            image_name: 'vllm/vllm-router:v0.1.17',
+            image_source: 'role_catalog',
+            platform: 'linux/amd64'
+          },
+          encoder: {
+            backend: 'vLLM',
+            backend_version: '0.34.0',
+            image_name: 'gpustack/runner:cuda13.0-vllm0.34.0',
+            image_source: 'runner',
+            platform: 'linux/amd64'
+          }
+        }
+      }
+    })
+  );
+  assert.match(grid, /data-pd-plan-layout="grid"/);
+  const gridBody = grid.slice(grid.indexOf('data-pd-plan-layout="grid"'));
+  assert.ok(gridBody.indexOf('Encoder') < gridBody.indexOf('Router'));
   const missing = renderToStaticMarkup(
     createElement(PDPlanArtifacts, { title: 'Stored revision' })
   );

@@ -254,9 +254,10 @@ const ConfigurationTab = ({
           <Col xs={24}>
             <CardWrapper style={{ paddingBlock: 16 }}>
               <SectionTitle>{t('actualRunning')}</SectionTitle>
-              <Flex vertical gap={8}>
+              <Flex vertical gap={12}>
                 {data.pd_running_plan ? (
                   <PDPlanArtifacts
+                    layout="grid"
                     title={intl.formatMessage(
                       {
                         id:
@@ -267,25 +268,50 @@ const ConfigurationTab = ({
                       { revision: revisions?.running_revision }
                     )}
                     plan={data.pd_running_plan}
+                    extra={
+                      revisions?.saved_revision != null &&
+                      revisions.saved_revision !==
+                        revisions.running_revision ? (
+                        <Typography.Text
+                          type="secondary"
+                          style={{ fontSize: 12 }}
+                        >
+                          {intl.formatMessage(
+                            {
+                              id: legacyPlanPending
+                                ? 'models.revisions.pd.pendingPlanRevision'
+                                : 'models.revisions.pd.savedPlanRevision'
+                            },
+                            { revision: revisions.saved_revision }
+                          )}
+                        </Typography.Text>
+                      ) : undefined
+                    }
                   />
                 ) : (
-                  <Typography.Text type="secondary">
-                    {t('pdNoRunningPlan')}
-                  </Typography.Text>
-                )}
-                {revisions?.saved_revision != null &&
-                  revisions.saved_revision !== revisions.running_revision && (
+                  <Flex align="center" justify="space-between" gap={8} wrap>
                     <Typography.Text type="secondary">
-                      {intl.formatMessage(
-                        {
-                          id: legacyPlanPending
-                            ? 'models.revisions.pd.pendingPlanRevision'
-                            : 'models.revisions.pd.savedPlanRevision'
-                        },
-                        { revision: revisions.saved_revision }
-                      )}
+                      {t('pdNoRunningPlan')}
                     </Typography.Text>
-                  )}
+                    {revisions?.saved_revision != null &&
+                      revisions.saved_revision !==
+                        revisions.running_revision && (
+                        <Typography.Text
+                          type="secondary"
+                          style={{ fontSize: 12 }}
+                        >
+                          {intl.formatMessage(
+                            {
+                              id: legacyPlanPending
+                                ? 'models.revisions.pd.pendingPlanRevision'
+                                : 'models.revisions.pd.savedPlanRevision'
+                            },
+                            { revision: revisions.saved_revision }
+                          )}
+                        </Typography.Text>
+                      )}
+                  </Flex>
+                )}
                 {data.pd_legacy_status && (
                   <LegacyPDRegistration
                     key={data.id}

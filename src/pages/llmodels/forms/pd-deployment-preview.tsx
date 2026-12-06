@@ -86,6 +86,61 @@ function hasPreviewInputs({ deployment }: PDDeploymentDraft) {
   );
 }
 
+function pdRecipeEvaluationKey({ deployment, model_id }: PDDeploymentDraft) {
+  const {
+    cluster_id,
+    source,
+    huggingface_repo_id,
+    model_scope_model_id,
+    local_path,
+    disaggregation,
+    backend,
+    backend_version,
+    image_name,
+    run_command,
+    backend_parameters,
+    env,
+    extended_kv_cache,
+    distributed_inference_across_workers,
+    roles
+  } = deployment as Record<string, any>;
+  return pdDraftFingerprint({
+    model_id,
+    deployment: {
+      cluster_id,
+      source,
+      huggingface_repo_id,
+      model_scope_model_id,
+      local_path,
+      disaggregation,
+      backend,
+      backend_version,
+      image_name,
+      run_command,
+      backend_parameters,
+      env,
+      extended_kv_cache,
+      distributed_inference_across_workers,
+      roles: Array.isArray(roles)
+        ? roles.map((role: Record<string, any>) => ({
+            name: role.name,
+            backend: role.backend,
+            backend_version: role.backend_version,
+            image_name: role.image_name,
+            run_command: role.run_command,
+            backend_parameters: role.backend_parameters,
+            env: role.env,
+            extended_kv_cache: role.extended_kv_cache,
+            default_suppressions: role.default_suppressions,
+            worker_selector: role.worker_selector,
+            gpu_selector: role.gpu_selector,
+            gpu_type_selector: role.gpu_type_selector
+          }))
+        : roles
+    } as PDDeploymentDraft['deployment']
+  });
+}
+
 function roleSelection({ deployment, model_id }: PDDeploymentDraft) {
   const {
     roles,
@@ -153,6 +208,7 @@ export interface PDPlanReview {
 
 interface Props {
   buildDraft: () => PDDeploymentDraft;
+  deferInitialPreview?: boolean;
   evaluationContainer?: HTMLElement | null;
   expectedSavedRevision?: number;
   onPlanChange: (plan?: PDResolvedPlan) => void;
@@ -166,6 +222,7 @@ interface Props {
 
 export default function PDDeploymentPreview({
   buildDraft,
+  deferInitialPreview = false,
   evaluationContainer,
   expectedSavedRevision,
   onPlanChange,
@@ -186,7 +243,9 @@ export default function PDDeploymentPreview({
   const draft = buildDraft();
   const intent = draft.deployment.disaggregation;
   const fingerprint = pdDraftFingerprint(draft);
+  const recipeKey = pdRecipeEvaluationKey(draft);
   const selection = roleSelection(draft);
+  const initialRecipeKeyRef = useRef<string>();
   const requestRef = useRef<{
     fingerprint: string;
     controller: AbortController;
@@ -390,6 +449,18 @@ export default function PDDeploymentPreview({
   });
 
   const canPreview = hasPreviewInputs(draft);
+  if (
+    deferInitialPreview &&
+    canPreview &&
+    initialRecipeKeyRef.current === undefined
+  ) {
+    initialRecipeKeyRef.current = recipeKey;
+  }
+  const deferredUntilRecipeChange =
+    deferInitialPreview &&
+    initialRecipeKeyRef.current !== undefined &&
+    recipeKey === initialRecipeKeyRef.current &&
+    result === undefined;
   const currentFailure = failure === fingerprint;
   const resolvedFingerprint = result?.fingerprint;
   useEffect(() => {
@@ -402,6 +473,7 @@ export default function PDDeploymentPreview({
     if (
       !canPreview ||
       available !== true ||
+      deferredUntilRecipeChange ||
       resolvedFingerprint === fingerprint
     ) {
       return;
@@ -412,7 +484,13 @@ export default function PDDeploymentPreview({
       if (!requestRef.current) void previewRef.current();
     }, previewDelay);
     return () => clearTimeout(timer);
-  }, [available, canPreview, fingerprint, resolvedFingerprint]);
+  }, [
+    available,
+    canPreview,
+    deferredUntilRecipeChange,
+    fingerprint,
+    resolvedFingerprint
+  ]);
 
   useImperativeHandle(saveReviewRef, () => ({
     attempted: available === true && canPreview,
@@ -712,7 +790,11 @@ export default function PDDeploymentPreview({
         ? 'epdUnavailable'
         : undefined;
   const showChecking =
-    available === true && canPreview && !currentPreview && !currentFailure;
+    available === true &&
+    canPreview &&
+    !deferredUntilRecipeChange &&
+    !currentPreview &&
+    !currentFailure;
   const showLegacy = available === false;
   const showPreviewCard =
     Boolean(currentPreview) && dismissedPreview !== currentPreview;

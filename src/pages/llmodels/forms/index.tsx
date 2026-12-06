@@ -1328,6 +1328,10 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
                                   ) : (
                                     <PDDeploymentPreview
                                       buildDraft={buildPDDraft}
+                                      deferInitialPreview={
+                                        action === PageAction.EDIT &&
+                                        !adoptedPDRecipe
+                                      }
                                       evaluationContainer={
                                         props.pdEvaluationContainer
                                       }

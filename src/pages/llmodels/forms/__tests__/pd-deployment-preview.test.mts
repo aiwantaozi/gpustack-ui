@@ -191,7 +191,8 @@ test('preview expiry tolerates a partial commit and checks signed-token prefixes
 
 async function mount(
   expectedSavedRevision?: number,
-  evaluationContainer?: HTMLElement | null
+  evaluationContainer?: HTMLElement | null,
+  deferInitialPreview?: boolean
 ) {
   const root = createRoot(container);
   const planUpdate = mock.fn();
@@ -226,6 +227,7 @@ async function mount(
             disaggregation: { mode }
           }
         }),
+        deferInitialPreview,
         evaluationContainer,
         onPlanChange: planUpdate,
         onRouterFamiliesChange: catalogUpdate,
@@ -2035,6 +2037,55 @@ test('KV event switch hides when selected router has no kv_event_routing recipe'
   } finally {
     await unmount();
     recipeItems = undefined;
+    pending.length = 0;
+  }
+});
+
+test('deferInitialPreview skips auto-evaluation on edit open and non-recipe edits until a PD recipe field changes', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { form, unmount } = await mount(undefined, undefined, true);
+  try {
+    await waitForPreview(context, 500);
+    assert.equal(
+      pending.length,
+      0,
+      'opening Edit without changes must not call resolvePDDeployment'
+    );
+    assert.equal(
+      Boolean(container.querySelector('[role="status"]')),
+      false,
+      'opening Edit without changes must not show checking or evaluation card'
+    );
+
+    // Non-recipe edits (description, replicas) must still not trigger auto-evaluation.
+    await act(async () => {
+      form.setFieldValue('description', 'updated note');
+      form.setFieldValue('replicas', 2);
+    });
+    await waitForPreview(context, 500);
+    assert.equal(
+      pending.length,
+      0,
+      'editing non-PD-recipe fields must not trigger resolvePDDeployment'
+    );
+    assert.equal(Boolean(container.querySelector('[role="status"]')), false);
+
+    // Changing a PD-recipe-relevant field (backend_version) triggers evaluation immediately.
+    await act(async () => {
+      form.setFieldValue('backend_version', '0.34.0');
+    });
+    await waitForPreview(context, 300);
+    assert.equal(
+      pending.length,
+      1,
+      'changing a PD-recipe-relevant field must trigger resolvePDDeployment'
+    );
+    await act(async () => {
+      pending[0].resolve(compatible('tok-edit'));
+    });
+    assert.equal(Boolean(container.querySelector('[role="status"]')), true);
+  } finally {
+    await unmount();
     pending.length = 0;
   }
 });

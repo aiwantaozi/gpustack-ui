@@ -374,3 +374,83 @@ test('changing the deployment backend asks before replacing saved settings', asy
     await act(async () => root.unmount());
   }
 });
+
+test('changing the deployment backend in PD edit mode asks before replacing inherited role parameters', async () => {
+  const root = createRoot(document.getElementById('root')!);
+  const formRef = createRef<FormInstance>();
+  const onBackendChange = mock.fn();
+  const initialValues = {
+    backend: 'vLLM',
+    backend_parameters: [],
+    env: {},
+    roles: [
+      {
+        name: 'prefill',
+        replicas: 1,
+        backend: null,
+        backend_parameters: [],
+        overrides: { backend: false }
+      },
+      {
+        name: 'decode',
+        replicas: 1,
+        backend: null,
+        backend_parameters: ['--gpu-memory-utilization=0.5'],
+        overrides: { backend: false }
+      },
+      {
+        name: 'router',
+        replicas: 1,
+        backend: null,
+        backend_parameters: [],
+        overrides: { backend: false }
+      }
+    ]
+  };
+  const Harness = () => {
+    const [form] = Form.useForm();
+    return createElement(
+      Form,
+      { form, ref: formRef, initialValues },
+      createElement(
+        FormContext.Provider,
+        {
+          value: {
+            action: 'edit',
+            backendOptions: [],
+            flatBackendOptions: [],
+            onBackendChange,
+            setImageModePicked: empty
+          } as any
+        },
+        createElement(BackendFields)
+      )
+    );
+  };
+  try {
+    await act(async () => root.render(createElement(Harness)));
+    const form = formRef.current!;
+    await act(async () =>
+      selectChanges.get('models.form.backend')!('SGLang', {})
+    );
+    const dialog = Array.from(document.querySelectorAll('[role="dialog"]')).at(
+      -1
+    )!;
+    assert.match(
+      dialog?.textContent || '',
+      /models\.form\.backendSwitch\.description/
+    );
+    assert.equal(form.getFieldValue('backend'), 'vLLM');
+    assert.equal(onBackendChange.mock.callCount(), 0);
+
+    await act(async () =>
+      dialog
+        .querySelector<HTMLButtonElement>('button.ant-btn-primary')!
+        .click()
+    );
+    assert.equal(form.getFieldValue('backend'), 'SGLang');
+    assert.equal(onBackendChange.mock.callCount(), 1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

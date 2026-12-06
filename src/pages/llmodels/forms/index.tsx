@@ -54,7 +54,10 @@ import { derivesNativeAnthropicApi, generateGPUIds } from '../utils';
 import { getDeploymentFormReplicas } from '../utils/deployment-lifecycle';
 import { SKIP_MODEL_EVALUATION_ENV } from '../utils/model-evaluation';
 import { clearUnsupportedPDCacheServices } from '../utils/pd-cache-services';
-import { pdEngineConfigs } from '../utils/pd-role-backends';
+import {
+  pdEngineConfigs,
+  resetInheritingRolesOnBackendChange
+} from '../utils/pd-role-backends';
 import {
   pdDraftFingerprint,
   requiresPDBinding
@@ -560,6 +563,19 @@ const DataForm: React.FC<DataFormProps> = forwardRef((props, ref) => {
         scalingDisabled: false,
         clearModelKVCache: false
       });
+    } else if (nextDefaults.roles?.length) {
+      const nextRoles = resetInheritingRolesOnBackendChange(
+        nextDefaults.roles,
+        {
+          nextBackend: val,
+          backendOption: option,
+          useVersionedDefaults:
+            routerFamilies !== undefined || Boolean(previewPlan)
+        }
+      );
+      if (nextRoles && nextRoles !== nextDefaults.roles) {
+        form.setFieldValue('roles', nextRoles);
+      }
     }
     // Unmount backend-specific fields before writing the new defaults. With
     // preserve={false}, role fields can restore initialValues during cleanup

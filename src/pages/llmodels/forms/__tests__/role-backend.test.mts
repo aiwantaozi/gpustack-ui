@@ -1387,3 +1387,93 @@ test('legacy router dropdown still shows routerBackendOptions, resolves grouped 
     await act(async () => root.unmount());
   }
 });
+
+test('switching a role back to inherit a different parent backend clears stale backend_parameters and env', async () => {
+  const container = dom.window.document.getElementById('root')!;
+  const root = createRoot(container);
+  const ref = createRef<FormInstance>();
+  const Harness = ({ parentBackend }: { parentBackend: string }) =>
+    createElement(
+      Form,
+      {
+        ref,
+        initialValues: {
+          ...parent,
+          backend: parentBackend,
+          disaggregation: { mode: 'sglang-nixl' },
+          roles: rolesSpecToForm([
+            {
+              name: 'decode',
+              replicas: 1,
+              backend: 'vLLM',
+              backend_parameters: ['--gpu-memory-utilization=0.5'],
+              env: { VLLM_USE_V1: '1' },
+              env_mode: 'replace',
+              default_suppressions: {
+                backend_parameters: ['--kv-transfer-config'],
+                env: []
+              }
+            }
+          ])
+        }
+      },
+      createElement(
+        FormContext.Provider,
+        {
+          value: {
+            flatBackendOptions: backends,
+            backendOptions: [{ label: 'Backends', options: backends }]
+          } as any
+        },
+        createElement(RoleBackend, { index: 0, useVersionedDefaults: true })
+      )
+    );
+
+  try {
+    // Parent is SGLang while decode was explicitly vLLM -> inheriting switches engines and clears params
+    await act(async () =>
+      root.render(createElement(Harness, { key: 'diff', parentBackend: 'SGLang' }))
+    );
+    const selectDiff = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="models.form.backend"]'
+    )!;
+    const inheritOption = Array.from(selectDiff.options).find((option) =>
+      option.textContent?.startsWith('models.form.roles.backend.inherit')
+    )!;
+    await act(async () => {
+      selectDiff.value = inheritOption.value;
+      selectDiff.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    assert.deepEqual(
+      ref.current!.getFieldValue(['roles', 0, 'backend_parameters']),
+      []
+    );
+    assert.deepEqual(ref.current!.getFieldValue(['roles', 0, 'env']), {});
+    assert.equal(ref.current!.getFieldValue(['roles', 0, 'env_mode']), 'merge');
+    assert.equal(
+      ref.current!.getFieldValue(['roles', 0, 'default_suppressions']),
+      undefined
+    );
+
+    // Parent is vLLM and decode was also vLLM -> inheriting keeps the same engine's params
+    await act(async () =>
+      root.render(createElement(Harness, { key: 'same', parentBackend: 'vLLM' }))
+    );
+    const selectSame = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="models.form.backend"]'
+    )!;
+    const inheritSame = Array.from(selectSame.options).find((option) =>
+      option.textContent?.startsWith('models.form.roles.backend.inherit')
+    )!;
+    await act(async () => {
+      selectSame.value = inheritSame.value;
+      selectSame.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    });
+    assert.deepEqual(
+      ref.current!.getFieldValue(['roles', 0, 'backend_parameters']),
+      ['--gpu-memory-utilization=0.5']
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

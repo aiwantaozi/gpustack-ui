@@ -13,13 +13,15 @@ interface RoleBackendProps {
   routerFamilies?: readonly string[];
   resolvedLabel?: string;
   resolvedRouterBackend?: string | null;
+  useVersionedDefaults?: boolean;
 }
 
 const RoleBackend: React.FC<RoleBackendProps> = ({
   index,
   routerFamilies,
   resolvedLabel,
-  resolvedRouterBackend
+  resolvedRouterBackend,
+  useVersionedDefaults
 }) => {
   const intl = useIntl();
   const form = Form.useFormInstance();
@@ -60,6 +62,7 @@ const RoleBackend: React.FC<RoleBackendProps> = ({
         inheritLabel={inheritLabel}
         routerFamilies={routerFamilies}
         resolvedRouterBackend={resolvedRouterBackend}
+        useVersionedDefaults={useVersionedDefaults}
         offerOfficialRouter={
           routerFamilies?.includes(officialVLLMRouter.backend) &&
           ['vllm-nixl', 'vllm-mooncake', 'vllm-ascend-mooncake'].includes(mode)

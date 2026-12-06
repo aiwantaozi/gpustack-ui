@@ -9,8 +9,8 @@ import { PDMode, PDRoleInjection, RoleSpec } from '../../config/types';
 import BackendParametersList from '../backend-parameters-list';
 import ScheduleTypeForm from '../schedule-type';
 import SpeculativeDecode from '../speculative-decode';
-import OverrideSection from './override-section';
 import LaunchCommandPreview from './launch-command-preview';
+import OverrideSection from './override-section';
 import {
   flagLines,
   parameterDefaults,
@@ -202,7 +202,7 @@ const RoleForm: React.FC<RoleFormProps> = ({
         ></InputNumber>
       </Form.Item>
 
-      <RoleBackend index={index} />
+      <RoleBackend index={index} useVersionedDefaults={v2} />
 
       <OverrideSection
         group={OverrideGroupMap.Parameters}

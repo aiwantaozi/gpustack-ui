@@ -805,10 +805,11 @@ for (const input of ['backend', 'cluster', 'vendor']) {
         ref.current.form.getFieldValue(['disaggregation', 'mode']),
         input === 'backend' ? 'sglang-mooncake' : 'vllm-alternate'
       );
-      assert.ok(
+      assert.equal(
         ref.current.form
           .getFieldValue(['roles', 0, 'backend_parameters'])
-          .includes('--custom-prefill kept')
+          .includes('--custom-prefill kept'),
+        input !== 'backend'
       );
     } finally {
       await act(async () => root.unmount());

@@ -13,8 +13,8 @@ import { isOfficialVLLMRouter } from '../../utils/pd-role-backends';
 import { routerCommandSource } from '../../utils/pd-router-command';
 import BackendParametersList from '../backend-parameters-list';
 import { findBackendOption } from '../find-backend-option';
-import OverrideSection from './override-section';
 import LaunchCommandPreview from './launch-command-preview';
+import OverrideSection from './override-section';
 import {
   commandParameterRows,
   flagLines,
@@ -150,6 +150,7 @@ const RouterForm: React.FC<RouterFormProps> = ({
         index={index}
         routerFamilies={routerFamilies}
         resolvedRouterBackend={resolved?.backend}
+        useVersionedDefaults={!legacy}
         resolvedLabel={
           !role?.backend && resolved
             ? [resolved.backend, resolved.backend_version]

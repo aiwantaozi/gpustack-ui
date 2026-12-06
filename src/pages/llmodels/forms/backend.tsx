@@ -38,6 +38,7 @@ import { BackendOption, FormData } from '../config/types';
 import { backendOptionsMap } from '../constants/backend-parameters';
 import useCompareEnvs from '../hooks/use-compare-envs';
 import {
+  hasAffectedRoleBackendSettings,
   isOfficialVLLMRouter,
   officialVLLMRouter
 } from '../utils/pd-role-backends';
@@ -109,6 +110,7 @@ interface BackendFieldsProps {
   routerFamilies?: readonly string[];
   offerOfficialRouter?: boolean;
   resolvedRouterBackend?: string | null;
+  useVersionedDefaults?: boolean;
 }
 
 const BackendFields: React.FC<BackendFieldsProps> = ({
@@ -116,7 +118,8 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
   inheritLabel,
   routerFamilies,
   offerOfficialRouter,
-  resolvedRouterBackend
+  resolvedRouterBackend,
+  useVersionedDefaults
 }) => {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -207,8 +210,8 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
   const familyVersions = sglangRouterVersionOptions(
     sglangFamily?.router_programs ?? [],
     routerFamilies ??
-      (sglangFamily?.router_programs?.map((program) => program.backend_name) ??
-        []),
+      sglangFamily?.router_programs?.map((program) => program.backend_name) ??
+      [],
     usesSGLangFamily && isSGLangRouterProgram(ownBackend)
       ? { backend: ownBackend, version: backendVersion || null }
       : undefined
@@ -272,6 +275,7 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
     // PD engine defaults are applied through the role editors.
     if (
       routerFamilies ||
+      useVersionedDefaults ||
       (!namePrefix && form.getFieldValue('roles')?.length)
     ) {
       return;
@@ -407,6 +411,11 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       const copyDefaults =
         isInherited && value === form.getFieldValue('backend');
       if (inherit || copyDefaults) {
+        const effectiveBackendChanged =
+          inherit &&
+          !isInherited &&
+          Boolean(ownBackend) &&
+          ownBackend !== (isRouterRole ? resolvedRouterBackend : parentBackend);
         OverrideGroupFields[OverrideGroupMap.Backend].forEach((field) => {
           // Router commands come from the role, selected backend or recipe.
           // The deployment command belongs to the inference engines.
@@ -421,6 +430,11 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
         });
         if (namePrefix) {
           form.setFieldValue(path('default_suppressions'), undefined);
+          if (effectiveBackendChanged) {
+            form.setFieldValue(path('backend_parameters'), []);
+            form.setFieldValue(path('env'), {});
+            form.setFieldValue(path('env_mode'), 'merge');
+          }
         }
         notifyValuesChange({});
         return;
@@ -436,18 +450,21 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       // gpu_selector); running it from a role tab would overwrite the model
       // with one role's choice. Do the role-scoped half of the same work here
       // instead: drop the version so it is re-picked for the new engine, and
-      // seed the engine's default parameters. Both belong to override groups
-      // that may still be inheriting — harmless, because a group left on
-      // "same as model" submits null whatever the field holds.
+      // reset engine-specific parameters so stale flags from the previous
+      // engine do not carry over.
       form.setFieldValue(path('backend_version'), null);
       form.setFieldValue(path('image_name'), null);
       form.setFieldValue(path('run_command'), null);
       form.setFieldValue(path('default_suppressions'), undefined);
-      if (!routerFamilies) {
-        form.setFieldValue(
-          path('backend_parameters'),
-          option?.default_backend_param || []
-        );
+      form.setFieldValue(
+        path('backend_parameters'),
+        routerFamilies || useVersionedDefaults
+          ? []
+          : option?.default_backend_param || []
+      );
+      if (routerFamilies || useVersionedDefaults) {
+        form.setFieldValue(path('env'), {});
+        form.setFieldValue(path('env_mode'), 'merge');
       }
       notifyValuesChange({});
       return;
@@ -464,7 +481,8 @@ const BackendFields: React.FC<BackendFieldsProps> = ({
       form.getFieldValue('backend_parameters')?.length ||
       Object.keys(form.getFieldValue('env') || {}).length ||
       form.getFieldValue('image_name') ||
-      form.getFieldValue('run_command')
+      form.getFieldValue('run_command') ||
+      hasAffectedRoleBackendSettings(form.getFieldValue('roles'))
     );
 
   const handleOnBackendChange = (value: string | null, option?: unknown) => {

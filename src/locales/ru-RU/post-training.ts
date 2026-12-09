@@ -822,5 +822,65 @@ export default {
   'postTraining.evaluation.error.invalid_response': 'Некорректный ответ',
   'postTraining.evaluation.latency': 'Задержка {value} мс',
   'postTraining.evaluation.toolTrace': 'Трассировка инструментов',
-  'postTraining.evaluation.toolRound': 'Раунд {round} · {tool}'
+  'postTraining.evaluation.toolRound': 'Раунд {round} · {tool}',
+  'postTraining.dataset.upload.inputFormats':
+    'Файлы JSONL, NDJSON, JSON или CSV размером до {small} проверяются полностью. Более крупные файлы (до {size} на раздел) должны быть в формате JSONL; здесь проверяются первые 20 строк, остальное проверяет сервер.',
+  'postTraining.dataset.upload.fileTooLarge':
+    'Размер каждого файла не должен превышать {size}.',
+  'postTraining.dataset.upload.largeFileFormat':
+    'Файлы больше 1 МиБ должны быть в формате .jsonl или .ndjson, по одной обучающей записи в строке.',
+  'postTraining.dataset.upload.headChecked':
+    'Первые строки ({count}) корректны. Сервер проверит весь файл при загрузке.',
+  'postTraining.dataset.upload.uploading': 'Загрузка…',
+  'postTraining.dataset.upload.processing':
+    'Загрузка завершена. Сервер проверяет строки…',
+  'postTraining.dataset.upload.rejected': 'Сервер отклонил загрузку.',
+  'postTraining.dataset.upload.line': 'Строка {line}',
+  'postTraining.dataset.split.train': 'Обучение',
+  'postTraining.dataset.split.validation': 'Валидация',
+  'postTraining.dataset.split.evaluation': 'Оценка',
+  'postTraining.dataset.version.title': 'Версии',
+  'postTraining.dataset.version.label': 'v{version}',
+  'postTraining.dataset.version.latest': 'Последняя',
+  'postTraining.dataset.version.previewing': 'Просмотр',
+  'postTraining.dataset.version.column': 'Версия',
+  'postTraining.dataset.version.storage': 'Хранилище',
+  'postTraining.dataset.version.storage.inline': 'Встроенное',
+  'postTraining.dataset.version.storage.s3': 'Объектное хранилище',
+  'postTraining.dataset.version.deleted': 'Удалена',
+  'postTraining.dataset.version.splits': 'Разделы',
+  'postTraining.dataset.version.rows':
+    '{count, plural, one {# строка} few {# строки} many {# строк} other {# строки}}',
+  'postTraining.dataset.version.trainRows':
+    '{count, plural, one {# обучающая строка} few {# обучающие строки} many {# обучающих строк} other {# обучающей строки}}',
+  'postTraining.dataset.version.jobs': 'Задания',
+  'postTraining.dataset.version.activeJobs':
+    'Незавершённых заданий или выполняемых оценок, использующих эту версию: {count}',
+  'postTraining.dataset.version.preview': 'Просмотр',
+  'postTraining.dataset.version.delete': 'Удалить версию',
+  'postTraining.dataset.version.type': 'версию набора данных',
+  'postTraining.dataset.version.deleteTips':
+    'Завершённые задания сохранят ссылку на эту версию, но их нельзя будет возобновить.',
+  'postTraining.dataset.version.deleteBlocked':
+    'Эта версия всё ещё используется',
+  'postTraining.dataset.version.deleteFailed': 'Не удалось удалить версию.',
+  'postTraining.dataset.version.loadFailed':
+    'Не удалось загрузить версии набора данных.',
+  'postTraining.dataset.version.inlineHelp':
+    'Наборы данных, сохранённые до появления версий, отображаются как v1 только для чтения.',
+  'postTraining.dataset.version.upload': 'Загрузить новую версию',
+  'postTraining.dataset.version.uploadTitle': 'Новая версия набора {name}',
+  'postTraining.dataset.version.uploadFailed': 'Не удалось загрузить версию.',
+  'postTraining.dataset.version.created': 'Версия v{version} создана.',
+  'postTraining.dataset.delete.type': 'набор данных',
+  'postTraining.dataset.delete.tips':
+    'Будут удалены все версии этого набора данных. Завершённые задания сохранят ссылку, но их нельзя будет возобновить.',
+  'postTraining.dataset.delete.blocked':
+    'Этот набор данных всё ещё используется',
+  'postTraining.dataset.delete.failed': 'Не удалось удалить набор данных.',
+  'postTraining.job.datasetVersion': 'Версия набора данных',
+  'postTraining.job.datasetVersionFailed':
+    'Не удалось загрузить версии. Будет использована последняя готовая версия.',
+  'postTraining.job.copyVersionUnavailable':
+    'Исходная версия набора данных больше недоступна. Выбрана последняя готовая версия.'
 };

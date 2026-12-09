@@ -44,6 +44,7 @@ import TrainingErrorAlert from './components/training-error-alert';
 import TrainingLogs from './components/training-logs';
 import TrainingOptionsSummary from './components/training-options-summary';
 import Trajectories from './components/trajectories';
+import { jobDatasetVersion } from './config/dataset-version';
 import {
   canForceCancel,
   hasTrainingArtifact,
@@ -498,6 +499,13 @@ export default function PostTrainingDetail() {
                                 to={`/models/datasets?dataset=${job.dataset_id}`}
                               >
                                 #{job.dataset_id}
+                                {jobDatasetVersion(job) !== undefined &&
+                                  ` · ${intl.formatMessage(
+                                    {
+                                      id: 'postTraining.dataset.version.label'
+                                    },
+                                    { version: jobDatasetVersion(job) }
+                                  )}`}
                               </Link>
                             )
                           },

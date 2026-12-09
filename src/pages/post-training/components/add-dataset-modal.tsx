@@ -8,6 +8,7 @@ import {
   Select,
   useSubmitLock
 } from '@gpustack/core-ui';
+import { convertFileSize } from '@gpustack/core-ui/utils';
 import { useIntl } from '@umijs/max';
 import {
   Alert,
@@ -20,20 +21,23 @@ import {
   Row,
   Typography
 } from 'antd';
-import type { RcFile } from 'antd/es/upload';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { DatasetFormatError } from '../config/dataset';
+import { useState, type ReactNode } from 'react';
 import {
-  DatasetHubImportError,
   defaultColumnMapping,
   findDatasetSourceOverlap,
   maxDatasetBytes,
-  maxDatasetRows,
-  parseDatasetFile,
-  readDatasetHubSelection,
-  trainingRowsFromFile,
-  type ColumnMapping
+  readDatasetHubSelection
 } from '../config/dataset-import';
+import {
+  buildDatasetUploadForm,
+  datasetUploadIssues,
+  uploadPercent
+} from '../config/dataset-upload';
+import {
+  datasetSplits,
+  splitUploadLimit,
+  usesObjectStorage
+} from '../config/dataset-version';
 import type {
   DatasetHubRepository,
   DatasetHubSelection,
@@ -41,15 +45,25 @@ import type {
   DatasetSource,
   DatasetSourceProvider,
   DatasetSplit,
+  DatasetStorage,
+  DatasetUploadIssue,
   TrainingDataset
 } from '../config/types';
-import { createDataset, fetchDatasetSourceFile } from '../services/requests';
+import useReadDatasetFiles, {
+  splitUploadContent
+} from '../hooks/use-read-dataset-files';
+import {
+  createDataset,
+  fetchDatasetSourceFile,
+  uploadDataset
+} from '../services/requests';
 import DatasetFormatHelp from './dataset-format-help';
 import DatasetSourceBrowser from './dataset-source-browser';
-import DatasetSplitImport, { type ImportedSplit } from './dataset-split-import';
+import DatasetSplitImport from './dataset-split-import';
+import DatasetUploadStatus from './dataset-upload-status';
 import { formErrorMessage } from './form-error';
 
-const splits: DatasetSplit[] = ['rows', 'validation_rows', 'evaluation_rows'];
+const splits = datasetSplits;
 const providerLabels = {
   huggingface: 'Hugging Face',
   modelscope: 'ModelScope'
@@ -63,6 +77,8 @@ interface MainSource {
 
 interface Props {
   provider?: DatasetSourceProvider;
+  /** From `GET /post-training/storage`; inline when omitted. */
+  storage?: DatasetStorage;
   onClose: () => void;
   onCreated: (dataset: TrainingDataset) => void;
 }
@@ -121,6 +137,7 @@ function selectionLabel(selection: DatasetHubSelection) {
 
 export default function AddDatasetModal({
   provider,
+  storage,
   onClose,
   onCreated
 }: Props) {
@@ -134,18 +151,34 @@ export default function AddDatasetModal({
     {}
   );
   const [localOverrides, setLocalOverrides] = useState<SplitMap<boolean>>({});
-  const [files, setFiles] = useState<SplitMap<ImportedSplit>>({});
   const [overrideRole, setOverrideRole] = useState<DatasetSplit>();
   const [error, setError] = useState('');
   const [missingTrainingFile, setMissingTrainingFile] = useState(false);
-  const requests = useRef<SplitMap<AbortController>>({});
+  const [upload, setUpload] = useState<{
+    percent?: number;
+    issues: DatasetUploadIssue[];
+  }>({ issues: [] });
   const { loading, guard, release, run } = useSubmitLock();
-  useEffect(
-    () => () => {
-      for (const request of Object.values(requests.current)) request.abort();
-    },
-    []
-  );
+  // Hub imports keep the JSON rows endpoint; the server writes them as v1.
+  const directUpload = usesObjectStorage(storage) && !provider;
+  const {
+    files,
+    setFiles,
+    update,
+    prepare,
+    beginRead,
+    abortRead,
+    abortAll,
+    loadLocal,
+    formatError
+  } = useReadDatasetFiles({
+    storage: directUpload ? storage : undefined,
+    onChange: (role) => {
+      setError('');
+      setUpload({ issues: [] });
+      if (role === 'rows') setMissingTrainingFile(false);
+    }
+  });
 
   const roleLabel = (role: DatasetSplit) => t(`compact.${role}`);
   const sources: SplitMap<DatasetSource> = {};
@@ -159,114 +192,6 @@ export default function AddDatasetModal({
     !!overlap ||
     splits.some((split) => files[split]?.reading || files[split]?.error);
   const options = main ? choicesFor(main) : [];
-
-  const formatError = (reason: unknown): string => {
-    if (reason instanceof DatasetHubImportError) {
-      const detail =
-        reason.kind === 'partFailed'
-          ? formatError(reason.reason)
-          : t(
-              reason.kind === 'tooManyFiles' ||
-                reason.kind === 'changedRevision'
-                ? `compact.${reason.kind}`
-                : reason.kind
-            );
-      return reason.path ? `${reason.path} · ${detail}` : detail;
-    }
-    if (reason instanceof DatasetFormatError) {
-      const errorName =
-        reason.source === 'evaluation'
-          ? 'badEvaluationRow'
-          : reason.source === 'task'
-            ? 'badTask'
-            : 'badRow';
-      return intl.formatMessage(
-        { id: `postTraining.dataset.${errorName}` },
-        { line: reason.line }
-      );
-    }
-    return formErrorMessage(reason, t('readFailed'));
-  };
-
-  const update = (role: DatasetSplit, view?: ImportedSplit) => {
-    setFiles((previous) => ({ ...previous, [role]: view }));
-    setError('');
-    if (role === 'rows') setMissingTrainingFile(false);
-  };
-
-  const prepare = (
-    role: DatasetSplit,
-    view: ImportedSplit,
-    mapping?: ColumnMapping
-  ) => {
-    const data = view.dataset;
-    if (!data) return;
-    const next = {
-      ...view,
-      mapping,
-      rows: undefined,
-      reading: false,
-      error: undefined
-    };
-    if (mapping && !mapping.prompt) {
-      update(role, { ...next, error: t('import.promptRequired') });
-      return;
-    }
-    try {
-      update(role, {
-        ...next,
-        rows: trainingRowsFromFile(data, role === 'evaluation_rows', mapping)
-      });
-    } catch (reason) {
-      update(role, { ...next, error: formatError(reason) });
-    }
-  };
-
-  const beginRead = (role: DatasetSplit) => {
-    requests.current[role]?.abort();
-    const controller = new AbortController();
-    requests.current[role] = controller;
-    return controller.signal;
-  };
-
-  const loadLocal = async (role: DatasetSplit, localFile?: RcFile) => {
-    const signal = beginRead(role);
-    if (!localFile) {
-      update(role);
-      return;
-    }
-    const view: ImportedSplit = { localFile };
-    update(role, { ...view, reading: true });
-    if (!/\.(?:jsonl|ndjson|json|csv)$/i.test(localFile.name)) {
-      update(role, { ...view, error: t('unsupportedFile') });
-      return;
-    }
-    if (localFile.size > maxDatasetBytes) {
-      update(role, { ...view, error: t('fileTooLarge') });
-      return;
-    }
-    try {
-      const content = await localFile.text();
-      if (signal.aborted) return;
-      const dataset = parseDatasetFile(content, localFile.name);
-      if (!dataset.records.length || dataset.records.length > maxDatasetRows) {
-        return update(role, {
-          ...view,
-          error: t(
-            dataset.records.length
-              ? 'tooManyRows'
-              : dataset.toolUseGame
-                ? 'noLookupTasks'
-                : 'emptyFile'
-          )
-        });
-      }
-      prepare(role, { ...view, dataset }, defaultColumnMapping(dataset));
-    } catch (reason) {
-      if (!signal.aborted)
-        update(role, { ...view, error: formatError(reason) });
-    }
-  };
 
   const assignHub = async (
     role: DatasetSplit,
@@ -294,15 +219,14 @@ export default function AddDatasetModal({
   };
 
   const assignLocal = (role: DatasetSplit) => {
-    requests.current[role]?.abort();
+    abortRead(role);
     setAssignments((previous) => ({ ...previous, [role]: undefined }));
     setLocalOverrides((previous) => ({ ...previous, [role]: true }));
     update(role);
   };
 
   const resetSource = (next: MainSource) => {
-    for (const controller of Object.values(requests.current))
-      controller.abort();
+    abortAll();
     setMain(next);
     setAssignments({});
     setLocalOverrides({});
@@ -462,6 +386,10 @@ export default function AddDatasetModal({
         setMissingTrainingFile(true);
         return;
       }
+      if (directUpload) {
+        await submitUpload(name.trim());
+        return;
+      }
       const input: DatasetInput = {
         name: name.trim(),
         rows: files.rows.rows,
@@ -481,6 +409,27 @@ export default function AddDatasetModal({
         setError(formErrorMessage(reason, t('createFailed')));
       }
     });
+
+  const submitUpload = async (name: string) => {
+    const data = buildDatasetUploadForm({
+      name,
+      splits: Object.fromEntries(
+        splits.map((role) => [role, splitUploadContent(files[role])])
+      ),
+      sources
+    });
+    setUpload({ percent: 0, issues: [] });
+    try {
+      onCreated(
+        await uploadDataset(data, ({ loaded, total }) =>
+          setUpload({ percent: uploadPercent(loaded, total), issues: [] })
+        )
+      );
+    } catch (reason) {
+      setUpload({ issues: datasetUploadIssues(reason) });
+      setError(formErrorMessage(reason, t('createFailed')));
+    }
+  };
 
   const cancel = () => {
     if (!loading) onClose();
@@ -562,7 +511,12 @@ export default function AddDatasetModal({
             {t('catalogLocal')}
           </SectionTitle>
           <Typography.Paragraph type="secondary">
-            {t('inputFormats')}
+            {directUpload
+              ? t('upload.inputFormats', {
+                  small: String(convertFileSize(maxDatasetBytes)),
+                  size: String(convertFileSize(splitUploadLimit(storage)))
+                })
+              : t('inputFormats')}
           </Typography.Paragraph>
         </>
       )}
@@ -633,7 +587,15 @@ export default function AddDatasetModal({
           })}
         />
       )}
-      {error && <Alert type="error" showIcon message={error} />}
+      {directUpload ? (
+        <DatasetUploadStatus
+          percent={upload.percent}
+          error={error}
+          issues={upload.issues}
+        />
+      ) : (
+        error && <Alert type="error" showIcon message={error} />
+      )}
     </Form>
   );
 

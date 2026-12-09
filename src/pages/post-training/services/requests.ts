@@ -1,6 +1,7 @@
 import type { FormData } from '@/pages/llmodels/config/types';
 import { request } from '@umijs/max';
 import { isAxiosError } from 'axios';
+import { normalizeDatasetStorage } from '../config/dataset-version';
 import type {
   CandidateAction,
   CandidateBinding,
@@ -16,6 +17,9 @@ import type {
   DatasetSourceProvider,
   DatasetSplit,
   DatasetStatusFilter,
+  DatasetStorage,
+  DatasetVersion,
+  DatasetVersionSplitName,
   EvaluationOutcome,
   TrainingCandidate,
   TrainingDataset,
@@ -92,6 +96,99 @@ export const fetchDatasetPreview = (
     method: 'GET',
     params: { split, offset, limit },
     signal,
+    skipErrorHandler: true
+  });
+
+/** `{backend, max_bytes}`; inline when the server predates object storage. */
+export async function fetchDatasetStorage(
+  signal?: AbortSignal
+): Promise<DatasetStorage> {
+  return normalizeDatasetStorage(
+    await request<DatasetStorage>(`${api}/storage`, {
+      method: 'GET',
+      signal,
+      skipErrorHandler: true
+    })
+  );
+}
+
+/** Browser upload progress; `total` is absent when the size is unknown. */
+type UploadProgress = (event: { loaded: number; total?: number }) => void;
+
+/** Object storage only: creates a dataset and its v1 from multipart files. */
+export const uploadDataset = (
+  data: globalThis.FormData,
+  onUploadProgress?: UploadProgress,
+  signal?: AbortSignal
+) =>
+  request<TrainingDataset>(`${api}/datasets/upload`, {
+    method: 'POST',
+    data,
+    onUploadProgress,
+    signal,
+    skipErrorHandler: true
+  });
+
+export const uploadDatasetVersion = (
+  id: number,
+  data: globalThis.FormData,
+  onUploadProgress?: UploadProgress,
+  signal?: AbortSignal
+) =>
+  request<DatasetVersion>(`${api}/datasets/${id}/versions`, {
+    method: 'POST',
+    data,
+    onUploadProgress,
+    signal,
+    skipErrorHandler: true
+  });
+
+export const fetchDatasetVersions = (id: number, signal?: AbortSignal) =>
+  request<DatasetVersion[]>(`${api}/datasets/${id}/versions`, {
+    method: 'GET',
+    signal,
+    skipErrorHandler: true
+  });
+
+export const fetchDatasetVersionPreview = (
+  id: number,
+  version: number,
+  split: DatasetVersionSplitName,
+  offset: number,
+  limit: number,
+  signal?: AbortSignal
+) =>
+  request<DatasetPreview>(`${api}/datasets/${id}/versions/${version}/preview`, {
+    method: 'GET',
+    params: { split, offset, limit },
+    signal,
+    skipErrorHandler: true
+  });
+
+export const downloadDatasetVersionSplit = (
+  id: number,
+  version: number,
+  split: DatasetVersionSplitName
+) =>
+  request<Blob>(`${api}/datasets/${id}/versions/${version}/download`, {
+    method: 'GET',
+    params: { split },
+    responseType: 'blob',
+    getResponse: true,
+    skipErrorHandler: true
+  });
+
+/** 409 while an unfinished job or running evaluation still uses it. */
+export const deleteDatasetVersion = (id: number, version: number) =>
+  request(`${api}/datasets/${id}/versions/${version}`, {
+    method: 'DELETE',
+    skipErrorHandler: true
+  });
+
+/** Deletes every version and the dataset; 409 under the same rule. */
+export const deleteDataset = (id: number) =>
+  request(`${api}/datasets/${id}`, {
+    method: 'DELETE',
     skipErrorHandler: true
   });
 

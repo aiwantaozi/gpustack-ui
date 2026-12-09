@@ -107,6 +107,45 @@ export interface TrainingDataset {
   created_at: string;
   archived_at?: string | null;
   sources?: Partial<Record<DatasetSplit, DatasetSource>> | null;
+  /** Null for inline datasets created before versioning. */
+  latest_version_id?: number | null;
+}
+
+/** `GET /post-training/storage`; never carries endpoint, bucket or keys. */
+export type DatasetStorageBackend = 'inline' | 's3';
+export interface DatasetStorage {
+  backend: DatasetStorageBackend;
+  /** Per-split upload limit in bytes; only meaningful for `s3`. */
+  max_bytes: number;
+}
+
+/** Split names used by the versioned dataset endpoints and multipart forms. */
+export type DatasetVersionSplitName = 'train' | 'validation' | 'evaluation';
+export interface DatasetVersionSplit {
+  sha256: string;
+  size_bytes: number;
+  row_count: number;
+}
+export interface DatasetVersion {
+  /** Null for the virtual v1 of an inline dataset. */
+  id: number | null;
+  dataset_id: number;
+  version: number;
+  storage: DatasetStorageBackend;
+  state: 'ready' | 'deleted';
+  splits: Partial<Record<DatasetVersionSplitName, DatasetVersionSplit>>;
+  created_at: string;
+  /** Jobs referencing this version; absent when the server omits it. */
+  job_count?: number | null;
+  /** Unfinished jobs or running evaluations that block deletion. */
+  active_job_count?: number | null;
+}
+
+/** One line-numbered validation error returned by an upload. */
+export interface DatasetUploadIssue {
+  split?: DatasetVersionSplitName | null;
+  line?: number | null;
+  message: string;
 }
 
 interface LegacyLoraTrainingOptions {
@@ -251,6 +290,8 @@ export type TrainingState =
 export interface TrainingJobInput {
   name: string;
   dataset_id: number;
+  /** Omitted: the server uses the latest ready version. */
+  dataset_version_id?: number | null;
   recipe: string;
   model_id?: string;
   model_source?: TrainingModelSource | null;
@@ -282,6 +323,8 @@ export interface TrainingJob extends TrainingJobInput {
     | 'no_vllm_training_worker'
     | null;
   evaluation_row_count?: number | null;
+  /** Version number of dataset_version_id; null on legacy inline jobs. */
+  dataset_version?: number | null;
   model_id: string;
   teacher_model_id: string | null;
   state: TrainingState;

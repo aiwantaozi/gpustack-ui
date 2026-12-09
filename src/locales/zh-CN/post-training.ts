@@ -740,5 +740,58 @@ export default {
   'postTraining.evaluation.error.invalid_response': '无效响应',
   'postTraining.evaluation.latency': '耗时 {value} 毫秒',
   'postTraining.evaluation.toolTrace': '工具轨迹',
-  'postTraining.evaluation.toolRound': '第 {round} 轮 · {tool}'
+  'postTraining.evaluation.toolRound': '第 {round} 轮 · {tool}',
+  'postTraining.dataset.upload.inputFormats':
+    '不超过 {small} 的 JSONL、NDJSON、JSON 或 CSV 文件会完整检查。更大的文件（每个划分最多 {size}）必须是 JSONL；这里只检查前 20 行，其余由服务端校验。',
+  'postTraining.dataset.upload.fileTooLarge': '每个文件不能超过 {size}。',
+  'postTraining.dataset.upload.largeFileFormat':
+    '超过 1 MiB 的文件必须是 .jsonl 或 .ndjson，每行一条训练数据。',
+  'postTraining.dataset.upload.headChecked':
+    '前 {count} 行格式正确，完整文件会在上传时由服务端校验。',
+  'postTraining.dataset.upload.uploading': '正在上传…',
+  'postTraining.dataset.upload.processing': '上传完成，服务端正在校验数据…',
+  'postTraining.dataset.upload.rejected': '服务端拒绝了此次上传。',
+  'postTraining.dataset.upload.line': '第 {line} 行',
+  'postTraining.dataset.split.train': '训练',
+  'postTraining.dataset.split.validation': '验证',
+  'postTraining.dataset.split.evaluation': '评测',
+  'postTraining.dataset.version.title': '版本',
+  'postTraining.dataset.version.label': 'v{version}',
+  'postTraining.dataset.version.latest': '最新',
+  'postTraining.dataset.version.previewing': '预览中',
+  'postTraining.dataset.version.column': '版本',
+  'postTraining.dataset.version.storage': '存储',
+  'postTraining.dataset.version.storage.inline': '内联',
+  'postTraining.dataset.version.storage.s3': '对象存储',
+  'postTraining.dataset.version.deleted': '已删除',
+  'postTraining.dataset.version.splits': '数据划分',
+  'postTraining.dataset.version.rows': '{count} 行',
+  'postTraining.dataset.version.trainRows': '{count} 条训练数据',
+  'postTraining.dataset.version.jobs': '作业',
+  'postTraining.dataset.version.activeJobs':
+    '有 {count} 个未结束的作业或运行中的评测正在使用此版本',
+  'postTraining.dataset.version.preview': '预览',
+  'postTraining.dataset.version.delete': '删除版本',
+  'postTraining.dataset.version.type': '数据集版本',
+  'postTraining.dataset.version.deleteTips':
+    '已结束的作业仍会保留对此版本的引用，但之后无法续训。',
+  'postTraining.dataset.version.deleteBlocked': '此版本仍在使用中',
+  'postTraining.dataset.version.deleteFailed': '无法删除该版本。',
+  'postTraining.dataset.version.loadFailed': '无法加载数据集版本。',
+  'postTraining.dataset.version.inlineHelp':
+    '版本化之前存储的数据集显示为只读的 v1。',
+  'postTraining.dataset.version.upload': '上传新版本',
+  'postTraining.dataset.version.uploadTitle': '为 {name} 上传新版本',
+  'postTraining.dataset.version.uploadFailed': '无法上传该版本。',
+  'postTraining.dataset.version.created': '已创建版本 v{version}。',
+  'postTraining.dataset.delete.type': '数据集',
+  'postTraining.dataset.delete.tips':
+    '将删除该数据集的所有版本。已结束的作业仍保留引用，但之后无法续训。',
+  'postTraining.dataset.delete.blocked': '此数据集仍在使用中',
+  'postTraining.dataset.delete.failed': '无法删除该数据集。',
+  'postTraining.job.datasetVersion': '数据集版本',
+  'postTraining.job.datasetVersionFailed':
+    '无法加载版本列表，将使用最新的可用版本。',
+  'postTraining.job.copyVersionUnavailable':
+    '原作业使用的数据集版本已不可用，已改为选择最新的可用版本。'
 };

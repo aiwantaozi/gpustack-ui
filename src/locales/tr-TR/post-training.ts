@@ -816,5 +816,61 @@ export default {
   'postTraining.evaluation.error.invalid_response': 'Geçersiz yanıt',
   'postTraining.evaluation.latency': 'Gecikme {value} ms',
   'postTraining.evaluation.toolTrace': 'Araç izi',
-  'postTraining.evaluation.toolRound': 'Tur {round} · {tool}'
+  'postTraining.evaluation.toolRound': 'Tur {round} · {tool}',
+  'postTraining.dataset.upload.inputFormats':
+    '{small} boyutuna kadar JSONL, NDJSON, JSON veya CSV dosyaları tamamen denetlenir. Daha büyük dosyalar (bölüm başına en fazla {size}) JSONL olmalıdır; burada ilk 20 satır denetlenir, kalanını sunucu doğrular.',
+  'postTraining.dataset.upload.fileTooLarge':
+    'Her dosya en fazla {size} olabilir.',
+  'postTraining.dataset.upload.largeFileFormat':
+    '1 MiB üzerindeki dosyalar, her satırda bir eğitim kaydı içeren .jsonl veya .ndjson olmalıdır.',
+  'postTraining.dataset.upload.headChecked':
+    'İlk {count} satır geçerli. Dosyanın tamamını yükleme sırasında sunucu doğrular.',
+  'postTraining.dataset.upload.uploading': 'Yükleniyor…',
+  'postTraining.dataset.upload.processing':
+    'Yükleme tamamlandı. Sunucu satırları doğruluyor…',
+  'postTraining.dataset.upload.rejected': 'Sunucu yüklemeyi reddetti.',
+  'postTraining.dataset.upload.line': 'Satır {line}',
+  'postTraining.dataset.split.train': 'Eğitim',
+  'postTraining.dataset.split.validation': 'Doğrulama',
+  'postTraining.dataset.split.evaluation': 'Değerlendirme',
+  'postTraining.dataset.version.title': 'Sürümler',
+  'postTraining.dataset.version.label': 'v{version}',
+  'postTraining.dataset.version.latest': 'En son',
+  'postTraining.dataset.version.previewing': 'Önizleniyor',
+  'postTraining.dataset.version.column': 'Sürüm',
+  'postTraining.dataset.version.storage': 'Depolama',
+  'postTraining.dataset.version.storage.inline': 'Satır içi',
+  'postTraining.dataset.version.storage.s3': 'Nesne depolama',
+  'postTraining.dataset.version.deleted': 'Silindi',
+  'postTraining.dataset.version.splits': 'Bölümler',
+  'postTraining.dataset.version.rows': '{count} satır',
+  'postTraining.dataset.version.trainRows': '{count} eğitim satırı',
+  'postTraining.dataset.version.jobs': 'İşler',
+  'postTraining.dataset.version.activeJobs':
+    'Bu sürümü kullanan tamamlanmamış iş veya çalışan değerlendirme sayısı: {count}',
+  'postTraining.dataset.version.preview': 'Önizle',
+  'postTraining.dataset.version.delete': 'Sürümü sil',
+  'postTraining.dataset.version.type': 'veri kümesi sürümü',
+  'postTraining.dataset.version.deleteTips':
+    'Tamamlanmış işler bu sürüme olan başvurularını korur ancak artık sürdürülemez.',
+  'postTraining.dataset.version.deleteBlocked': 'Bu sürüm hâlâ kullanılıyor',
+  'postTraining.dataset.version.deleteFailed': 'Sürüm silinemedi.',
+  'postTraining.dataset.version.loadFailed':
+    'Veri kümesi sürümleri yüklenemedi.',
+  'postTraining.dataset.version.inlineHelp':
+    'Sürümlemeden önce saklanan veri kümeleri salt okunur v1 olarak görünür.',
+  'postTraining.dataset.version.upload': 'Yeni sürüm yükle',
+  'postTraining.dataset.version.uploadTitle': '{name} için yeni sürüm yükle',
+  'postTraining.dataset.version.uploadFailed': 'Sürüm yüklenemedi.',
+  'postTraining.dataset.version.created': 'v{version} sürümü oluşturuldu.',
+  'postTraining.dataset.delete.type': 'veri kümesi',
+  'postTraining.dataset.delete.tips':
+    'Bu veri kümesinin tüm sürümleri silinir. Tamamlanmış işler başvurularını korur ancak artık sürdürülemez.',
+  'postTraining.dataset.delete.blocked': 'Bu veri kümesi hâlâ kullanılıyor',
+  'postTraining.dataset.delete.failed': 'Veri kümesi silinemedi.',
+  'postTraining.job.datasetVersion': 'Veri kümesi sürümü',
+  'postTraining.job.datasetVersionFailed':
+    'Sürümler yüklenemedi. En son hazır sürüm kullanılacak.',
+  'postTraining.job.copyVersionUnavailable':
+    'Özgün veri kümesi sürümü artık kullanılamıyor. En son hazır sürüm seçildi.'
 };

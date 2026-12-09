@@ -19,6 +19,8 @@ interface Props {
   dataset: DatasetFile;
   mapping?: ColumnMapping;
   rows?: TrainingRow[];
+  /** False for files uploaded unparsed, whose columns cannot be remapped. */
+  mappable?: boolean;
   disabled?: boolean;
   onMappingChange: (mapping?: ColumnMapping) => void;
 }
@@ -33,6 +35,7 @@ export default function DatasetImportPreview({
   dataset,
   mapping,
   rows,
+  mappable = true,
   disabled,
   onMappingChange
 }: Props) {
@@ -50,7 +53,7 @@ export default function DatasetImportPreview({
   const sample = mapped ? JSON.stringify(mapped, null, 2) : '';
   return (
     <Flex vertical gap="small">
-      {!dataset.toolUseGame && (
+      {mappable && !dataset.toolUseGame && (
         <Flex align="center" gap="small">
           <Switch
             aria-label={t('mapColumns')}

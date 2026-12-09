@@ -17,20 +17,34 @@ import {
   Typography
 } from 'antd';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  datasetVersionList,
+  latestReadyVersion,
+  datasetSplits as splits,
+  usesObjectStorage,
+  versionSplitNames,
+  versionSplitRows
+} from '../config/dataset-version';
 import type {
   DatasetSource,
   DatasetSplit,
+  DatasetStorage,
+  DatasetVersion,
   DatasetPreview as Preview,
   TrainingDataset,
   TrainingRow
 } from '../config/types';
 import {
   downloadDatasetSplit,
-  fetchDatasetPreview
+  downloadDatasetVersionSplit,
+  fetchDatasetPreview,
+  fetchDatasetVersionPreview,
+  fetchDatasetVersions
 } from '../services/requests';
+import AddDatasetVersionModal from './add-dataset-version-modal';
+import DatasetVersions from './dataset-versions';
 
 const pageSize = 10;
-const splits: DatasetSplit[] = ['rows', 'validation_rows', 'evaluation_rows'];
 const providers = {
   huggingface: 'Hugging Face',
   modelscope: 'ModelScope'
@@ -42,7 +56,49 @@ interface Sample {
   row: TrainingRow;
 }
 
+interface Versions {
+  list?: DatasetVersion[];
+  latest?: DatasetVersion;
+  loading: boolean;
+  failed?: boolean;
+}
+
+/** Inline versions read the legacy endpoints; object storage the versioned ones. */
+function previewVersion(
+  datasetId: number,
+  version: DatasetVersion,
+  split: DatasetSplit,
+  page: number,
+  signal: AbortSignal
+) {
+  const offset = (page - 1) * pageSize;
+  return version.storage === 'inline'
+    ? fetchDatasetPreview(datasetId, split, offset, pageSize, signal)
+    : fetchDatasetVersionPreview(
+        datasetId,
+        version.version,
+        versionSplitNames[split],
+        offset,
+        pageSize,
+        signal
+      );
+}
+
+const downloadVersion = (
+  datasetId: number,
+  version: DatasetVersion,
+  split: DatasetSplit
+) =>
+  version.storage === 'inline'
+    ? downloadDatasetSplit(datasetId, split)
+    : downloadDatasetVersionSplit(
+        datasetId,
+        version.version,
+        versionSplitNames[split]
+      );
+
 interface View {
+  version?: DatasetVersion;
   split: DatasetSplit;
   page: number;
   preview?: Preview;
@@ -201,55 +257,97 @@ function SourceDetails({ source }: { source: DatasetSource | null }) {
 
 export default function DatasetPreview({
   dataset,
-  onClose
+  storage,
+  onClose,
+  onChanged
 }: {
   dataset: TrainingDataset;
+  storage?: DatasetStorage;
   onClose: () => void;
+  /** Versions were added or deleted; the catalog row may be stale. */
+  onChanged?: () => void;
 }) {
   const intl = useIntl();
   const { message } = App.useApp();
   const t = (key: string) =>
     intl.formatMessage({ id: `postTraining.dataset.preview.${key}` });
+  const [versions, setVersions] = useState<Versions>({ loading: true });
   const [view, setView] = useState<View>({
     split: 'rows',
     page: 1,
     loading: true
   });
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [downloading, setDownloading] = useState<DatasetSplit>();
   const [selected, setSelected] = useState<Sample>();
   const content = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController>();
+  const versionRequest = useRef<AbortController>();
   const returnTo = useRef<{ number: number; scrollTop: number }>();
-  const counts: Record<DatasetSplit, number> = {
-    rows: dataset.row_count,
-    validation_rows: dataset.validation_row_count,
-    evaluation_rows: dataset.evaluation_row_count
-  };
 
-  const load = async (split: DatasetSplit, page: number) => {
+  const load = async (
+    version: DatasetVersion,
+    split: DatasetSplit,
+    page: number
+  ) => {
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
     returnTo.current = undefined;
     setSelected(undefined);
-    setView({ split, page, loading: true });
+    setView({ version, split, page, loading: true });
     try {
-      const preview = await fetchDatasetPreview(
+      const preview = await previewVersion(
         dataset.id,
+        version,
         split,
-        (page - 1) * pageSize,
-        pageSize,
+        page,
         controller.signal
       );
-      if (!controller.signal.aborted) setView({ split, page, preview });
+      if (!controller.signal.aborted)
+        setView({ version, split, page, preview });
     } catch {
-      if (!controller.signal.aborted) setView({ split, page, failed: true });
+      if (!controller.signal.aborted)
+        setView({ version, split, page, failed: true });
     }
   };
 
+  /** Loads the versions, then previews `preferred` or the latest ready one. */
+  const loadVersions = async (preferred?: number) => {
+    versionRequest.current?.abort();
+    const controller = new AbortController();
+    versionRequest.current = controller;
+    setVersions((previous) => ({ ...previous, loading: true, failed: false }));
+    let list: DatasetVersion[];
+    let failed = false;
+    try {
+      list = datasetVersionList(
+        await fetchDatasetVersions(dataset.id, controller.signal),
+        dataset
+      );
+    } catch {
+      if (controller.signal.aborted) return;
+      // Older servers have no versions endpoint: read the dataset as v1.
+      list = datasetVersionList(undefined, dataset);
+      failed = usesObjectStorage(storage);
+    }
+    if (controller.signal.aborted) return;
+    const latest = latestReadyVersion(list, dataset.latest_version_id);
+    setVersions({ list, latest, loading: false, failed });
+    const target =
+      list.find(
+        ({ version, state }) => version === preferred && state === 'ready'
+      ) ?? latest;
+    if (target) void load(target, 'rows', 1);
+    else setView({ split: 'rows', page: 1 });
+  };
+
   useEffect(() => {
-    void load('rows', 1);
-    return () => active.current?.abort();
+    void loadVersions();
+    return () => {
+      active.current?.abort();
+      versionRequest.current?.abort();
+    };
   }, [dataset.id]);
 
   useLayoutEffect(() => {
@@ -277,20 +375,38 @@ export default function DatasetPreview({
     setSelected(sample);
   };
 
-  const { split, page, preview, loading, failed } = view;
+  const { version, split, page, preview, loading, failed } = view;
+  const counts: Record<DatasetSplit, number> = {
+    rows: versionSplitRows(version, 'rows'),
+    validation_rows: versionSplitRows(version, 'validation_rows'),
+    evaluation_rows: versionSplitRows(version, 'evaluation_rows')
+  };
   const download = async () => {
+    if (!version) return;
     setDownloading(split);
     try {
-      const { data, headers } = await downloadDatasetSplit(dataset.id, split);
+      const { data, headers } = await downloadVersion(
+        dataset.id,
+        version,
+        split
+      );
       const filename = filenameFromDisposition(headers['content-disposition']);
-      downloadFile(data, filename || `dataset-${dataset.id}-${split}.jsonl`);
+      downloadFile(
+        data,
+        filename ||
+          `dataset-${dataset.id}-v${version.version}-${versionSplitNames[split]}.jsonl`
+      );
     } catch {
       void message.error(t('downloadFailed'));
     } finally {
       setDownloading(undefined);
     }
   };
-  const source = preview ? preview.source : (dataset.sources?.[split] ?? null);
+  const source = preview
+    ? preview.source
+    : version?.storage === 'inline'
+      ? (dataset.sources?.[split] ?? null)
+      : null;
   const samples: Sample[] = (preview?.rows ?? []).map((row, index) => ({
     number: (page - 1) * pageSize + index + 1,
     row
@@ -329,157 +445,196 @@ export default function DatasetPreview({
       }}
       destroyOnHidden
     >
-      <Tabs
-        activeKey={split}
-        onChange={(key) => void load(key as DatasetSplit, 1)}
-        tabBarExtraContent={
-          (preview?.total ?? counts[split]) > 0 && (
-            <Button
-              icon={<DownloadOutlined />}
-              loading={downloading === split}
-              disabled={!!downloading}
-              onClick={() => void download()}
-            >
-              {t('download')}
-            </Button>
-          )
-        }
-        items={splits.map((key) => ({
-          key,
-          label: intl.formatMessage(
-            { id: 'postTraining.dataset.preview.tab' },
-            {
-              split: t(key),
-              count: intl.formatNumber(
-                key === split ? (preview?.total ?? counts[key]) : counts[key]
-              )
-            }
-          ),
-          children: key === split && (
-            <Flex ref={content} vertical gap="middle">
-              {selected ? (
-                <>
-                  <Flex align="center" gap="small" wrap>
-                    <Button
-                      data-dataset-back
-                      icon={<ArrowLeftOutlined />}
-                      onClick={() => setSelected(undefined)}
-                    >
-                      {intl.formatMessage({ id: 'common.button.back' })}
-                    </Button>
-                    <Typography.Text strong>
-                      {rowLabel(selected.number)}
-                    </Typography.Text>
-                    {selected.row.critical && (
-                      <ThemeTag>
-                        {intl.formatMessage({
-                          id: 'postTraining.evaluation.critical'
-                        })}
-                      </ThemeTag>
-                    )}
-                  </Flex>
-                  <SampleDetails row={selected.row} />
-                </>
-              ) : (
-                <>
-                  {(source || (preview?.total ?? counts[split]) > 0) && (
-                    <SourceDetails source={source} />
-                  )}
-                  {loading ? (
-                    <Skeleton active />
-                  ) : failed ? (
-                    <Alert
-                      type="error"
-                      showIcon
-                      message={t('failed')}
-                      action={
-                        <Button
-                          size="small"
-                          onClick={() => void load(split, page)}
-                        >
-                          {intl.formatMessage({ id: 'common.button.retry' })}
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <>
-                      <Table
-                        rowKey="number"
-                        dataSource={samples}
-                        loading={!!loading}
-                        loadend={!loading}
-                        scroll={{ x: true }}
-                        empty={
-                          <Empty
-                            image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description={t('empty')}
-                          />
-                        }
-                        columns={[
-                          {
-                            title: t('row'),
-                            dataIndex: 'number',
-                            minWidth: 72,
-                            span: 1,
-                            render: (_, sample: Sample) => (
-                              <Button
-                                type="link"
-                                size="small"
-                                data-dataset-sample={sample.number}
-                                aria-label={rowLabel(sample.number)}
-                                onClick={() => openSample(sample)}
-                              >
-                                #{intl.formatNumber(sample.number)}
-                              </Button>
-                            )
-                          },
-                          {
-                            title: t('prompt'),
-                            dataIndex: 'prompt',
-                            minWidth: 160,
-                            span: 3,
-                            render: (_, { row }: Sample) =>
-                              summary(
-                                row.messages.findLast(
-                                  ({ role }) => role === 'user'
-                                )?.content
-                              )
-                          },
-                          {
-                            title: t('response'),
-                            dataIndex: 'response',
-                            minWidth: 160,
-                            span: 3,
-                            render: (_, { row }: Sample) =>
-                              summary(
-                                row.answer ??
-                                  row.chosen ??
-                                  row.messages.findLast(
-                                    ({ role }) => role === 'assistant'
-                                  )?.content
-                              )
-                          }
-                        ]}
-                      />
-                      <Flex justify="end">
-                        <Pagination
-                          current={page}
-                          total={preview?.total ?? counts[split]}
-                          pageSize={pageSize}
-                          showSizeChanger={false}
-                          disabled={loading}
-                          hideOnSinglePage
-                          onChange={(next) => void load(split, next)}
-                        />
-                      </Flex>
-                    </>
-                  )}
-                </>
-              )}
-            </Flex>
-          )
-        }))}
+      <DatasetVersions
+        dataset={dataset}
+        versions={versions.list}
+        latest={versions.latest}
+        selected={version}
+        loading={versions.loading}
+        failed={!!versions.failed}
+        canUpload={usesObjectStorage(storage) && !dataset.archived_at}
+        onRetry={() => void loadVersions(version?.version)}
+        onSelect={(next) => void load(next, 'rows', 1)}
+        onUpload={() => setUploadOpen(true)}
+        onDeleted={(deleted) => {
+          void loadVersions(
+            deleted.version === version?.version ? undefined : version?.version
+          );
+          onChanged?.();
+        }}
       />
+      {version && (
+        <Tabs
+          className="m-t-16"
+          activeKey={split}
+          onChange={(key) => void load(version, key as DatasetSplit, 1)}
+          tabBarExtraContent={
+            (preview?.total ?? counts[split]) > 0 && (
+              <Button
+                icon={<DownloadOutlined />}
+                loading={downloading === split}
+                disabled={!!downloading}
+                onClick={() => void download()}
+              >
+                {t('download')}
+              </Button>
+            )
+          }
+          items={splits.map((key) => ({
+            key,
+            label: intl.formatMessage(
+              { id: 'postTraining.dataset.preview.tab' },
+              {
+                split: t(key),
+                count: intl.formatNumber(
+                  key === split ? (preview?.total ?? counts[key]) : counts[key]
+                )
+              }
+            ),
+            children: key === split && (
+              <Flex ref={content} vertical gap="middle">
+                {selected ? (
+                  <>
+                    <Flex align="center" gap="small" wrap>
+                      <Button
+                        data-dataset-back
+                        icon={<ArrowLeftOutlined />}
+                        onClick={() => setSelected(undefined)}
+                      >
+                        {intl.formatMessage({ id: 'common.button.back' })}
+                      </Button>
+                      <Typography.Text strong>
+                        {rowLabel(selected.number)}
+                      </Typography.Text>
+                      {selected.row.critical && (
+                        <ThemeTag>
+                          {intl.formatMessage({
+                            id: 'postTraining.evaluation.critical'
+                          })}
+                        </ThemeTag>
+                      )}
+                    </Flex>
+                    <SampleDetails row={selected.row} />
+                  </>
+                ) : (
+                  <>
+                    {(source || (preview?.total ?? counts[split]) > 0) && (
+                      <SourceDetails source={source} />
+                    )}
+                    {loading ? (
+                      <Skeleton active />
+                    ) : failed ? (
+                      <Alert
+                        type="error"
+                        showIcon
+                        message={t('failed')}
+                        action={
+                          <Button
+                            size="small"
+                            onClick={() => void load(version, split, page)}
+                          >
+                            {intl.formatMessage({ id: 'common.button.retry' })}
+                          </Button>
+                        }
+                      />
+                    ) : (
+                      <>
+                        <Table
+                          rowKey="number"
+                          dataSource={samples}
+                          loading={!!loading}
+                          loadend={!loading}
+                          scroll={{ x: true }}
+                          empty={
+                            <Empty
+                              image={Empty.PRESENTED_IMAGE_SIMPLE}
+                              description={t('empty')}
+                            />
+                          }
+                          columns={[
+                            {
+                              title: t('row'),
+                              dataIndex: 'number',
+                              minWidth: 72,
+                              span: 1,
+                              render: (_, sample: Sample) => (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  data-dataset-sample={sample.number}
+                                  aria-label={rowLabel(sample.number)}
+                                  onClick={() => openSample(sample)}
+                                >
+                                  #{intl.formatNumber(sample.number)}
+                                </Button>
+                              )
+                            },
+                            {
+                              title: t('prompt'),
+                              dataIndex: 'prompt',
+                              minWidth: 160,
+                              span: 3,
+                              render: (_, { row }: Sample) =>
+                                summary(
+                                  row.messages.findLast(
+                                    ({ role }) => role === 'user'
+                                  )?.content
+                                )
+                            },
+                            {
+                              title: t('response'),
+                              dataIndex: 'response',
+                              minWidth: 160,
+                              span: 3,
+                              render: (_, { row }: Sample) =>
+                                summary(
+                                  row.answer ??
+                                    row.chosen ??
+                                    row.messages.findLast(
+                                      ({ role }) => role === 'assistant'
+                                    )?.content
+                                )
+                            }
+                          ]}
+                        />
+                        <Flex justify="end">
+                          <Pagination
+                            current={page}
+                            total={preview?.total ?? counts[split]}
+                            pageSize={pageSize}
+                            showSizeChanger={false}
+                            disabled={loading}
+                            hideOnSinglePage
+                            onChange={(next) => void load(version, split, next)}
+                          />
+                        </Flex>
+                      </>
+                    )}
+                  </>
+                )}
+              </Flex>
+            )
+          }))}
+        />
+      )}
+      {uploadOpen && storage && (
+        <AddDatasetVersionModal
+          dataset={dataset}
+          storage={storage}
+          onClose={() => setUploadOpen(false)}
+          onCreated={(created) => {
+            setUploadOpen(false);
+            void message.success(
+              intl.formatMessage(
+                { id: 'postTraining.dataset.version.created' },
+                { version: created.version }
+              )
+            );
+            void loadVersions(created.version);
+            onChanged?.();
+          }}
+        />
+      )}
     </GSDrawer>
   );
 }

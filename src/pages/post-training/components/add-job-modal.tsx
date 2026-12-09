@@ -12,7 +12,15 @@ import { useIntl } from '@umijs/max';
 import { useRequest } from 'ahooks';
 import { Alert, Button, Collapse, Form, Input, InputNumber } from 'antd';
 import { isAxiosError } from 'axios';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  datasetVersionList,
+  datasetVersionPayload,
+  initialJobVersion,
+  latestReadyVersion,
+  readyVersions,
+  versionSplitRows
+} from '../config/dataset-version';
 import {
   configuredModelSelections,
   copiedJobModelSelections,
@@ -39,12 +47,13 @@ import {
   type TrainingFormValues
 } from '../config/training-options';
 import type {
+  DatasetVersion,
   TrainingDataset,
   TrainingJob,
   TrainingJobInput,
   TrainingRecipe
 } from '../config/types';
-import { createJob } from '../services/requests';
+import { createJob, fetchDatasetVersions } from '../services/requests';
 import { fetchTokenizerPreviewCapabilities } from '../services/tokenizer-preview';
 import { formErrorMessage } from './form-error';
 import TokenizerPreviewPanel from './tokenizer-preview';
@@ -99,6 +108,7 @@ interface Props {
 
 type JobForm = Omit<
   TrainingJobInput,
+  | 'dataset_version_id'
   | 'model_id'
   | 'model_source'
   | 'teacher_model_id'
@@ -110,7 +120,19 @@ type JobForm = Omit<
   TrainingFormValues & {
     baseModel?: TrainingModelSelection;
     teacherModel?: TrainingModelSelection;
+    /** Version number; mapped to `dataset_version_id` on submit. */
+    dataset_version?: number;
   };
+
+interface VersionOptions {
+  datasetId?: number;
+  list?: DatasetVersion[];
+  latest?: DatasetVersion;
+  loading: boolean;
+  failed?: boolean;
+  /** The copied job's version is no longer ready. */
+  unavailable?: boolean;
+}
 
 const isAdvancedOption = (recipe: string | undefined, key: unknown) =>
   advancedSections.some((section) =>
@@ -144,6 +166,10 @@ export default function AddJobModal({
       (sourceJob?.gpu_count ?? 1) > 1 ||
       oomRetryLimit(sourceJob) !== defaultOomRetryLimit
   );
+  const [versions, setVersions] = useState<VersionOptions>({
+    loading: false
+  });
+  const versionSession = useRef(0);
   const { loading, guard, release, run } = useSubmitLock();
   const {
     data: trainingClusters,
@@ -216,6 +242,67 @@ export default function AddJobModal({
     }
   };
 
+  /** Loads a dataset's versions and selects the copied or latest ready one. */
+  const loadVersions = async (id?: number, preferredId?: number | null) => {
+    const session = ++versionSession.current;
+    form.setFields([{ name: 'dataset_version', value: undefined, errors: [] }]);
+    const dataset = datasets.find((item) => item.id === id);
+    if (!dataset) {
+      setVersions({ loading: false });
+      return;
+    }
+    setVersions({ datasetId: dataset.id, loading: true });
+    try {
+      const list = datasetVersionList(
+        await fetchDatasetVersions(dataset.id),
+        dataset
+      );
+      if (versionSession.current !== session) return;
+      const { version, unavailable } = initialJobVersion(
+        list,
+        dataset.latest_version_id,
+        preferredId
+      );
+      setVersions({
+        datasetId: dataset.id,
+        list,
+        latest: latestReadyVersion(list, dataset.latest_version_id),
+        loading: false,
+        unavailable
+      });
+      form.setFieldValue('dataset_version', version?.version);
+    } catch {
+      if (versionSession.current !== session) return;
+      // The server picks the latest ready version when none is sent.
+      setVersions({ datasetId: dataset.id, loading: false, failed: true });
+    }
+  };
+
+  useEffect(() => {
+    if (initialDataset !== undefined)
+      void loadVersions(initialDataset, sourceJob?.dataset_version_id);
+  }, []);
+
+  const versionOptions = readyVersions(versions.list ?? []).map((version) => ({
+    value: version.version,
+    label: [
+      intl.formatMessage(
+        { id: 'postTraining.dataset.version.label' },
+        { version: version.version }
+      ),
+      ...(version.version === versions.latest?.version
+        ? [t('dataset.version.latest')]
+        : []),
+      intl.formatMessage(
+        { id: 'postTraining.dataset.version.trainRows' },
+        { count: versionSplitRows(version, 'rows') }
+      ),
+      ...(version.storage === 'inline'
+        ? [t('dataset.version.storage.inline')]
+        : [])
+    ].join(' · ')
+  }));
+
   const submit = (data: JobForm) =>
     run(async () => {
       setError('');
@@ -229,8 +316,14 @@ export default function AddJobModal({
           max_steps,
           num_train_epochs,
           training_options,
+          dataset_version,
           ...jobInput
         } = data;
+        const version = versions.list?.find(
+          (item) =>
+            item.version === dataset_version &&
+            versions.datasetId === jobInput.dataset_id
+        );
         onCreated(
           await createJob({
             ...jobInput,
@@ -243,6 +336,7 @@ export default function AddJobModal({
               training_options
             }),
             name: data.name.trim(),
+            ...datasetVersionPayload(version),
             ...(min_gpu_memory_gib == null ? {} : { min_gpu_memory_gib })
           })
         );
@@ -454,8 +548,48 @@ export default function AddJobModal({
               value: id,
               label: `${name} (#${id})`
             }))}
+            onChange={(id: number) => void loadVersions(id)}
           />
         </Form.Item>
+        {versions.datasetId !== undefined && (
+          <Form.Item
+            name="dataset_version"
+            label={t('job.datasetVersion')}
+            extra={
+              versions.failed ? (
+                <>
+                  {t('job.datasetVersionFailed')}{' '}
+                  <Button
+                    type="link"
+                    size="small"
+                    style={{ paddingInline: 0 }}
+                    onClick={() => void loadVersions(versions.datasetId)}
+                  >
+                    {intl.formatMessage({ id: 'common.button.retry' })}
+                  </Button>
+                </>
+              ) : undefined
+            }
+            rules={[{ required: !versions.failed }]}
+          >
+            <BaseSelect
+              loading={versions.loading}
+              disabled={versions.loading || versions.failed}
+              placeholder={
+                versions.failed ? t('dataset.version.latest') : undefined
+              }
+              options={versionOptions}
+            />
+          </Form.Item>
+        )}
+        {versions.unavailable && (
+          <Alert
+            className="m-b-16"
+            type="warning"
+            showIcon
+            message={t('job.copyVersionUnavailable')}
+          />
+        )}
         <Form.Item
           name="gpu_count"
           label={t('job.gpuCount')}

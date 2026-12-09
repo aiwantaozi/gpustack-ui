@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons';
 import {
   AutoTooltip,
+  DeleteModal,
   DropdownActions,
   DropdownButtons,
   icons,
@@ -36,6 +37,11 @@ import { formErrorMessage } from './components/form-error';
 import JobActions from './components/job-actions';
 import JobStatus from './components/job-status';
 import {
+  datasetDeleteError,
+  escapeHtml,
+  inlineStorage
+} from './config/dataset-version';
+import {
   trainingJobEvaluationPath,
   trainingJobPath,
   type JobAction,
@@ -45,13 +51,16 @@ import type {
   DatasetSourceProvider,
   DatasetSplit,
   DatasetStatusFilter,
+  DatasetStorage,
   TrainingDataset,
   TrainingJob,
   TrainingRecipe
 } from './config/types';
 import {
   changeJob,
+  deleteDataset,
   fetchDatasets,
+  fetchDatasetStorage,
   fetchJobs,
   fetchRecipes
 } from './services/requests';
@@ -64,6 +73,8 @@ type Catalog = {
   datasets?: TrainingDataset[];
   recipesFailed?: boolean;
   datasetsFailed?: boolean;
+  /** Dataset storage backend; only loaded on the datasets page. */
+  storage?: DatasetStorage;
 };
 type Editor =
   | { type: 'dataset'; provider?: DatasetSourceProvider }
@@ -132,6 +143,7 @@ function TrainingCatalog({
     initialQuery ? 'all' : 'active'
   );
   const [editor, setEditor] = useState<Editor>();
+  const deleteRef = useRef<any>(null);
   const jobSearch = useDebounce(query.trim(), { wait: 250 });
   const jobKey = JSON.stringify([jobOffset, jobSearch]);
   const activePage =
@@ -155,6 +167,22 @@ function TrainingCatalog({
           setCatalog((previous) => ({ ...previous, recipesFailed: true }));
       }
     );
+    if (isDatasets) {
+      void fetchDatasetStorage(controller.signal).then(
+        (storage) => {
+          if (!controller.signal.aborted)
+            setCatalog((previous) => ({ ...previous, storage }));
+        },
+        () => {
+          // Without the endpoint the server stores datasets inline.
+          if (!controller.signal.aborted)
+            setCatalog((previous) => ({
+              ...previous,
+              storage: inlineStorage
+            }));
+        }
+      );
+    }
     void fetchDatasets(controller.signal, isDatasets ? 'all' : 'active').then(
       (datasets) => {
         if (!controller.signal.aborted)
@@ -316,6 +344,37 @@ function TrainingCatalog({
     }
   };
 
+  const confirmDatasetDelete = (dataset: TrainingDataset) => {
+    deleteRef.current?.show({
+      content: 'postTraining.dataset.delete.type',
+      operation: 'common.delete.single.confirm',
+      name: escapeHtml(dataset.name),
+      tips: t('dataset.delete.tips'),
+      async onOk() {
+        try {
+          await deleteDataset(dataset.id);
+        } catch (reason) {
+          const { conflict, message: text } = datasetDeleteError(
+            reason,
+            t('dataset.delete.failed')
+          );
+          if (conflict) {
+            modal.error({ title: t('dataset.delete.blocked'), content: text });
+          } else {
+            void message.error(text);
+          }
+          // Rethrown so the confirmation does not report success.
+          throw reason;
+        }
+        setCatalog((previous) => ({
+          ...previous,
+          datasets: previous.datasets?.filter(({ id }) => id !== dataset.id)
+        }));
+        loadCatalog();
+      }
+    });
+  };
+
   const jobColumns = [
     {
       title: label('common.table.name'),
@@ -473,13 +532,19 @@ function TrainingCatalog({
                     label: 'postTraining.dataset.lifecycle.restore',
                     icon: <UndoOutlined />
                   }
-                ])
+                ]),
+            {
+              key: 'delete',
+              label: 'common.button.delete',
+              icon: icons.DeleteOutlined,
+              danger: true
+            }
           ]}
-          onSelect={(key: DatasetAction | 'create') =>
-            key === 'create'
-              ? begin({ type: 'job', datasetId: dataset.id })
-              : begin({ type: 'lifecycle', action: key, dataset })
-          }
+          onSelect={(key: DatasetAction | 'create' | 'delete') => {
+            if (key === 'create') begin({ type: 'job', datasetId: dataset.id });
+            else if (key === 'delete') confirmDatasetDelete(dataset);
+            else begin({ type: 'lifecycle', action: key, dataset });
+          }}
         />
       )
     }
@@ -575,6 +640,7 @@ function TrainingCatalog({
                 type="primary"
                 icon={<DownOutlined />}
                 iconPlacement="end"
+                loading={!catalog.storage}
               >
                 {t('dataset.add')}
               </Button>
@@ -662,6 +728,7 @@ function TrainingCatalog({
       {editor?.type === 'dataset' && (
         <AddDatasetModal
           provider={editor.provider}
+          storage={catalog.storage}
           onClose={close}
           onCreated={(dataset) => {
             setCatalog((previous) => ({
@@ -676,7 +743,12 @@ function TrainingCatalog({
         />
       )}
       {editor?.type === 'preview' && (
-        <DatasetPreview dataset={editor.dataset} onClose={close} />
+        <DatasetPreview
+          dataset={editor.dataset}
+          storage={catalog.storage}
+          onClose={close}
+          onChanged={loadCatalog}
+        />
       )}
       {editor?.type === 'lifecycle' && (
         <DatasetLifecycleModal
@@ -708,6 +780,7 @@ function TrainingCatalog({
           }}
         />
       )}
+      <DeleteModal ref={deleteRef} />
     </PageBox>
   );
 }

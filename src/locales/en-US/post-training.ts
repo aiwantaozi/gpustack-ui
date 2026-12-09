@@ -802,5 +802,63 @@ export default {
   'postTraining.evaluation.error.invalid_response': 'Invalid response',
   'postTraining.evaluation.latency': 'Latency {value} ms',
   'postTraining.evaluation.toolTrace': 'Tool trace',
-  'postTraining.evaluation.toolRound': 'Round {round} · {tool}'
+  'postTraining.evaluation.toolRound': 'Round {round} · {tool}',
+  'postTraining.dataset.upload.inputFormats':
+    'JSONL, NDJSON, JSON or CSV files up to {small} are checked in full. Larger files, up to {size} per split, must be JSONL; the first 20 rows are checked here and the server validates the rest.',
+  'postTraining.dataset.upload.fileTooLarge':
+    'Each file must be at most {size}.',
+  'postTraining.dataset.upload.largeFileFormat':
+    'Files over 1 MiB must be .jsonl or .ndjson with one training row per line.',
+  'postTraining.dataset.upload.headChecked':
+    'First {count} rows look valid. The server checks the full file on upload.',
+  'postTraining.dataset.upload.uploading': 'Uploading…',
+  'postTraining.dataset.upload.processing':
+    'Upload complete. The server is validating the rows…',
+  'postTraining.dataset.upload.rejected': 'The server rejected the upload.',
+  'postTraining.dataset.upload.line': 'Line {line}',
+  'postTraining.dataset.split.train': 'Training',
+  'postTraining.dataset.split.validation': 'Validation',
+  'postTraining.dataset.split.evaluation': 'Evaluation',
+  'postTraining.dataset.version.title': 'Versions',
+  'postTraining.dataset.version.label': 'v{version}',
+  'postTraining.dataset.version.latest': 'Latest',
+  'postTraining.dataset.version.previewing': 'Previewing',
+  'postTraining.dataset.version.column': 'Version',
+  'postTraining.dataset.version.storage': 'Storage',
+  'postTraining.dataset.version.storage.inline': 'Inline',
+  'postTraining.dataset.version.storage.s3': 'Object storage',
+  'postTraining.dataset.version.deleted': 'Deleted',
+  'postTraining.dataset.version.splits': 'Splits',
+  'postTraining.dataset.version.rows':
+    '{count, plural, one {# row} other {# rows}}',
+  'postTraining.dataset.version.trainRows':
+    '{count, plural, one {# training row} other {# training rows}}',
+  'postTraining.dataset.version.jobs': 'Jobs',
+  'postTraining.dataset.version.activeJobs':
+    '{count, plural, one {# unfinished job or running evaluation uses this version} other {# unfinished jobs or running evaluations use this version}}',
+  'postTraining.dataset.version.preview': 'Preview',
+  'postTraining.dataset.version.delete': 'Delete version',
+  'postTraining.dataset.version.type': 'dataset version',
+  'postTraining.dataset.version.deleteTips':
+    'Finished jobs keep their reference to this version but can no longer be resumed.',
+  'postTraining.dataset.version.deleteBlocked': 'This version is still in use',
+  'postTraining.dataset.version.deleteFailed': 'Could not delete the version.',
+  'postTraining.dataset.version.loadFailed': 'Could not load dataset versions.',
+  'postTraining.dataset.version.inlineHelp':
+    'Datasets stored before versioning appear as a read-only v1.',
+  'postTraining.dataset.version.upload': 'Upload new version',
+  'postTraining.dataset.version.uploadTitle': 'Upload a new version of {name}',
+  'postTraining.dataset.version.uploadFailed':
+    'The version could not be uploaded.',
+  'postTraining.dataset.version.created': 'Version v{version} created.',
+  'postTraining.dataset.delete.type': 'dataset',
+  'postTraining.dataset.delete.tips':
+    'Deletes every version of this dataset. Finished jobs keep their reference but can no longer be resumed.',
+  'postTraining.dataset.delete.blocked': 'This dataset is still in use',
+  'postTraining.dataset.delete.failed': 'Could not delete the dataset.',
+  'postTraining.job.datasetVersion': 'Dataset version',
+  'postTraining.job.datasetVersionFailed':
+    'Could not load the versions. The latest ready version will be used.',
+  'postTraining.job.copyVersionUnavailable':
+    'The original dataset version is no longer available. The latest ready version is selected.'
 };

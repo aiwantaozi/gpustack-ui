@@ -811,5 +811,67 @@ export default {
   'postTraining.evaluation.error.invalid_response': '無効な応答',
   'postTraining.evaluation.latency': 'レイテンシ {value} ms',
   'postTraining.evaluation.toolTrace': 'ツールの実行履歴',
-  'postTraining.evaluation.toolRound': 'ラウンド {round} · {tool}'
+  'postTraining.evaluation.toolRound': 'ラウンド {round} · {tool}',
+  'postTraining.dataset.upload.inputFormats':
+    '{small} 以下の JSONL、NDJSON、JSON、CSV ファイルはすべて検査されます。それより大きいファイル（分割ごとに最大 {size}）は JSONL である必要があり、ここでは先頭 20 行のみ検査し、残りはサーバーが検証します。',
+  'postTraining.dataset.upload.fileTooLarge':
+    '各ファイルは {size} 以下にしてください。',
+  'postTraining.dataset.upload.largeFileFormat':
+    '1 MiB を超えるファイルは、1 行に 1 件の学習データを含む .jsonl または .ndjson である必要があります。',
+  'postTraining.dataset.upload.headChecked':
+    '先頭 {count} 行は有効です。ファイル全体はアップロード時にサーバーが検証します。',
+  'postTraining.dataset.upload.uploading': 'アップロード中…',
+  'postTraining.dataset.upload.processing':
+    'アップロードが完了しました。サーバーが行を検証しています…',
+  'postTraining.dataset.upload.rejected':
+    'サーバーがアップロードを拒否しました。',
+  'postTraining.dataset.upload.line': '{line} 行目',
+  'postTraining.dataset.split.train': '学習',
+  'postTraining.dataset.split.validation': '検証',
+  'postTraining.dataset.split.evaluation': '評価',
+  'postTraining.dataset.version.title': 'バージョン',
+  'postTraining.dataset.version.label': 'v{version}',
+  'postTraining.dataset.version.latest': '最新',
+  'postTraining.dataset.version.previewing': 'プレビュー中',
+  'postTraining.dataset.version.column': 'バージョン',
+  'postTraining.dataset.version.storage': 'ストレージ',
+  'postTraining.dataset.version.storage.inline': 'インライン',
+  'postTraining.dataset.version.storage.s3': 'オブジェクトストレージ',
+  'postTraining.dataset.version.deleted': '削除済み',
+  'postTraining.dataset.version.splits': '分割',
+  'postTraining.dataset.version.rows': '{count} 行',
+  'postTraining.dataset.version.trainRows': '学習データ {count} 行',
+  'postTraining.dataset.version.jobs': 'ジョブ',
+  'postTraining.dataset.version.activeJobs':
+    '未完了のジョブまたは実行中の評価 {count} 件がこのバージョンを使用しています',
+  'postTraining.dataset.version.preview': 'プレビュー',
+  'postTraining.dataset.version.delete': 'バージョンを削除',
+  'postTraining.dataset.version.type': 'データセットのバージョン',
+  'postTraining.dataset.version.deleteTips':
+    '完了したジョブはこのバージョンへの参照を保持しますが、再開できなくなります。',
+  'postTraining.dataset.version.deleteBlocked':
+    'このバージョンはまだ使用中です',
+  'postTraining.dataset.version.deleteFailed':
+    'バージョンを削除できませんでした。',
+  'postTraining.dataset.version.loadFailed':
+    'データセットのバージョンを読み込めませんでした。',
+  'postTraining.dataset.version.inlineHelp':
+    'バージョン管理以前に保存されたデータセットは読み取り専用の v1 として表示されます。',
+  'postTraining.dataset.version.upload': '新しいバージョンをアップロード',
+  'postTraining.dataset.version.uploadTitle':
+    '{name} の新しいバージョンをアップロード',
+  'postTraining.dataset.version.uploadFailed':
+    'バージョンをアップロードできませんでした。',
+  'postTraining.dataset.version.created':
+    'バージョン v{version} を作成しました。',
+  'postTraining.dataset.delete.type': 'データセット',
+  'postTraining.dataset.delete.tips':
+    'このデータセットのすべてのバージョンを削除します。完了したジョブは参照を保持しますが、再開できなくなります。',
+  'postTraining.dataset.delete.blocked': 'このデータセットはまだ使用中です',
+  'postTraining.dataset.delete.failed': 'データセットを削除できませんでした。',
+  'postTraining.job.datasetVersion': 'データセットのバージョン',
+  'postTraining.job.datasetVersionFailed':
+    'バージョンを読み込めませんでした。最新の利用可能なバージョンが使用されます。',
+  'postTraining.job.copyVersionUnavailable':
+    '元のデータセットのバージョンは利用できなくなりました。最新の利用可能なバージョンを選択しました。'
 };

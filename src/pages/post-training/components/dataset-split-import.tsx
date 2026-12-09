@@ -15,6 +15,11 @@ export interface ImportedSplit {
   error?: string;
   dataset?: DatasetFile;
   mapping?: ColumnMapping;
+  /**
+   * The file is uploaded as-is to object storage; `rows` and `dataset` only
+   * hold its first lines for the local check and preview.
+   */
+  headOnly?: boolean;
 }
 
 interface Props {
@@ -45,7 +50,9 @@ export default function DatasetSplitImport({
   const error =
     view?.error ?? (missingTrainingFile ? t('trainRequired') : undefined);
   const count = view?.rows?.length;
+  const headOnly = !!view?.headOnly;
   const evaluationCountWarning =
+    !headOnly &&
     split === 'evaluation_rows' &&
     count !== undefined &&
     (count < 20 || count > 200);
@@ -64,7 +71,11 @@ export default function DatasetSplitImport({
           ? t('reading')
           : count
             ? intl.formatMessage(
-                { id: 'postTraining.dataset.rowsLoaded' },
+                {
+                  id: headOnly
+                    ? 'postTraining.dataset.upload.headChecked'
+                    : 'postTraining.dataset.rowsLoaded'
+                },
                 { count }
               )
             : undefined)
@@ -137,6 +148,7 @@ export default function DatasetSplitImport({
                   dataset={view.dataset}
                   mapping={view.mapping}
                   rows={view.rows}
+                  mappable={!headOnly}
                   disabled={disabled}
                   onMappingChange={onMappingChange}
                 />

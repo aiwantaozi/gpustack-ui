@@ -310,7 +310,7 @@ export default {
   'postTraining.job.gpuOptions': 'GPU settings (advanced)',
   'postTraining.job.oomRetryLimit': 'OOM auto-retry count',
   'postTraining.job.oomRetryLimitHelp':
-    'If the job runs out of GPU memory, it is requeued automatically with a higher per-GPU memory floor so it lands on a GPU with more memory. Set to 0 to disable. A retry resumes from the last checkpoint only when it runs on the same worker.',
+    'If the job runs out of GPU memory, it is requeued automatically with a higher per-GPU memory floor. Set to 0 to disable. A retry can use a checkpoint on the original worker or a portable checkpoint in shared storage.',
   'postTraining.job.oomRetryLimitRange':
     'Enter a whole number from {min} to {max}.',
   'postTraining.job.oomRetries': 'OOM auto-retries',
@@ -672,6 +672,14 @@ export default {
   'postTraining.candidate.compareBaseline': 'Evaluate baseline',
   'postTraining.candidate.compareCandidate': 'Evaluate candidate',
   'postTraining.candidate.compareAgain': 'Evaluate candidate again',
+  'postTraining.candidate.run.stageBaseline': 'Baseline evaluation',
+  'postTraining.candidate.run.stageCandidate': 'Candidate evaluation',
+  'postTraining.candidate.run.queued': 'Queued',
+  'postTraining.candidate.run.running': 'Running',
+  'postTraining.candidate.run.progress': '{completed} / {total} cases',
+  'postTraining.candidate.run.cancel': 'Cancel evaluation',
+  'postTraining.candidate.run.failed': 'Evaluation failed',
+  'postTraining.candidate.run.cancelled': 'Evaluation cancelled',
   'postTraining.candidate.publish': 'Publish to testing route',
   'postTraining.candidate.rollback': 'Roll back',
   'postTraining.candidate.publishConfirm':
@@ -860,5 +868,24 @@ export default {
   'postTraining.job.datasetVersionFailed':
     'Could not load the versions. The latest ready version will be used.',
   'postTraining.job.copyVersionUnavailable':
-    'The original dataset version is no longer available. The latest ready version is selected.'
+    'The original dataset version is no longer available. The latest ready version is selected.',
+  'postTraining.outputs.title': 'Checkpoints and artifacts',
+  'postTraining.outputs.kind': 'Type',
+  'postTraining.outputs.kind.checkpoint': 'Checkpoint',
+  'postTraining.outputs.kind.artifact': 'Artifact',
+  'postTraining.outputs.name': 'Name',
+  'postTraining.outputs.step': 'Step',
+  'postTraining.outputs.size': 'Size',
+  'postTraining.outputs.files': '{count, plural, one {# file} other {# files}}',
+  'postTraining.outputs.sha256Help': 'Checksum of the file manifest.',
+  'postTraining.outputs.state.uploading': 'Uploading',
+  'postTraining.outputs.state.ready': 'Ready',
+  'postTraining.outputs.current': 'Current',
+  'postTraining.outputs.currentHelp.checkpoint':
+    'Resuming the job continues from this checkpoint.',
+  'postTraining.outputs.currentHelp.artifact':
+    'Downloads and deployments use this artifact.',
+  'postTraining.outputs.time': 'Updated',
+  'postTraining.job.resumeSharedCheckpoint':
+    'The checkpoint is in shared storage. The job can resume on another compatible worker with access to the models.'
 };

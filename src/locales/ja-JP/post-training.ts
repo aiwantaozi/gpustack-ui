@@ -320,7 +320,7 @@ export default {
   'postTraining.job.gpuOptions': 'GPU 設定（詳細）',
   'postTraining.job.oomRetryLimit': 'メモリ不足時の自動再試行回数',
   'postTraining.job.oomRetryLimitHelp':
-    'ジョブが GPU メモリ不足で失敗した場合、GPU 1 枚あたりの最小メモリ要件を引き上げて自動的に再キューし、より大容量の GPU に割り当てます。0 にすると無効になります。最新のチェックポイントから再開されるのは、同じワーカーで再試行される場合のみです。',
+    'ジョブが GPU メモリ不足で失敗した場合、GPU 1 枚あたりの最小メモリ要件を引き上げて自動的に再キューします。0 にすると無効になります。再試行では、元のワーカーにあるチェックポイント、または共有ストレージにある別のワーカーでも使えるチェックポイントから再開できます。',
   'postTraining.job.oomRetryLimitRange':
     '{min} から {max} までの整数を入力してください。',
   'postTraining.job.oomRetries': 'メモリ不足時の自動再試行',
@@ -682,6 +682,14 @@ export default {
   'postTraining.candidate.compareBaseline': 'ベースラインを評価',
   'postTraining.candidate.compareCandidate': '候補を評価',
   'postTraining.candidate.compareAgain': '候補を再評価',
+  'postTraining.candidate.run.stageBaseline': 'ベースラインの評価',
+  'postTraining.candidate.run.stageCandidate': '候補の評価',
+  'postTraining.candidate.run.queued': '待機中',
+  'postTraining.candidate.run.running': '実行中',
+  'postTraining.candidate.run.progress': '{completed} / {total} 件',
+  'postTraining.candidate.run.cancel': '評価をキャンセル',
+  'postTraining.candidate.run.failed': '評価に失敗しました',
+  'postTraining.candidate.run.cancelled': '評価をキャンセルしました',
   'postTraining.candidate.publish': 'テストルートに公開',
   'postTraining.candidate.rollback': 'ロールバック',
   'postTraining.candidate.publishConfirm':
@@ -873,5 +881,24 @@ export default {
   'postTraining.job.datasetVersionFailed':
     'バージョンを読み込めませんでした。最新の利用可能なバージョンが使用されます。',
   'postTraining.job.copyVersionUnavailable':
-    '元のデータセットのバージョンは利用できなくなりました。最新の利用可能なバージョンを選択しました。'
+    '元のデータセットのバージョンは利用できなくなりました。最新の利用可能なバージョンを選択しました。',
+  'postTraining.outputs.title': 'チェックポイントと成果物',
+  'postTraining.outputs.kind': '種類',
+  'postTraining.outputs.kind.checkpoint': 'チェックポイント',
+  'postTraining.outputs.kind.artifact': '成果物',
+  'postTraining.outputs.name': '名前',
+  'postTraining.outputs.step': 'ステップ',
+  'postTraining.outputs.size': 'サイズ',
+  'postTraining.outputs.files': '{count} ファイル',
+  'postTraining.outputs.sha256Help': 'ファイルマニフェストのチェックサム。',
+  'postTraining.outputs.state.uploading': 'アップロード中',
+  'postTraining.outputs.state.ready': '準備完了',
+  'postTraining.outputs.current': '現在',
+  'postTraining.outputs.currentHelp.checkpoint':
+    'ジョブを再開すると、このチェックポイントから続行します。',
+  'postTraining.outputs.currentHelp.artifact':
+    'ダウンロードとデプロイにはこの成果物が使われます。',
+  'postTraining.outputs.time': '更新日時',
+  'postTraining.job.resumeSharedCheckpoint':
+    'チェックポイントは共有ストレージに保存されています。実行要件を満たし、必要なモデルにアクセスできる別のワーカーでジョブを再開できます。'
 };

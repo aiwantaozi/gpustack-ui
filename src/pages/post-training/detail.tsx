@@ -43,6 +43,7 @@ import ResourceEstimate from './components/resource-estimate';
 import TrainingErrorAlert from './components/training-error-alert';
 import TrainingLogs from './components/training-logs';
 import TrainingOptionsSummary from './components/training-options-summary';
+import TrainingOutputs from './components/training-outputs';
 import Trajectories from './components/trajectories';
 import { jobDatasetVersion } from './config/dataset-version';
 import {
@@ -56,10 +57,12 @@ import {
 } from './config/job-actions';
 import { executorLabel, shortImageDigest } from './config/training-error';
 import { oomRetryProgress } from './config/training-options';
+import { hasPortableCheckpoint } from './config/training-outputs';
 import type {
   TrainingJob,
   TrainingMetric,
   TrainingModelSource,
+  TrainingOutput,
   TrainingTrajectoryEvent
 } from './config/types';
 import {
@@ -67,6 +70,7 @@ import {
   fetchDatasets,
   fetchJob,
   fetchMetrics,
+  fetchOutputs,
   fetchRecipes,
   fetchTrajectories
 } from './services/requests';
@@ -89,6 +93,8 @@ export default function PostTrainingDetail() {
     detailsLoading: boolean;
     trajectories: TrainingTrajectoryEvent[];
     trajectoriesFailed: boolean;
+    /** Stored checkpoints and artifacts; empty without object storage. */
+    outputs: TrainingOutput[];
   }>();
   const [failedId, setFailedId] = useState<number>();
   const [pending, setPending] = useState<JobLifecycleAction>();
@@ -127,14 +133,16 @@ export default function PostTrainingDetail() {
             metricsFailed: false,
             trajectories: [],
             trajectoriesFailed: false,
+            outputs: [],
             detailsLoading: true
           }
     );
-    const [metrics, trajectoryEvents] = await Promise.allSettled([
+    const [metrics, trajectoryEvents, outputs] = await Promise.allSettled([
       fetchMetrics(jobId, signal),
       job.value.recipe === 'agentic-grpo'
         ? fetchTrajectories(jobId, signal)
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      fetchOutputs(jobId, signal)
     ]);
     if (signal.aborted) return;
     setView((previous) => ({
@@ -153,6 +161,14 @@ export default function PostTrainingDetail() {
             ? previous.trajectories
             : [],
       trajectoriesFailed: trajectoryEvents.status === 'rejected',
+      // Older servers lack the endpoint, so a failure keeps the last list
+      // instead of showing an error.
+      outputs:
+        outputs.status === 'fulfilled'
+          ? outputs.value
+          : previous?.job.id === jobId
+            ? previous.outputs
+            : [],
       detailsLoading: false
     }));
   });
@@ -191,6 +207,10 @@ export default function PostTrainingDetail() {
   const lifecycleAction = job && jobLifecycleAction(job);
   const forceCancelAvailable = !!job && canForceCancel(job, !!canSeeAdmin);
   const executorDigest = shortImageDigest(job?.executor?.image_digest);
+  const resumeFromSharedCheckpoint =
+    lifecycleAction === 'resume' &&
+    !!current &&
+    hasPortableCheckpoint(current.job, current.outputs);
 
   const update = async (action: JobLifecycleAction) => {
     if (changing.current) return;
@@ -209,7 +229,8 @@ export default function PostTrainingDetail() {
             previous?.job.id === jobId ? previous.detailsLoading : true,
           trajectories: previous?.job.id === jobId ? previous.trajectories : [],
           trajectoriesFailed:
-            previous?.job.id === jobId ? previous.trajectoriesFailed : false
+            previous?.job.id === jobId ? previous.trajectoriesFailed : false,
+          outputs: previous?.job.id === jobId ? previous.outputs : []
         }));
       }
     } catch (cause) {
@@ -320,6 +341,17 @@ export default function PostTrainingDetail() {
               {lifecycleAction && (
                 <Popconfirm
                   title={t(`job.${lifecycleAction}Confirm`)}
+                  description={
+                    resumeFromSharedCheckpoint && (
+                      <Typography.Paragraph
+                        type="secondary"
+                        className="m-0"
+                        style={{ maxWidth: 320 }}
+                      >
+                        {t('job.resumeSharedCheckpoint')}
+                      </Typography.Paragraph>
+                    )
+                  }
                   okText={t(`job.${lifecycleAction}`)}
                   okButtonProps={{ danger: lifecycleAction === 'cancel' }}
                   onConfirm={() => update(lifecycleAction)}
@@ -431,216 +463,221 @@ export default function PostTrainingDetail() {
                   key: 'overview',
                   label: intl.formatMessage({ id: 'modelMonitoring.overview' }),
                   children: (
-                    <Card>
-                      <Descriptions
-                        size="small"
-                        column={{ xs: 1, sm: 2, lg: 3 }}
-                        items={[
-                          {
-                            key: 'state',
-                            label: intl.formatMessage({
-                              id: 'common.table.status'
-                            }),
-                            children: <JobStatus job={job} />
-                          },
-                          {
-                            key: 'recipe',
-                            label: t('job.recipe'),
-                            children: job.recipe
-                          },
-                          {
-                            key: 'model',
-                            label: t(
-                              job.recipe === 'opd' ? 'job.student' : 'job.model'
-                            ),
-                            children: modelWithSource(
-                              job.model_id,
-                              job.model_source
-                            ),
-                            span: 'filled'
-                          },
-                          ...(job.teacher_model_id
-                            ? [
-                                {
-                                  key: 'teacher',
-                                  label: t('job.teacher'),
-                                  children: modelWithSource(
-                                    job.teacher_model_id,
-                                    job.teacher_model_source
-                                  ),
-                                  span: 'filled' as const
-                                }
-                              ]
-                            : []),
-                          {
-                            key: 'length',
-                            label: t('options.length'),
-                            children:
-                              job.max_steps == null && epochs != null
-                                ? intl.formatMessage(
-                                    { id: 'postTraining.job.epochCount' },
-                                    { count: epochs }
+                    <Flex vertical gap="middle">
+                      <Card>
+                        <Descriptions
+                          size="small"
+                          column={{ xs: 1, sm: 2, lg: 3 }}
+                          items={[
+                            {
+                              key: 'state',
+                              label: intl.formatMessage({
+                                id: 'common.table.status'
+                              }),
+                              children: <JobStatus job={job} />
+                            },
+                            {
+                              key: 'recipe',
+                              label: t('job.recipe'),
+                              children: job.recipe
+                            },
+                            {
+                              key: 'model',
+                              label: t(
+                                job.recipe === 'opd'
+                                  ? 'job.student'
+                                  : 'job.model'
+                              ),
+                              children: modelWithSource(
+                                job.model_id,
+                                job.model_source
+                              ),
+                              span: 'filled'
+                            },
+                            ...(job.teacher_model_id
+                              ? [
+                                  {
+                                    key: 'teacher',
+                                    label: t('job.teacher'),
+                                    children: modelWithSource(
+                                      job.teacher_model_id,
+                                      job.teacher_model_source
+                                    ),
+                                    span: 'filled' as const
+                                  }
+                                ]
+                              : []),
+                            {
+                              key: 'length',
+                              label: t('options.length'),
+                              children:
+                                job.max_steps == null && epochs != null
+                                  ? intl.formatMessage(
+                                      { id: 'postTraining.job.epochCount' },
+                                      { count: epochs }
+                                    )
+                                  : intl.formatMessage(
+                                      { id: 'postTraining.job.stepCount' },
+                                      { count: job.max_steps ?? 0 }
+                                    )
+                            },
+                            {
+                              key: 'attempt',
+                              label: t('job.attempt'),
+                              children: job.attempt
+                            },
+                            {
+                              key: 'dataset',
+                              label: t('job.dataset'),
+                              children: (
+                                <Link
+                                  to={`/models/datasets?dataset=${job.dataset_id}`}
+                                >
+                                  #{job.dataset_id}
+                                  {jobDatasetVersion(job) !== undefined &&
+                                    ` · ${intl.formatMessage(
+                                      {
+                                        id: 'postTraining.dataset.version.label'
+                                      },
+                                      { version: jobDatasetVersion(job) }
+                                    )}`}
+                                </Link>
+                              )
+                            },
+                            {
+                              key: 'worker',
+                              label: t('job.worker'),
+                              children: job.worker_id ?? '—'
+                            },
+                            {
+                              key: 'started_at',
+                              label: t('job.startedAt'),
+                              children: job.started_at
+                                ? dayjs(job.started_at).format(
+                                    'YYYY-MM-DD HH:mm:ss'
                                   )
-                                : intl.formatMessage(
-                                    { id: 'postTraining.job.stepCount' },
-                                    { count: job.max_steps ?? 0 }
+                                : '—'
+                            },
+                            {
+                              key: 'heartbeat',
+                              label: t('job.heartbeat'),
+                              children: job.heartbeat_at
+                                ? dayjs(job.heartbeat_at).format(
+                                    'YYYY-MM-DD HH:mm:ss'
                                   )
-                          },
-                          {
-                            key: 'attempt',
-                            label: t('job.attempt'),
-                            children: job.attempt
-                          },
-                          {
-                            key: 'dataset',
-                            label: t('job.dataset'),
-                            children: (
-                              <Link
-                                to={`/models/datasets?dataset=${job.dataset_id}`}
-                              >
-                                #{job.dataset_id}
-                                {jobDatasetVersion(job) !== undefined &&
-                                  ` · ${intl.formatMessage(
-                                    {
-                                      id: 'postTraining.dataset.version.label'
-                                    },
-                                    { version: jobDatasetVersion(job) }
-                                  )}`}
-                              </Link>
-                            )
-                          },
-                          {
-                            key: 'worker',
-                            label: t('job.worker'),
-                            children: job.worker_id ?? '—'
-                          },
-                          {
-                            key: 'started_at',
-                            label: t('job.startedAt'),
-                            children: job.started_at
-                              ? dayjs(job.started_at).format(
-                                  'YYYY-MM-DD HH:mm:ss'
-                                )
-                              : '—'
-                          },
-                          {
-                            key: 'heartbeat',
-                            label: t('job.heartbeat'),
-                            children: job.heartbeat_at
-                              ? dayjs(job.heartbeat_at).format(
-                                  'YYYY-MM-DD HH:mm:ss'
-                                )
-                              : '—'
-                          },
-                          {
-                            key: 'executor',
-                            label: t('job.executor'),
-                            children: job.executor ? (
-                              <Flex gap="small" align="center" wrap>
-                                {executorLabel(job.executor)}
-                                {executorDigest && (
-                                  <Tooltip title={job.executor.image}>
+                                : '—'
+                            },
+                            {
+                              key: 'executor',
+                              label: t('job.executor'),
+                              children: job.executor ? (
+                                <Flex gap="small" align="center" wrap>
+                                  {executorLabel(job.executor)}
+                                  {executorDigest && (
+                                    <Tooltip title={job.executor.image}>
+                                      <Typography.Text
+                                        code
+                                        copyable={{
+                                          text: job.executor.image_digest ?? ''
+                                        }}
+                                      >
+                                        {executorDigest}
+                                      </Typography.Text>
+                                    </Tooltip>
+                                  )}
+                                </Flex>
+                              ) : (
+                                '—'
+                              )
+                            },
+                            ...(job.min_gpu_memory_gib == null
+                              ? []
+                              : [
+                                  {
+                                    key: 'min_gpu_memory_gib',
+                                    label: t('job.minGpuMemory'),
+                                    children: `${intl.formatNumber(job.min_gpu_memory_gib)} GiB`
+                                  }
+                                ]),
+                            {
+                              key: 'gpu_count',
+                              label: t('job.gpuCount'),
+                              children: job.gpu_count ?? 1
+                            },
+                            {
+                              key: 'oom_retries',
+                              label: t('job.oomRetries'),
+                              children: oomRetryProgress(job)
+                            },
+                            {
+                              key: 'assigned_gpu',
+                              label: t('job.assignedGpu'),
+                              children: assignedGpus.length ? (
+                                <Flex vertical gap={4}>
+                                  {assignedGpus.map((gpu) => (
                                     <Typography.Text
-                                      code
-                                      copyable={{
-                                        text: job.executor.image_digest ?? ''
-                                      }}
+                                      key={gpu.uuid || gpu.index}
+                                      copyable={{ text: gpu.uuid }}
                                     >
-                                      {executorDigest}
+                                      {[
+                                        `GPU #${gpu.index}`,
+                                        gpu.name,
+                                        gpu.memory_bytes
+                                          ? convertFileSize(gpu.memory_bytes)
+                                          : undefined
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
                                     </Typography.Text>
-                                  </Tooltip>
-                                )}
-                              </Flex>
-                            ) : (
-                              '—'
-                            )
-                          },
-                          ...(job.min_gpu_memory_gib == null
-                            ? []
-                            : [
-                                {
-                                  key: 'min_gpu_memory_gib',
-                                  label: t('job.minGpuMemory'),
-                                  children: `${intl.formatNumber(job.min_gpu_memory_gib)} GiB`
-                                }
-                              ]),
-                          {
-                            key: 'gpu_count',
-                            label: t('job.gpuCount'),
-                            children: job.gpu_count ?? 1
-                          },
-                          {
-                            key: 'oom_retries',
-                            label: t('job.oomRetries'),
-                            children: oomRetryProgress(job)
-                          },
-                          {
-                            key: 'assigned_gpu',
-                            label: t('job.assignedGpu'),
-                            children: assignedGpus.length ? (
-                              <Flex vertical gap={4}>
-                                {assignedGpus.map((gpu) => (
-                                  <Typography.Text
-                                    key={gpu.uuid || gpu.index}
-                                    copyable={{ text: gpu.uuid }}
-                                  >
-                                    {[
-                                      `GPU #${gpu.index}`,
-                                      gpu.name,
-                                      gpu.memory_bytes
-                                        ? convertFileSize(gpu.memory_bytes)
-                                        : undefined
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' · ')}
-                                  </Typography.Text>
-                                ))}
-                              </Flex>
-                            ) : (
-                              '—'
-                            ),
-                            span: 'filled'
-                          },
-                          ...(job.resource_estimate
-                            ? [
-                                {
-                                  key: 'resource_estimate',
-                                  label: t('gpu.estimate'),
-                                  children: (
-                                    <ResourceEstimate
-                                      estimate={job.resource_estimate}
-                                      hasOverride={
-                                        job.min_gpu_memory_gib != null
-                                      }
-                                    />
-                                  ),
-                                  span: 'filled' as const
-                                }
-                              ]
-                            : []),
-                          {
-                            key: 'artifact',
-                            label: t('job.artifact'),
-                            children: copy(job.artifact),
-                            span: 'filled'
-                          },
-                          {
-                            key: 'checkpoint',
-                            label: t('job.checkpoint'),
-                            children: copy(job.checkpoint),
-                            span: 'filled'
-                          }
-                        ]}
-                      />
-                      {(job.training_options ||
-                        job.dpo_options ||
-                        job.opd_options) && (
-                        <>
-                          <Divider />
-                          <TrainingOptionsSummary job={job} />
-                        </>
-                      )}
-                    </Card>
+                                  ))}
+                                </Flex>
+                              ) : (
+                                '—'
+                              ),
+                              span: 'filled'
+                            },
+                            ...(job.resource_estimate
+                              ? [
+                                  {
+                                    key: 'resource_estimate',
+                                    label: t('gpu.estimate'),
+                                    children: (
+                                      <ResourceEstimate
+                                        estimate={job.resource_estimate}
+                                        hasOverride={
+                                          job.min_gpu_memory_gib != null
+                                        }
+                                      />
+                                    ),
+                                    span: 'filled' as const
+                                  }
+                                ]
+                              : []),
+                            {
+                              key: 'artifact',
+                              label: t('job.artifact'),
+                              children: copy(job.artifact),
+                              span: 'filled'
+                            },
+                            {
+                              key: 'checkpoint',
+                              label: t('job.checkpoint'),
+                              children: copy(job.checkpoint),
+                              span: 'filled'
+                            }
+                          ]}
+                        />
+                        {(job.training_options ||
+                          job.dpo_options ||
+                          job.opd_options) && (
+                          <>
+                            <Divider />
+                            <TrainingOptionsSummary job={job} />
+                          </>
+                        )}
+                      </Card>
+                      <TrainingOutputs outputs={current.outputs} />
+                    </Flex>
                   )
                 },
                 {

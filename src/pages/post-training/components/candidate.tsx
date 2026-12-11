@@ -8,20 +8,27 @@ import {
   Descriptions,
   Flex,
   Popconfirm,
+  Progress,
   Skeleton,
   Typography
 } from 'antd';
 import { isAxiosError } from 'axios';
 import { useRef, useState } from 'react';
 import { gateHelpValues } from '../config/candidate-gate';
+import {
+  canChangeCandidate,
+  isCandidateComparisonActive
+} from '../config/candidate-run';
 import type {
   CandidateAction,
   CandidateBinding,
   CandidateCapabilities,
+  CandidateComparisonStage,
   TrainingCandidate
 } from '../config/types';
 import {
   bindCandidate,
+  cancelCandidateComparison,
   changeCandidate,
   fetchCandidate,
   fetchCandidateCapabilities
@@ -36,6 +43,8 @@ interface CandidateView {
   candidate?: TrainingCandidate | null;
   failed?: boolean;
 }
+
+type CandidateMutation = CandidateAction | 'bind' | 'cancel';
 
 export default function Candidate({
   jobId,
@@ -53,32 +62,48 @@ export default function Candidate({
     intl.formatMessage({ id: `postTraining.candidate.${id}` });
   const unmounted = useUnmountedRef();
   const [view, setView] = useState<CandidateView>({});
-  const [pending, setPending] = useState<CandidateAction | 'bind'>();
+  const [pending, setPending] = useState<CandidateMutation>();
   const [error, setError] = useState<string>();
   const mutating = useRef(false);
   const releaseSnapshot = useRef<TrainingCandidate>();
   const refreshCapabilities = useRef(false);
-  const { cancel, reload } = useVisibleRefresh(jobId, async (signal) => {
-    if (mutating.current) return;
-    let capabilities = refreshCapabilities.current
-      ? undefined
-      : view.capabilities;
-    refreshCapabilities.current = false;
-    try {
-      capabilities = capabilities ?? (await fetchCandidateCapabilities(signal));
-      const candidate = capabilities.enabled
-        ? await fetchCandidate(jobId, signal)
-        : null;
-      if (!signal.aborted) setView({ capabilities, candidate });
-    } catch {
-      if (!signal.aborted) {
-        setView((previous) => ({ ...previous, capabilities, failed: true }));
+  const { capabilities, candidate, failed } = view;
+  const comparisonRun = candidate?.comparison_run;
+  const comparisonActive = isCandidateComparisonActive(comparisonRun);
+  const { cancel, reload } = useVisibleRefresh(
+    jobId,
+    async (signal) => {
+      if (mutating.current) return;
+      let currentCapabilities = refreshCapabilities.current
+        ? undefined
+        : capabilities;
+      refreshCapabilities.current = false;
+      try {
+        currentCapabilities =
+          currentCapabilities ?? (await fetchCandidateCapabilities(signal));
+        const currentCandidate = currentCapabilities.enabled
+          ? await fetchCandidate(jobId, signal)
+          : null;
+        if (!signal.aborted)
+          setView({
+            capabilities: currentCapabilities,
+            candidate: currentCandidate
+          });
+      } catch {
+        if (!signal.aborted) {
+          setView((previous) => ({
+            ...previous,
+            capabilities: currentCapabilities,
+            failed: true
+          }));
+        }
       }
-    }
-  });
+    },
+    comparisonActive ? 3000 : 5000
+  );
 
   const run = async (
-    action: CandidateAction | 'bind',
+    action: CandidateMutation,
     request: () => Promise<TrainingCandidate>
   ) => {
     if (mutating.current) return;
@@ -106,15 +131,21 @@ export default function Candidate({
     }
   };
 
-  const { capabilities, candidate, failed } = view;
   const minimum = capabilities?.minimum_cases ?? 0;
   const maximum = capabilities?.maximum_cases ?? 200;
   const invalidEvaluationCount =
     evaluationRowCount != null &&
     (evaluationRowCount < minimum || evaluationRowCount > maximum);
 
-  const change = async (action: CandidateAction) => {
-    if (candidate) await run(action, () => changeCandidate(candidate, action));
+  const change = async (action: CandidateComparisonStage) => {
+    if (candidate && !failed && canChangeCandidate(candidate, action)) {
+      await run(action, () => changeCandidate(candidate, action));
+    }
+  };
+  const cancelComparison = () => {
+    if (candidate && comparisonActive) {
+      void run('cancel', () => cancelCandidateComparison(candidate));
+    }
   };
   const confirmChange = async (action: 'publish' | 'rollback') => {
     const snapshot = releaseSnapshot.current;
@@ -122,9 +153,7 @@ export default function Candidate({
       !snapshot ||
       candidate?.version !== snapshot.version ||
       candidate.route_version !== snapshot.route_version ||
-      !(action === 'publish'
-        ? candidate.can_publish
-        : candidate.can_rollback) ||
+      !canChangeCandidate(candidate, action) ||
       failed
     ) {
       setError(t('releaseChanged'));
@@ -153,6 +182,14 @@ export default function Candidate({
     candidate &&
     (candidate.state === 'bound' || candidate.state === 'evaluated');
   const disableMutation = !!pending || !!failed;
+  const disableBaseline =
+    disableMutation || !canChangeCandidate(candidate, 'baseline');
+  const disableCandidate =
+    disableMutation || !canChangeCandidate(candidate, 'candidate');
+  const disablePublish =
+    disableMutation || !canChangeCandidate(candidate, 'publish');
+  const disableRollback =
+    disableMutation || !canChangeCandidate(candidate, 'rollback');
   const needsBaseline =
     candidate &&
     !candidate.baseline_ready &&
@@ -167,6 +204,15 @@ export default function Candidate({
     intl.formatMessage(
       { id: 'postTraining.candidate.score' },
       { correct, evaluated }
+    );
+  const progress =
+    comparisonRun &&
+    intl.formatMessage(
+      { id: 'postTraining.candidate.run.progress' },
+      {
+        completed: comparisonRun.completed_cases,
+        total: comparisonRun.case_count
+      }
     );
 
   return (
@@ -301,6 +347,65 @@ export default function Candidate({
                 }
               ]}
             />
+            {comparisonRun && comparisonActive && (
+              <Alert
+                type="info"
+                showIcon
+                title={t(
+                  comparisonRun.stage === 'baseline'
+                    ? 'run.stageBaseline'
+                    : 'run.stageCandidate'
+                )}
+                description={
+                  <Flex vertical gap="small">
+                    <Flex gap="small" wrap>
+                      <Typography.Text>
+                        {t(`run.${comparisonRun.state}`)}
+                      </Typography.Text>
+                      <Typography.Text type="secondary">
+                        {progress}
+                      </Typography.Text>
+                    </Flex>
+                    {comparisonRun.state === 'running' && (
+                      <Progress
+                        aria-label={progress || undefined}
+                        percent={
+                          comparisonRun.case_count
+                            ? Math.round(
+                                (100 * comparisonRun.completed_cases) /
+                                  comparisonRun.case_count
+                              )
+                            : 0
+                        }
+                        showInfo={false}
+                        status="active"
+                      />
+                    )}
+                  </Flex>
+                }
+                action={
+                  <Button
+                    size="small"
+                    onClick={cancelComparison}
+                    disabled={!!pending}
+                    loading={pending === 'cancel'}
+                  >
+                    {t('run.cancel')}
+                  </Button>
+                }
+              />
+            )}
+            {comparisonRun?.state === 'failed' && (
+              <Alert
+                type="error"
+                showIcon
+                title={t('run.failed')}
+                description={comparisonRun.error}
+              />
+            )}
+            {comparisonRun?.state === 'cancelled' && (
+              <Alert type="info" showIcon title={t('run.cancelled')} />
+            )}
             {comparison && <CandidateGateDetails comparison={comparison} />}
             {candidate.blocker &&
               (!readinessHint || comparison?.passed === false) && (
@@ -334,7 +439,7 @@ export default function Candidate({
               {canCompare && !candidate.baseline_evaluated && (
                 <Button
                   type="primary"
-                  disabled={disableMutation || !candidate.baseline_ready}
+                  disabled={disableBaseline}
                   loading={pending === 'baseline'}
                   onClick={() => void change('baseline')}
                 >
@@ -344,7 +449,7 @@ export default function Candidate({
               {canCompare && candidate.baseline_evaluated && (
                 <>
                   <Button
-                    disabled={disableMutation || !candidate.ready}
+                    disabled={disableCandidate}
                     loading={pending === 'candidate'}
                     onClick={() => void change('candidate')}
                   >
@@ -354,9 +459,10 @@ export default function Candidate({
                     <Popconfirm
                       title={t('baselineConfirm')}
                       onConfirm={() => change('baseline')}
+                      okButtonProps={{ disabled: disableBaseline }}
                     >
                       <Button
-                        disabled={disableMutation}
+                        disabled={disableBaseline}
                         loading={pending === 'baseline'}
                       >
                         {t('compareBaselineAgain')}
@@ -370,17 +476,11 @@ export default function Candidate({
                   title={confirmTitle('publish')}
                   onOpenChange={captureReleaseVersion}
                   onConfirm={() => confirmChange('publish')}
-                  okButtonProps={{
-                    disabled: disableMutation || !candidate.can_publish
-                  }}
+                  okButtonProps={{ disabled: disablePublish }}
                 >
                   <Button
                     type="primary"
-                    disabled={
-                      disableMutation ||
-                      !candidate.can_publish ||
-                      !candidate.route_version
-                    }
+                    disabled={disablePublish}
                     loading={pending === 'publish'}
                   >
                     {t('publish')}
@@ -392,16 +492,10 @@ export default function Candidate({
                   title={confirmTitle('rollback')}
                   onOpenChange={captureReleaseVersion}
                   onConfirm={() => confirmChange('rollback')}
-                  okButtonProps={{
-                    disabled: disableMutation || !candidate.can_rollback
-                  }}
+                  okButtonProps={{ disabled: disableRollback }}
                 >
                   <Button
-                    disabled={
-                      disableMutation ||
-                      !candidate.can_rollback ||
-                      !candidate.route_version
-                    }
+                    disabled={disableRollback}
                     loading={pending === 'rollback'}
                   >
                     {t('rollback')}

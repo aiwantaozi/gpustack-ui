@@ -281,7 +281,7 @@ export default {
   'postTraining.job.gpuOptions': 'GPU 设置（高级）',
   'postTraining.job.oomRetryLimit': '显存不足自动重试次数',
   'postTraining.job.oomRetryLimitHelp':
-    '任务因 GPU 显存不足失败时，会自动提高单卡最低显存要求并重新排队，以调度到显存更大的 GPU 上。设为 0 表示关闭。仅在同一 Worker 上重试时才会从最近的检查点恢复。',
+    '任务因 GPU 显存不足失败时，会自动提高单卡最低显存要求并重新排队。设为 0 表示关闭。重试时可使用原 Worker 上的检查点，或使用共享存储中支持跨 Worker 恢复的检查点。',
   'postTraining.job.oomRetryLimitRange': '请输入 {min} 到 {max} 之间的整数。',
   'postTraining.job.oomRetries': '显存不足自动重试',
   'postTraining.job.retryNote': '自动重试',
@@ -615,6 +615,14 @@ export default {
   'postTraining.candidate.compareBaseline': '评测基线',
   'postTraining.candidate.compareCandidate': '评测候选',
   'postTraining.candidate.compareAgain': '重新评测候选',
+  'postTraining.candidate.run.stageBaseline': '基线评测',
+  'postTraining.candidate.run.stageCandidate': '候选评测',
+  'postTraining.candidate.run.queued': '排队中',
+  'postTraining.candidate.run.running': '运行中',
+  'postTraining.candidate.run.progress': '已完成 {completed} / {total} 条',
+  'postTraining.candidate.run.cancel': '取消评测',
+  'postTraining.candidate.run.failed': '评测失败',
+  'postTraining.candidate.run.cancelled': '评测已取消',
   'postTraining.candidate.publish': '发布到测试路由',
   'postTraining.candidate.rollback': '回滚',
   'postTraining.candidate.publishConfirm':
@@ -793,5 +801,22 @@ export default {
   'postTraining.job.datasetVersionFailed':
     '无法加载版本列表，将使用最新的可用版本。',
   'postTraining.job.copyVersionUnavailable':
-    '原作业使用的数据集版本已不可用，已改为选择最新的可用版本。'
+    '原作业使用的数据集版本已不可用，已改为选择最新的可用版本。',
+  'postTraining.outputs.title': '检查点与产物',
+  'postTraining.outputs.kind': '类型',
+  'postTraining.outputs.kind.checkpoint': '检查点',
+  'postTraining.outputs.kind.artifact': '产物',
+  'postTraining.outputs.name': '名称',
+  'postTraining.outputs.step': '步数',
+  'postTraining.outputs.size': '大小',
+  'postTraining.outputs.files': '{count} 个文件',
+  'postTraining.outputs.sha256Help': '文件清单的校验和。',
+  'postTraining.outputs.state.uploading': '上传中',
+  'postTraining.outputs.state.ready': '就绪',
+  'postTraining.outputs.current': '当前',
+  'postTraining.outputs.currentHelp.checkpoint': '恢复任务时将从此检查点继续。',
+  'postTraining.outputs.currentHelp.artifact': '下载和部署使用此产物。',
+  'postTraining.outputs.time': '更新时间',
+  'postTraining.job.resumeSharedCheckpoint':
+    '检查点已保存在共享存储中。任务可在满足运行要求且能访问所需模型的其他 Worker 上恢复。'
 };

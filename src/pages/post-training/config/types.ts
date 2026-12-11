@@ -425,6 +425,28 @@ export interface TrainingMetric {
   value: number;
 }
 
+/** `GET /post-training/jobs/{id}/outputs`; empty without object storage. */
+export type TrainingOutputKind = 'checkpoint' | 'artifact';
+export type TrainingOutputState = 'uploading' | 'ready';
+export interface TrainingOutput {
+  id: number;
+  attempt: number;
+  kind: TrainingOutputKind;
+  /** Relative output path, e.g. `checkpoints/checkpoint-6`. */
+  name: string;
+  step: number | null;
+  state: TrainingOutputState;
+  storage: 's3';
+  size_bytes: number;
+  file_count: number;
+  /** Set once the upload completes. */
+  manifest_sha256: string | null;
+  /** The job's checkpoint, or the artifact of its succeeded attempt. */
+  current: boolean;
+  created_at: string | null;
+  completed_at: string | null;
+}
+
 export interface TrainingTrajectoryEvent {
   attempt: number;
   sequence: number;
@@ -511,6 +533,19 @@ export interface CandidateComparison {
   reasons?: CandidateGateReason[];
 }
 
+export type CandidateComparisonStage = 'baseline' | 'candidate';
+
+export interface CandidateComparisonRun {
+  id: number;
+  stage: CandidateComparisonStage;
+  state: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  completed_cases: number;
+  case_count: number;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface TrainingCandidate {
   id: number;
   job_id: number;
@@ -528,12 +563,13 @@ export interface TrainingCandidate {
   baseline_ready: boolean;
   baseline_evaluated: boolean;
   comparison: CandidateComparison | null;
+  comparison_run?: CandidateComparisonRun | null;
   can_publish: boolean;
   can_rollback: boolean;
   blocker: string | null;
 }
 
-export type CandidateAction = 'baseline' | 'candidate' | 'publish' | 'rollback';
+export type CandidateAction = CandidateComparisonStage | 'publish' | 'rollback';
 
 export interface EvaluationResult {
   output: string;

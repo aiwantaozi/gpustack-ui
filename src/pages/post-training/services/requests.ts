@@ -28,6 +28,7 @@ import type {
   TrainingJob,
   TrainingJobInput,
   TrainingMetric,
+  TrainingOutput,
   TrainingRecipe,
   TrainingTrajectoryEvent
 } from '../config/types';
@@ -301,6 +302,14 @@ export const fetchMetrics = (id: number, signal?: AbortSignal) =>
     skipErrorHandler: true
   });
 
+/** Checkpoints and artifacts kept in object storage, newest first. */
+export const fetchOutputs = (id: number, signal?: AbortSignal) =>
+  request<TrainingOutput[]>(`${api}/jobs/${id}/outputs`, {
+    method: 'GET',
+    signal,
+    skipErrorHandler: true
+  });
+
 /**
  * Admin-only. Accepted only when the worker is unreachable or its lease
  * expired; the server answers 409 with the reason otherwise, so callers show
@@ -377,19 +386,32 @@ export const changeCandidate = (
   candidate: TrainingCandidate,
   action: CandidateAction
 ) => {
-  const compare = action === 'baseline' || action === 'candidate';
-  const version = candidate.version;
-  return request<TrainingCandidate>(
-    `${candidatePath(candidate.job_id)}/${compare ? 'compare' : action}`,
+  const { job_id, route_version, version } = candidate;
+  const path = candidatePath(job_id);
+  if (action === 'baseline' || action === 'candidate') {
+    return request<TrainingCandidate>(`${path}/compare`, {
+      method: 'POST',
+      data: { stage: action, version },
+      validateStatus: (status) => status === 202,
+      skipErrorHandler: true
+    });
+  }
+  return request<TrainingCandidate>(`${path}/${action}`, {
+    method: 'POST',
+    data: { route_version, version },
+    skipErrorHandler: true
+  });
+};
+
+export const cancelCandidateComparison = (candidate: TrainingCandidate) =>
+  request<TrainingCandidate>(
+    `${candidatePath(candidate.job_id)}/compare/cancel`,
     {
       method: 'POST',
-      data: compare
-        ? { stage: action, version }
-        : { route_version: candidate.route_version, version },
+      data: { version: candidate.version },
       skipErrorHandler: true
     }
   );
-};
 
 export const fetchCandidateEvaluation = (
   id: number,

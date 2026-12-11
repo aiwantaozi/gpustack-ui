@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 
 export default function useVisibleRefresh(
   key: string | number,
-  load: (signal: AbortSignal) => Promise<void>
+  load: (signal: AbortSignal) => Promise<void>,
+  pollInterval: number | false = 5000
 ) {
   const active = useRef<AbortController>();
   const start = useMemoizedFn(async (replace: boolean) => {
@@ -23,20 +24,24 @@ export default function useVisibleRefresh(
     active.current = undefined;
   };
 
-  useEffect(() => {
-    const refreshVisible = () => {
-      if (document.visibilityState !== 'hidden') void start(false);
-    };
+  const refreshVisible = () => {
+    if (document.visibilityState !== 'hidden') void start(false);
+  };
 
+  useEffect(() => {
     void start(true);
-    const timer = window.setInterval(refreshVisible, 5000);
     document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       cancel();
-      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
   }, [key]);
+
+  useEffect(() => {
+    if (pollInterval === false) return;
+    const timer = window.setInterval(refreshVisible, pollInterval);
+    return () => window.clearInterval(timer);
+  }, [key, pollInterval]);
 
   return { reload: () => start(true), cancel };
 }

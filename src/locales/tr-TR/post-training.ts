@@ -318,7 +318,7 @@ export default {
   'postTraining.job.oomRetryLimit':
     'Bellek yetersizliğinde otomatik yeniden deneme sayısı',
   'postTraining.job.oomRetryLimitHelp':
-    "İş GPU belleği yetersizliğinden başarısız olursa, daha fazla belleğe sahip bir GPU'ya yerleşmesi için GPU başına daha yüksek bir asgari bellek değeriyle otomatik olarak yeniden kuyruğa alınır. Devre dışı bırakmak için 0 girin. Yeniden deneme, yalnızca aynı Worker üzerinde çalıştığında son kontrol noktasından devam eder.",
+    'İş GPU belleği yetersizliğinden başarısız olursa GPU başına asgari bellek gereksinimi artırılarak otomatik olarak yeniden kuyruğa alınır. Devre dışı bırakmak için 0 girin. Yeniden denemede, ilk Worker üzerindeki kontrol noktası veya paylaşılan depolamadaki taşınabilir bir kontrol noktası kullanılabilir.',
   'postTraining.job.oomRetryLimitRange':
     '{min} ile {max} arasında bir tam sayı girin.',
   'postTraining.job.oomRetries':
@@ -687,6 +687,14 @@ export default {
   'postTraining.candidate.compareBaseline': 'Referansı değerlendir',
   'postTraining.candidate.compareCandidate': 'Adayı değerlendir',
   'postTraining.candidate.compareAgain': 'Adayı yeniden değerlendir',
+  'postTraining.candidate.run.stageBaseline': 'Referans değerlendirmesi',
+  'postTraining.candidate.run.stageCandidate': 'Aday değerlendirmesi',
+  'postTraining.candidate.run.queued': 'Sırada',
+  'postTraining.candidate.run.running': 'Çalışıyor',
+  'postTraining.candidate.run.progress': '{completed} / {total} örnek',
+  'postTraining.candidate.run.cancel': 'Değerlendirmeyi iptal et',
+  'postTraining.candidate.run.failed': 'Değerlendirme başarısız oldu',
+  'postTraining.candidate.run.cancelled': 'Değerlendirme iptal edildi',
   'postTraining.candidate.publish': 'Test rotasına yayınla',
   'postTraining.candidate.rollback': 'Geri al',
   'postTraining.candidate.publishConfirm':
@@ -872,5 +880,24 @@ export default {
   'postTraining.job.datasetVersionFailed':
     'Sürümler yüklenemedi. En son hazır sürüm kullanılacak.',
   'postTraining.job.copyVersionUnavailable':
-    'Özgün veri kümesi sürümü artık kullanılamıyor. En son hazır sürüm seçildi.'
+    'Özgün veri kümesi sürümü artık kullanılamıyor. En son hazır sürüm seçildi.',
+  'postTraining.outputs.title': 'Kontrol noktaları ve eğitim çıktıları',
+  'postTraining.outputs.kind': 'Tür',
+  'postTraining.outputs.kind.checkpoint': 'Kontrol noktası',
+  'postTraining.outputs.kind.artifact': 'Eğitim çıktısı',
+  'postTraining.outputs.name': 'Ad',
+  'postTraining.outputs.step': 'Adım',
+  'postTraining.outputs.size': 'Boyut',
+  'postTraining.outputs.files': '{count} dosya',
+  'postTraining.outputs.sha256Help': 'Dosya bildiriminin sağlama toplamı.',
+  'postTraining.outputs.state.uploading': 'Yükleniyor',
+  'postTraining.outputs.state.ready': 'Hazır',
+  'postTraining.outputs.current': 'Geçerli',
+  'postTraining.outputs.currentHelp.checkpoint':
+    'İş sürdürüldüğünde bu kontrol noktasından devam eder.',
+  'postTraining.outputs.currentHelp.artifact':
+    'İndirmeler ve dağıtımlar bu eğitim çıktısını kullanır.',
+  'postTraining.outputs.time': 'Güncellenme',
+  'postTraining.job.resumeSharedCheckpoint':
+    'Kontrol noktası paylaşılan depolamada. İş, modellere erişebilen başka bir uyumlu Worker üzerinde sürdürülebilir.'
 };

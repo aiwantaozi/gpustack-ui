@@ -320,7 +320,7 @@ export default {
   'postTraining.job.oomRetryLimit':
     'Число автоповторов при нехватке памяти GPU',
   'postTraining.job.oomRetryLimitHelp':
-    'Если задаче не хватит памяти GPU, она автоматически вернётся в очередь с повышенным минимумом памяти на один GPU, чтобы запуститься на GPU с большим объёмом памяти. 0 отключает автоповторы. Продолжение с последней контрольной точки возможно только при повторе на том же воркере.',
+    'Если заданию не хватит памяти GPU, оно автоматически вернётся в очередь с повышенным минимумом памяти на один GPU. Значение 0 отключает автоповторы. При повторе можно использовать контрольную точку на исходном воркере или переносимую контрольную точку в общем хранилище.',
   'postTraining.job.oomRetryLimitRange':
     'Введите целое число от {min} до {max}.',
   'postTraining.job.oomRetries': 'Автоповторы при нехватке памяти GPU',
@@ -689,6 +689,15 @@ export default {
   'postTraining.candidate.compareBaseline': 'Оценить базовую модель',
   'postTraining.candidate.compareCandidate': 'Оценить кандидата',
   'postTraining.candidate.compareAgain': 'Повторно оценить кандидата',
+  'postTraining.candidate.run.stageBaseline': 'Оценка базовой модели',
+  'postTraining.candidate.run.stageCandidate': 'Оценка кандидата',
+  'postTraining.candidate.run.queued': 'В очереди',
+  'postTraining.candidate.run.running': 'Выполняется',
+  'postTraining.candidate.run.progress':
+    'Обработано примеров — {completed} из {total}',
+  'postTraining.candidate.run.cancel': 'Отменить оценку',
+  'postTraining.candidate.run.failed': 'Не удалось выполнить оценку',
+  'postTraining.candidate.run.cancelled': 'Оценка отменена',
   'postTraining.candidate.publish': 'Опубликовать в тестовый маршрут',
   'postTraining.candidate.rollback': 'Откатить',
   'postTraining.candidate.publishConfirm':
@@ -882,5 +891,25 @@ export default {
   'postTraining.job.datasetVersionFailed':
     'Не удалось загрузить версии. Будет использована последняя готовая версия.',
   'postTraining.job.copyVersionUnavailable':
-    'Исходная версия набора данных больше недоступна. Выбрана последняя готовая версия.'
+    'Исходная версия набора данных больше недоступна. Выбрана последняя готовая версия.',
+  'postTraining.outputs.title': 'Контрольные точки и артефакты',
+  'postTraining.outputs.kind': 'Тип',
+  'postTraining.outputs.kind.checkpoint': 'Контрольная точка',
+  'postTraining.outputs.kind.artifact': 'Артефакт',
+  'postTraining.outputs.name': 'Имя',
+  'postTraining.outputs.step': 'Шаг',
+  'postTraining.outputs.size': 'Размер',
+  'postTraining.outputs.files':
+    '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}',
+  'postTraining.outputs.sha256Help': 'Контрольная сумма манифеста файлов.',
+  'postTraining.outputs.state.uploading': 'Загружается',
+  'postTraining.outputs.state.ready': 'Готово',
+  'postTraining.outputs.current': 'Текущий',
+  'postTraining.outputs.currentHelp.checkpoint':
+    'Возобновлённое задание продолжит работу с этой контрольной точки.',
+  'postTraining.outputs.currentHelp.artifact':
+    'Скачивание и развёртывания используют этот артефакт.',
+  'postTraining.outputs.time': 'Обновлено',
+  'postTraining.job.resumeSharedCheckpoint':
+    'Контрольная точка находится в общем хранилище. Задание можно возобновить на другом совместимом воркере с доступом к моделям.'
 };

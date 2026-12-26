@@ -23,7 +23,9 @@ export default function RequestHttpStatus({
   const flags = new Set(responseFlags?.split(',').map((flag) => flag.trim()));
   const notes: string[] = [];
   if (flags.has('DC')) {
-    notes.push(t(hasCode ? 'disconnected' : 'disconnectedBeforeHeaders'));
+    notes.push(
+      hasCode ? `${t('httpStatus')}: ${code}` : t('disconnectedBeforeHeaders')
+    );
   }
   if (flags.has('UT')) notes.push(t('upstreamTimeout'));
   if (!hasCode && !notes.length) return '—';
@@ -32,14 +34,15 @@ export default function RequestHttpStatus({
     <StatusDot
       statusValue={{
         status: httpTone(code, flags),
-        text: hasCode ? String(code) : '—'
+        text: flags.has('DC') ? t('disconnected') : hasCode ? String(code) : '—'
       }}
       styles={
         notes.length > 0
           ? {
               text: {
                 borderBlockEnd: '1px dashed var(--http-status-underline)',
-                paddingBlockEnd: 2
+                paddingBlockEnd: 2,
+                whiteSpace: 'normal'
               }
             }
           : undefined
